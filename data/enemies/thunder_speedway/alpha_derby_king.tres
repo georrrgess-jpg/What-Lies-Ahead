@@ -62,8 +62,8 @@ windup_clip = &"Drive"
 windup_sound = &"speedway_king_horn"
 callout = "PIT STOP — HIS CREW COMES RUNNING"
 enemy = &"speedway_pit_crew"
-count = 3
-max_alive = 5
+count = 2
+max_alive = 4
 color = Color(1.0, 0.62, 0.15, 1.0)
 
 [sub_resource type="Resource" id="oil_fire"]
@@ -120,8 +120,8 @@ windup_clip = &"Roar"
 windup_sound = &"speedway_king_horn"
 callout = ""
 enemy = &"speedway_pit_crew"
-count = 3
-max_alive = 5
+count = 2
+max_alive = 4
 color = Color(1.0, 0.62, 0.15, 1.0)
 
 [sub_resource type="Resource" id="burnout"]
