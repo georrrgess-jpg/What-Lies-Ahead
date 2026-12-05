@@ -18,6 +18,7 @@ never the shared tables: `art/blender/audit_entries/<id>.py` (weapon model audit
 | `data/worlds/*.tres` | `WorldData` | Sorted by `sort_order`; lists its `LevelData`s. `requirement` gates the world. |
 | `data/cosmetics/**/*.tres` | `CosmeticItem` | Skins, finishes, gloves, kill effects, banners, titles... |
 | `data/ui/*.tres` | `UiExtension` | Menu pages, HUD widgets, results-screen sections. |
+| `data/throwables/*.tres` | `ThrowableData` | The throwable slot (G, pad LB). Sorted by `sort_order`. See Throwables below. |
 
 Stable IDs (`id` fields) are saved in player profiles. Never rename one once
 it exists.
@@ -163,6 +164,24 @@ UI style lives in `UiKit` (`scripts/ui/ui_kit.gd`): palette constants,
   shot's hits (`shape_hits`) and slow the player (`move_scale`). The viewmodel's
   own parts move in its `view_script` (`scripts/weapons/views/`), which can read
   the held weapon's mode (`WeaponController.mode`).
+
+## Throwables
+
+A throwable is a `ThrowableData` (`scripts/data/throwable_data.gd`, a
+`WeaponData` with `slot_class = "throwable"`, so the Arsenal's cards, preview
+and token purchase work unchanged) in `data/throwables/`. `effect` picks what
+it does (`scripts/throwables/throw_effects.gd`: BLAST, SNARE, FLASH, DECOY),
+`style` its throw (`ThrowView.POSES`: OVERHAND, LOB, UNDERHAND); `charges`,
+`fuse`, `cookable`, `throw_speed` and the effect numbers tune it, and
+`stat_tiles` fills the Arsenal's six tiles. One that is bought sets
+`token_price` and an `unlock` of kind GRANTED (never a level reward).
+
+The model comes from `art/blender/build_throwables.py`: the item (`Item`) in
+a right hand from `hand_kit.grip_hand` at scale 0.8, and `GripShape*` empties
+that describe the item's grip (sphere, capsule or ellipsoid). Check every new
+one with `python3 tools/dev/check.py throwables`: the grip audit
+(`tools/throw_grip_audit.gd`) must pass every pose, and look at the grip
+sheets and frame strips it writes.
 
 ## Levels
 

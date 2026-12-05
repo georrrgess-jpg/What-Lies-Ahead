@@ -27,6 +27,8 @@ const PAD_BUTTON := JOY_BUTTON_LEFT_SHOULDER
 const TAP_TIME := 0.18
 ## A cooked fuse throws itself this long before it would go off.
 const COOK_MARGIN := 0.25
+## A cooking fuse ticks this often (seconds), faster as it burns down.
+const COOK_TICK := 0.4
 ## Where a throw leaves from, against the eye (metres: right, down, ahead).
 const LAUNCH_OFFSET := Vector3(0.1, -0.06, -0.45)
 ## Share of the player's own velocity the item carries.
@@ -44,6 +46,7 @@ var _held := 0.0
 var _holding := false
 var _cook := 0.0
 var _quick := false
+var _tick := 0.0
 var _director: RunDirector
 
 
@@ -131,6 +134,7 @@ func _physics_process(delta: float) -> void:
 			_let_go()
 		else:
 			_show_arc(true)
+			_cook_tick(delta)
 		return
 	arc.hide_path()
 	if can and Input.is_action_just_pressed(ACTION) and not view.busy():
@@ -144,6 +148,7 @@ func _begin() -> void:
 	_holding = true
 	_held = 0.0
 	_cook = 0.0
+	_tick = COOK_TICK
 	player.weapons.held_by_throw = true
 	player.view.cancel_inspect()
 	view.setup_gloves(player.weapons.current)
@@ -152,6 +157,17 @@ func _begin() -> void:
 	get_tree().create_timer(ThrowView.DRAW_TIME * 0.6, false).timeout.connect(func():
 		if _holding:
 			Sfx.play(data.windup_sound, -9.0, randf_range(0.95, 1.05)))
+
+
+## The fuse burning in the hand: a tick that quickens as it runs down.
+func _cook_tick(delta: float) -> void:
+	if not data.cookable or data.fuse <= 0.0:
+		return
+	_tick -= delta
+	if _tick <= 0.0:
+		var left := clampf(1.0 - _cook / data.fuse, 0.0, 1.0)
+		_tick = COOK_TICK * (0.35 + 0.65 * left)
+		Sfx.play(&"ssx_click", -12.0, 1.5 + (1.0 - left) * 0.5)
 
 
 func _let_go() -> void:
