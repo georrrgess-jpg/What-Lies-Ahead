@@ -1,0 +1,167 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/models/clock_zombies.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_behaviour.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/alpha_boss.gd" id="alpha_script"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_arena_event.gd" id="b_event"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_move.gd" id="b_move"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_strike_zones.gd" id="b_zones"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_charge.gd" id="b_charge"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_summon.gd" id="b_summon"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/clock_time_pulse.gd" id="c_pulse"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/clock_gear_blades.gd" id="c_blades"]
+
+[sub_resource type="Resource" id="gear_blades"]
+script = ExtResource("c_blades")
+move_name = &"gear_blades"
+cooldown = 7.5
+first_delay = 2.0
+min_range = 5.0
+max_range = 28.0
+needs_sight = true
+callout = "GEAR BLADES — STRAFE ACROSS THE FAN"
+windup = 0.8
+windup_clip = &"Throw"
+shots = 5
+gap = 0.12
+spread_degrees = 12.0
+speed = 13.0
+damage = 9.0
+size = 0.42
+color = Color(1.0, 0.72, 0.3, 1.0)
+
+[sub_resource type="Resource" id="time_pulse"]
+script = ExtResource("c_pulse")
+move_name = &"time_pulse"
+cooldown = 12.0
+first_delay = 5.0
+max_range = 16.0
+callout = "HE WINDS THE ROOM — JUMP THE RINGS OR SLOW DOWN"
+windup = 1.0
+windup_clip = &"Roar"
+waves = 3
+gap = 0.9
+speed = 8.0
+max_radius = 18.0
+damage = 6.0
+thickness = 0.55
+color = Color(0.45, 0.85, 1.0, 1.0)
+pound_clip = &"Attack_Heavy"
+slow_factor = 0.5
+slow_seconds = 2.6
+
+[sub_resource type="Resource" id="tick_tock_rush"]
+script = ExtResource("b_charge")
+move_name = &"tick_tock_rush"
+cooldown = 13.0
+first_delay = 8.0
+min_range = 6.0
+max_range = 22.0
+needs_sight = true
+callout = "TICK-TOCK RUSH — STEP ASIDE, THEN SHOOT HIM WHILE HE REWINDS"
+windup = 1.0
+windup_clip = &"Roar"
+speed = 13.0
+width = 2.4
+damage = 16.0
+shove = 9.0
+color = Color(0.45, 0.95, 0.85, 1.0)
+dash_clip = &"Run"
+dazed = 2.4
+
+[sub_resource type="Resource" id="cuckoo_call"]
+script = ExtResource("b_summon")
+move_name = &"cuckoo_call"
+min_phase = 1
+cooldown = 16.0
+first_delay = 1.0
+windup = 0.9
+windup_clip = &"Roar"
+callout = "CUCKOO CALL — WATCH THE HATCHES"
+enemy = &"clock_cuckoo"
+count = 3
+max_alive = 4
+color = Color(0.45, 0.95, 0.85, 1.0)
+
+[sub_resource type="Resource" id="hour_strike"]
+script = ExtResource("b_zones")
+move_name = &"hour_strike"
+min_phase = 2
+cooldown = 10.0
+first_delay = 1.5
+max_range = 26.0
+callout = "THE HOUR STRIKES — KEEP MOVING"
+windup = 0.9
+windup_clip = &"Throw"
+pattern = 0
+count = 6
+stagger = 0.4
+radius = 1.8
+telegraph = 1.1
+damage = 11.0
+color = Color(0.45, 0.95, 0.85, 1.0)
+style = 1
+prop = 1
+prop_color = Color(0.79, 0.6, 0.27, 1.0)
+prop_height = 2.4
+hits_airborne = true
+
+[sub_resource type="Resource" id="event_0"]
+script = ExtResource("b_event")
+kind = &"frenzy"
+phase = 2
+strength = 1.2
+color = Color(0.45, 0.95, 0.85, 1.0)
+callout = "OVERWOUND — THE TIMEKEEPER RUNS FAST"
+
+[sub_resource type="Resource" id="alpha"]
+script = ExtResource("alpha_script")
+color = Color(0.45, 0.95, 0.85, 1.0)
+title = "KEEPER OF THE GREAT CLOCK"
+phase_callouts = PackedStringArray("THE TIMEKEEPER CALLS THE CUCKOOS", "OVERWOUND — NO TIME LEFT")
+slam_damage = 18.0
+slam_cooldown = 9.0
+expose_callout = "HE'S REWINDING — SHOOT HIM NOW!"
+moves = Array[ExtResource("b_move")]([SubResource("gear_blades"), SubResource("time_pulse"), SubResource("tick_tock_rush"), SubResource("cuckoo_call"), SubResource("hour_strike")])
+events = Array[ExtResource("b_event")]([SubResource("event_0")])
+
+[resource]
+script = ExtResource("1")
+id = &"alpha_timekeeper"
+display_name = "The Timekeeper"
+max_health = 4600.0
+move_speed = 2.1
+speed_variance = 0.0
+turn_speed = 3.5
+tickets = 240
+score = 3400
+xp = 200
+damage = 26.0
+attack_range = 2.5
+attack_reach = 3.3
+attack_windup = 1.0
+attack_recover = 1.1
+lunge_speed = 3.2
+mass = 7.5
+flank_degrees = 10.0
+enrage_radius = 0.0
+model_scene = ExtResource("2")
+outfit = &"Timekeeper"
+body_scale = 1.5
+capsule_radius = 0.62
+capsule_height = 1.95
+head_height = 1.3
+shirt_colors = Array[Color]([Color(0.22, 0.46, 0.42, 1)])
+skin_colors = Array[Color]([Color(0.6, 0.7, 0.66, 1)])
+accessory_slots = PackedStringArray("Acc_Timekeeper_Hat", "Acc_Timekeeper_Hand")
+move_animation = &"Walk"
+clip_style = &"Heavy"
+heavy = true
+animation_reference_speed = 1.6
+avoidance_radius = 1.0
+behaviours = Array[ExtResource("3")]([SubResource("alpha")])
+voice_sounds = Array[StringName]([&"clock_timekeeper_toll_1", &"clock_timekeeper_toll_2"])
+voice_interval = Vector2(3.5, 6.5)
+voice_pitch = 0.85
+attack_sound = &"bruiser_slam"

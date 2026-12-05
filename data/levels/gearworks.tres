@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="LevelData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/level_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/levels/gearworks_waves.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"gearworks"
+display_name = "The Gearworks"
+blurb = "Hold the Great Wheel round the station inside the carnival clock tower, with the pendulum bridges and the escapement gallery overhead and cuckoos in every wall, then follow the lamps to the portal."
+scene_path = "res://scenes/levels/gearworks.tscn"
+wave_set = ExtResource("2")
+requires_level = &""
+sort_order = 10
+music = &"gearworks_loop"
+music_final = &"gearworks_final"
+ambience = &"clock_ambience"
+music_volume_db = -7.0
+ambience_volume_db = -9.0
+accent_color = Color(0.36, 0.8, 0.72, 1)
+menu_camera_from = Vector3(-20, 9, 24)
+menu_camera_to = Vector3(4, 12, -26)
+heal_item_name = "Oil can"
+loading_tips = PackedStringArray("Tin Automatons are armoured in front. Get behind one and shoot the glowing key in its back.", "A Cuckoo bursts out of the nearest hatch in the walls. When it cries out, it is about to dart: sidestep.", "The pendulums cross the bridges where the railing is open. The strip on the deck glows as the bob comes down.", "The Great Wheel turns round the station and carries you with it. The corner gears turn the other way.", "When the hour strikes, the gears run backward and the horde surges. Hold still at the station or ride it out on the gallery.", "The Timekeeper's rings slow you down: jump them. Strafe across his gear blades, and shoot him while he rewinds.", "The dial balcony sees the whole room, but only two stairs lead up to it, and both lead down.")

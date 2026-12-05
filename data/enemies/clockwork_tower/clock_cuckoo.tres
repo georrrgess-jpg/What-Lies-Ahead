@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/models/clock_zombies.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_behaviour.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/clock_cuckoo.gd" id="4"]
+
+[sub_resource type="Resource" id="cuckoo"]
+script = ExtResource("4")
+hatch_min = 9.0
+hatch_max = 30.0
+min_range = 4.0
+max_range = 15.0
+windup = 0.7
+dart_speed = 12.0
+dart_time = 0.85
+steer_degrees = 24.0
+recover_time = 0.9
+cooldown = 5.0
+damage = 9.0
+hit_radius = 1.25
+shove = 7.0
+
+[resource]
+script = ExtResource("1")
+id = &"clock_cuckoo"
+display_name = "Cuckoo"
+max_health = 60.0
+move_speed = 3.9
+speed_variance = 0.08
+turn_speed = 8.0
+tickets = 18
+score = 230
+xp = 18
+damage = 8.0
+attack_range = 1.5
+attack_reach = 2.1
+attack_windup = 0.4
+attack_recover = 0.6
+lunge_speed = 4.5
+mass = 0.7
+flank_degrees = 75.0
+enrage_radius = 8.0
+model_scene = ExtResource("2")
+outfit = &"Cuckoo"
+body_scale = 0.92
+capsule_radius = 0.4
+capsule_height = 1.8
+head_height = 1.2
+shirt_colors = Array[Color]([Color(0.25, 0.56, 0.52, 1), Color(0.72, 0.2, 0.18, 1), Color(0.27, 0.36, 0.62, 1), Color(0.86, 0.66, 0.24, 1)])
+skin_colors = Array[Color]([Color(0.86, 0.7, 0.5, 1), Color(0.78, 0.6, 0.42, 1), Color(0.9, 0.78, 0.6, 1)])
+accessory_slots = PackedStringArray("Acc_Cuckoo_Beak", "Acc_Cuckoo_Wings", "Acc_Cuckoo_Tail|")
+move_animation = &"Walk"
+animation_reference_speed = 2.8
+avoidance_radius = 0.45
+behaviours = Array[ExtResource("3")]([SubResource("cuckoo")])
+voice_sounds = Array[StringName]([&"clock_cuckoo_chirp_1", &"clock_cuckoo_chirp_2"])
+voice_interval = Vector2(2.0, 4.0)
+voice_pitch = 1.0
+attack_sound = &"zombie_swipe"

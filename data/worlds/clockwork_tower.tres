@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="WorldData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/world_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/level_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/levels/gearworks.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/data/requirement.gd" id="4"]
+
+[sub_resource type="Resource" id="unlock"]
+script = ExtResource("4")
+kind = 2
+target = &"grand_ring"
+amount = 0
+
+[resource]
+script = ExtResource("1")
+id = &"clockwork_tower"
+display_name = "Clockwork Tower"
+blurb = "The carnival's great clock tower has stopped telling time and started keeping it. Gear floors turn, pendulums sweep the bridges, cuckoos burst from the walls, and the Timekeeper is winding the room."
+levels = Array[ExtResource("2")]([ExtResource("3")])
+sort_order = 170
+tagline = "Every second counts. It counts them for you."
+requirement = SubResource("unlock")
+accent_color = Color(0.36, 0.8, 0.72, 1)
+secondary_color = Color(0.93, 0.62, 0.25, 1)
+backdrop_color = Color(0.07, 0.1, 0.12, 1)
