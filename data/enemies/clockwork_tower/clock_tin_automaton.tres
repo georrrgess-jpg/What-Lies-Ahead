@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/models/clock_zombies.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_behaviour.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/toy_key_spin.gd" id="4"]
+[ext_resource type="PackedScene" path="res://art/models/clock_key.glb" id="5"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/clock_automaton.gd" id="6"]
+
+[sub_resource type="Resource" id="key"]
+script = ExtResource("4")
+key_scene = ExtResource("5")
+mount = Vector3(0, 1.22, -0.34)
+key_scale = 1.7
+walk_rate = 140.0
+windup_rate = 1400.0
+
+[sub_resource type="Resource" id="armour"]
+script = ExtResource("6")
+front_cone = 0.2
+block_fraction = 0.5
+key_mount = Vector3(0, 1.22, -0.52)
+key_radius = 0.55
+key_scale = 2.4
+jam_damage = 120.0
+jam_seconds = 1.4
+
+[resource]
+script = ExtResource("1")
+id = &"clock_tin_automaton"
+display_name = "Tin Automaton"
+max_health = 210.0
+move_speed = 2.3
+speed_variance = 0.05
+turn_speed = 2.2
+tickets = 34
+score = 400
+xp = 34
+damage = 15.0
+attack_range = 2.0
+attack_reach = 2.7
+attack_windup = 0.85
+attack_recover = 1.0
+lunge_speed = 3.4
+mass = 3.0
+flank_degrees = 25.0
+enrage_radius = 0.0
+charge_speed_mult = 2.4
+charge_range = Vector2(5, 12)
+charge_telegraph = 0.8
+charge_duration = 1.1
+charge_cooldown = 7.0
+model_scene = ExtResource("2")
+outfit = &"Automaton"
+body_scale = 1.12
+capsule_radius = 0.6
+capsule_height = 1.95
+head_height = 1.3
+shirt_colors = Array[Color]([Color(0.25, 0.56, 0.52, 1)])
+skin_colors = Array[Color]([Color(0.72, 0.76, 0.82, 1), Color(0.66, 0.7, 0.76, 1), Color(0.78, 0.74, 0.66, 1)])
+accessory_slots = PackedStringArray("Acc_Automaton_Helm", "Acc_Automaton_Stack|")
+move_animation = &"Walk"
+clip_style = &"Tin"
+heavy = true
+animation_reference_speed = 1.3
+avoidance_radius = 0.8
+behaviours = Array[ExtResource("3")]([SubResource("key"), SubResource("armour")])
+voice_sounds = Array[StringName]([&"clock_automaton_grind_1", &"clock_automaton_grind_2"])
+voice_interval = Vector2(3.0, 6.0)
+voice_pitch = 1.0
+attack_sound = &"bruiser_slam"

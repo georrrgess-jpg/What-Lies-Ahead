@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="SoundMix" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/sound_mix.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+sound_category = Dictionary[StringName, StringName]({
+&"clock_": &"enemy_voice",
+&"clock_tick": &"ambience",
+&"clock_pendulum_whoosh": &"enemy_telegraph",
+&"clock_pendulum_hit": &"impact",
+&"clock_bell_toll": &"cue",
+&"clock_automaton_clang": &"impact",
+&"clock_automaton_key": &"impact",
+&"clock_cuckoo_call": &"enemy_telegraph",
+&"clock_cuckoo_dart": &"enemy_telegraph",
+&"clock_time_slow": &"enemy_attack",
+&"clock_gear_throw": &"enemy_telegraph",
+&"gearworks_loop": &"music",
+&"gearworks_final": &"music",
+&"clock_ambience": &"ambience"
+})
+sound_trim_db = Dictionary[StringName, float]({
+&"clock_tick": -8.0,
+&"clock_pendulum_whoosh": -4.0,
+&"clock_automaton_clang": -3.0,
+&"clock_cuckoo_chirp_1": -3.0,
+&"clock_bell_toll": -2.0
+})
