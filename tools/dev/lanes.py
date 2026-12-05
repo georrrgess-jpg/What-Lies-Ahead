@@ -3,6 +3,7 @@
 several agents build at once without touching each other's files.
 
     python3 tools/dev/lanes.py new bow --brief weapon --set ID=bullseye_bow --set NAME="Bullseye Longbow"
+    python3 tools/dev/lanes.py new circus --brief map,enemy --set ...      # several templates, in order
     python3 tools/dev/lanes.py status
     python3 tools/dev/lanes.py merge bow claw        # into the current branch, in that order
     python3 tools/dev/lanes.py clean bow claw        # remove merged worktrees and branches
@@ -48,7 +49,7 @@ def cmd_new(a):
     os.makedirs(LANES, exist_ok=True)
     git("worktree", "add", "-b", f"lane-{a.name}", path, "HEAD")
     parts = []
-    for f in ("common.md", f"{a.brief}.md") if a.brief else ("common.md",):
+    for f in ["common.md"] + [f"{b}.md" for b in (a.brief.split(",") if a.brief else [])]:
         fp = os.path.join(BRIEFS, f)
         if not os.path.exists(fp):
             sys.exit(f"lanes: no brief template {fp}")
@@ -151,7 +152,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     n = sub.add_parser("new")
     n.add_argument("name")
-    n.add_argument("--brief", help="template in docs/lanes (weapon, map, enemy, ui, system, content)")
+    n.add_argument("--brief", help="templates in docs/lanes, comma-separated (weapon, map, enemy, ui, system)")
     n.add_argument("--set", action="append", metavar="KEY=VALUE")
     sub.add_parser("status")
     m = sub.add_parser("merge")
