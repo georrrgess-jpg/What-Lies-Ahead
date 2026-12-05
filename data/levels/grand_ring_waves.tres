@@ -7,7 +7,7 @@
 script = ExtResource("2")
 spawns = {
 "tourist_shambler": 12,
-"top_stilt_walker": 6,
+"top_stilt_walker": 5,
 "lifeguard_runner": 4,
 "mall_flinger": 2
 }
@@ -24,14 +24,14 @@ hint = "Stilt Walkers stride over everything: shoot the stilts and they come cra
 [sub_resource type="Resource" id="wave_2"]
 script = ExtResource("2")
 spawns = {
-"top_stilt_walker": 13,
-"lifeguard_runner": 7,
-"frost_ski_racer": 4,
-"tourist_shambler": 6
+"top_stilt_walker": 9,
+"lifeguard_runner": 6,
+"frost_ski_racer": 3,
+"tourist_shambler": 8
 }
-spawn_interval = 0.8
+spawn_interval = 0.85
 burst = 1
-max_alive = 16
+max_alive = 14
 speed_scale = 1.12
 late_types_after = 0.0
 banner = ""
@@ -64,7 +64,7 @@ surge_count = 5
 [sub_resource type="Resource" id="wave_4"]
 script = ExtResource("2")
 spawns = {
-"top_stilt_walker": 10,
+"top_stilt_walker": 8,
 "top_cannon_clown": 4,
 "tourist_shambler": 10,
 "boardwalk_bruiser": 1,
@@ -85,7 +85,7 @@ bounty_tickets = 260
 [sub_resource type="Resource" id="wave_5"]
 script = ExtResource("2")
 spawns = {
-"top_stilt_walker": 12,
+"top_stilt_walker": 10,
 "tourist_shambler": 14,
 "lifeguard_runner": 6,
 "top_cannon_clown": 3,
@@ -107,16 +107,16 @@ twist = &"downpour"
 [sub_resource type="Resource" id="wave_6"]
 script = ExtResource("2")
 spawns = {
-"boardwalk_bruiser": 3,
+"boardwalk_bruiser": 2,
 "frost_yeti": 1,
-"top_stilt_walker": 8,
-"top_cannon_clown": 5,
+"top_stilt_walker": 6,
+"top_cannon_clown": 3,
 "tourist_shambler": 12
 }
 spawn_interval = 1.0
 burst = 1
 max_alive = 18
-speed_scale = 1.17
+speed_scale = 1.15
 late_types_after = 0.25
 banner = ""
 kind = &"siege"
@@ -126,16 +126,16 @@ hint = "The heavies push in one door at a time: the galleries see every door."
 [sub_resource type="Resource" id="wave_7"]
 script = ExtResource("2")
 spawns = {
-"top_stilt_walker": 12,
+"top_stilt_walker": 10,
 "tourist_shambler": 14,
 "lifeguard_runner": 6,
-"top_cannon_clown": 4,
+"top_cannon_clown": 2,
 "sky_balloon_vendor": 2
 }
 spawn_interval = 0.85
 burst = 1
 max_alive = 19
-speed_scale = 1.19
+speed_scale = 1.16
 late_types_after = 0.1
 banner = ""
 kind = &"standard"
@@ -148,8 +148,8 @@ twist = &"cannonade"
 [sub_resource type="Resource" id="wave_8"]
 script = ExtResource("2")
 spawns = {
-"top_stilt_walker": 14,
-"top_cannon_clown": 6,
+"top_stilt_walker": 11,
+"top_cannon_clown": 4,
 "lifeguard_runner": 8,
 "frost_ski_racer": 4,
 "tourist_shambler": 10,
@@ -158,7 +158,7 @@ spawns = {
 spawn_interval = 0.75
 burst = 2
 max_alive = 21
-speed_scale = 1.22
+speed_scale = 1.19
 late_types_after = 0.1
 banner = ""
 kind = &"rush"
@@ -171,15 +171,15 @@ surge_count = 8
 script = ExtResource("2")
 spawns = {
 "tourist_shambler": 14,
-"top_stilt_walker": 10,
-"top_cannon_clown": 4,
+"top_stilt_walker": 8,
+"top_cannon_clown": 2,
 "lifeguard_runner": 4,
 "lava_fire_dancer": 3
 }
 spawn_interval = 1.35
 burst = 2
 max_alive = 20
-speed_scale = 1.2
+speed_scale = 1.18
 late_types_after = 0.1
 banner = ""
 kind = &"finale"

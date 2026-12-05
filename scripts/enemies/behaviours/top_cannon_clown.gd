@@ -15,7 +15,7 @@ extends CityFirebugBehaviour
 ## Seconds between the shells' landings (the first lands after its flight).
 @export var shot_gap := 0.35
 ## The mortar's muzzle in the model's space (before body_scale).
-@export var muzzle := Vector3(-0.3, 2.0, -0.06)
+@export var muzzle := Vector3(-0.42, 2.16, -0.1)
 @export var boom_sound: StringName = &"top_cannon_boom"
 
 

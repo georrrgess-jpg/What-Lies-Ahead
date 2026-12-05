@@ -10,8 +10,9 @@ extends EnemyBehaviour
 
 ## Damage the stilts take before they snap (scaled with the walker's health).
 @export var stilt_health := 70.0
-## A hit lower than this share of the walker's height (from its feet) strikes the stilts.
-@export_range(0.1, 0.9) var stilt_reach := 0.4
+## A hit lower than this share of the walker's height (from its feet, the
+## capsule's) strikes the stilts: the legs, below the belt.
+@export_range(0.1, 0.9) var stilt_reach := 0.32
 ## Share of a stilt hit that also hurts the body.
 @export_range(0.0, 1.0) var body_share := 0.5
 @export var crack_sound: StringName = &"top_stilt_crack"
@@ -20,13 +21,13 @@ extends EnemyBehaviour
 
 var _stilts := 70.0
 var _full := 70.0
-var _height := 2.9
+var _height := 4.0
 
 
 func on_ready(z: Zombie) -> void:
 	_full = stilt_health * z.max_health / maxf(1.0, z.data.max_health)
 	_stilts = _full
-	_height = z.data.capsule_height
+	_height = z.data.capsule_height * z.data.body_scale
 
 
 func on_hit(z: Zombie, amount: float, hit_position: Vector3, headshot: bool) -> float:

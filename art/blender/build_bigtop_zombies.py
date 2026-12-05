@@ -81,15 +81,16 @@ def stilt_leg(p, side, m, w=0.15):
     for k, z in enumerate((0.74, 0.62, 0.5)):
         thigh.append(band(f"{p}ThighStripe{s}{k}", (x, 0, z + 0.03), (x, 0, z - 0.03), hw * 1.22 + 0.006, hw * 1.22 + 0.006,
                           m["red"] if k % 2 == 0 else m["navy"], n=2.6, thick=0.012, segs=16))
-    shin = [sphere(f"{p}Knee{s}", hw * 1.08, (x, -0.01, 0.45), m=m["cream"], segs=12, rings=8),
-            blob(f"{p}Shin{s}", (x, 0, 0.45), (x, 0, 0.27), [(0, hw * 1.02, hw * 1.02), (1, hw * 1.25, hw * 1.25)], m["cream"], n=2.6,
-                 r0=0.0, r1=0.0, segs=16, mid=3),
-            band(f"{p}Hem{s}", (x, 0, 0.3), (x, 0, 0.255), hw * 1.3, hw * 1.3, m["red"], n=2.6, thick=0.02, flare=0.02, segs=16),
-            band(f"{p}ShinStripe{s}", (x, 0, 0.4), (x, 0, 0.35), hw * 1.1 + 0.006, hw * 1.1 + 0.006, m["navy"], n=2.6, thick=0.012, segs=16),
-            # The stilt: a wooden pole, two iron straps where it is bolted on, a rubber foot.
-            cyl(f"{p}Pole{s}", 0.032, 0.27, (x, 0, 0.165), segs=10, bevel=0.0, m=m["wood"], radius_top=0.04),
-            cyl(f"{p}Strap{s}", 0.045, 0.02, (x, 0, 0.235), segs=10, bevel=0.0, m=m["iron"]),
-            cyl(f"{p}Foot{s}", 0.05, 0.04, (x, 0, 0.02), segs=12, bevel=0.01, m=m["rubber"])]
+    # Below the knee: a wide striped cuff, then the bare stilt (a long wooden
+    # pole with iron straps and a rubber foot), so the legs read as poles.
+    shin = [sphere(f"{p}Knee{s}", hw * 1.08, (x, -0.01, 0.46), m=m["cream"], segs=12, rings=8),
+            band(f"{p}Cuff{s}", (x, 0, 0.47), (x, 0, 0.41), hw * 1.45, hw * 1.45, m["red"], n=2.6, thick=0.025, flare=0.03, segs=16),
+            band(f"{p}CuffStripe{s}", (x, 0, 0.445), (x, 0, 0.425), hw * 1.5, hw * 1.5, m["cream"], n=2.6, thick=0.012, segs=16),
+            cyl(f"{p}Block{s}", 0.06, 0.07, (x, 0, 0.39), segs=10, bevel=0.01, m=m["wood"]),
+            cyl(f"{p}Pole{s}", 0.026, 0.37, (x, 0, 0.2), segs=10, bevel=0.0, m=m["wood"], radius_top=0.036),
+            cyl(f"{p}Strap{s}", 0.042, 0.02, (x, 0, 0.33), segs=10, bevel=0.0, m=m["iron"]),
+            cyl(f"{p}Strap2{s}", 0.036, 0.02, (x, 0, 0.2), segs=10, bevel=0.0, m=m["iron"]),
+            cyl(f"{p}Foot{s}", 0.045, 0.04, (x, 0, 0.02), segs=12, bevel=0.01, m=m["rubber"])]
     return bz.bind(f"Thigh.{s}", thigh) + bz.bind(f"Shin.{s}", shin)
 
 
@@ -194,19 +195,19 @@ def clown_accessories(m):
            cyl(p + "BowlerBrim", 0.18, 0.02, (0.05, HEAD_Y + 0.02, 1.885), rot=(0, math.radians(14), 0), segs=18, bevel=0.005, m=m["black"]),
            sphere(p + "Flower", 0.04, (0.18, HEAD_Y - 0.08, 1.95), m=m["teal"], segs=8, rings=5)]
     # The mortar on its back: a harness, a short stubby barrel angled up over
-    # the right shoulder (its muzzle ~(-0.3, 0.05, 2.05)), striped, brass-banded.
-    base = Vector((-0.12, 0.42, 1.12))
-    muzzle = Vector((-0.3, 0.06, 2.0))
+    # the right shoulder (its muzzle ~(-0.42, 0.1, 2.16)), striped, brass-banded.
+    base = Vector((-0.14, 0.44, 1.12))
+    muzzle = Vector((-0.42, 0.1, 2.16))
     axis = (muzzle - base).normalized()
     length = (muzzle - base).length
     mid = (base + muzzle) * 0.5
     rot = axis.to_track_quat("Z", "Y").to_euler()
-    cannon = [cyl(p + "Barrel", 0.15, length, tuple(mid), rot=tuple(rot), segs=20, bevel=0.02, m=m["navy"], radius_top=0.12)]
+    cannon = [cyl(p + "Barrel", 0.2, length, tuple(mid), rot=tuple(rot), segs=20, bevel=0.02, m=m["navy"], radius_top=0.17)]
     for k in range(3):
         c = base + axis * (length * (0.2 + 0.3 * k))
-        cannon.append(cyl(f"{p}Band{k}", 0.16 - 0.012 * k, 0.07, tuple(c), rot=tuple(rot), segs=20, bevel=0.0, m=m["gold"] if k != 1 else m["red"]))
-    cannon.append(torus(p + "Lip", 0.13, 0.03, tuple(muzzle), rot=tuple(rot), m=m["brass"], major_segs=20, minor_segs=6))
-    cannon.append(sphere(p + "Breech", 0.17, tuple(base), m=m["navy"], segs=16, rings=10))
+        cannon.append(cyl(f"{p}Band{k}", 0.215 - 0.016 * k, 0.07, tuple(c), rot=tuple(rot), segs=20, bevel=0.0, m=m["gold"] if k != 1 else m["red"]))
+    cannon.append(torus(p + "Lip", 0.17, 0.04, tuple(muzzle), rot=tuple(rot), m=m["brass"], major_segs=20, minor_segs=6))
+    cannon.append(sphere(p + "Breech", 0.22, tuple(base), m=m["navy"], segs=16, rings=10))
     cannon.append(star(p + "Star", 0.08, 0.02, tuple(base + axis * length * 0.5 + Vector((0.0, 0.14, 0.0))), rot=(0, 0, math.pi),
                        m=m["gold"]))
     cannon.append(box(p + "Plate", (0.36, 0.06, 0.4), (0, 0.32, 1.16), bevel=0.02, m=m["leather"]))

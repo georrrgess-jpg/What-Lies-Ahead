@@ -8,9 +8,17 @@ extends "res://scripts/props/cove_barrage.gd"
 const CANNONADE := &"cannonade"
 
 
+func _init() -> void:
+	# The circus cannons fire a little slower and lighter than the galleon's
+	# guns: the Cannonade wave has Cannon Clowns in it too.
+	interval = Vector2(3.2, 4.4)
+	damage = 4.0
+
+
 func _on_wave_started(_number: int, _total: int, _banner: String) -> void:
 	var wave := _director.current_wave()
 	_active = wave != null and wave.twist == CANNONADE
 	_cool = 2.5
 	if _active:
 		Sfx.play(&"top_cannonade_call")
+
