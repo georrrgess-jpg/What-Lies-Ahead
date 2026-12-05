@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SoundMix" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/sound_mix.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+sound_category = Dictionary[StringName, StringName]({
+&"bw_": &"handling",
+&"bw_fire": &"weapon",
+&"bw_fire_b": &"weapon",
+&"bw_fire_c": &"weapon",
+&"bw_pop": &"impact"
+})
+sound_trim_db = Dictionary[StringName, float]({
+&"bw_board": -6.0,
+&"bw_holo": -7.0
+})
