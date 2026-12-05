@@ -77,6 +77,9 @@ def tiles(rng, size=512):
     col *= (0.82 + 0.3 * wear)[..., None]
     grime = periodic_noise(rng, size, 1.2)
     col *= (0.9 + 0.1 * grime)[..., None]
+    # Aged and dimmed: the tiles must not out-shine the night.
+    grey = col.mean(axis=-1, keepdims=True)
+    col = (col * 0.8 + grey * 0.2) * 0.78
     save_rgb("glass_tiles.png", col)
     h = (1 - grout) * 0.8 + ring * 0.05 + wear * 0.15
     save_rgb("glass_tiles_normal.png", normal_from_height(h, 2.5))

@@ -146,17 +146,18 @@ surge_count = 6
 [sub_resource type="Resource" id="wave_8"]
 script = ExtResource("2")
 spawns = {
-"glass_thorn_shambler": 22,
-"glass_spore_bloat": 8,
+"glass_thorn_shambler": 16,
+"glass_spore_bloat": 7,
 "toy_plush_brute": 3,
 "boardwalk_bruiser": 2,
-"lifeguard_runner": 6,
-"jungle_explorer": 4
+"lifeguard_runner": 4,
+"tourist_shambler": 8,
+"jungle_explorer": 3
 }
-spawn_interval = 0.75
+spawn_interval = 0.8
 burst = 2
-max_alive = 22
-speed_scale = 1.22
+max_alive = 20
+speed_scale = 1.2
 late_types_after = 0.1
 banner = ""
 kind = &"standard"

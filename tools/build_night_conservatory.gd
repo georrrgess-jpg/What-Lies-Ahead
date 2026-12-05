@@ -164,7 +164,7 @@ func _build_environment() -> void:
 	env.fog_height = 1.2
 	env.fog_height_density = 0.12
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.05
+	env.adjustment_saturation = 0.92
 	env.adjustment_contrast = 1.06
 	var we := WorldEnvironment.new()
 	we.name = "WorldEnvironment"
@@ -175,8 +175,8 @@ func _build_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.transform = Transform3D(Basis.looking_at(-MOON_DIR.normalized(), Vector3.UP), Vector3(0, 40, 0))
-	sun.light_color = Color(0.66, 0.8, 1.0)
-	sun.light_energy = 1.15
+	sun.light_color = Color(0.6, 0.74, 1.0)
+	sun.light_energy = 0.9
 	sun.shadow_enabled = true
 	sun.shadow_bias = 0.06
 	sun.shadow_normal_bias = 1.2
@@ -729,7 +729,6 @@ func _build_station() -> void:
 	station.name = "Station"
 	geo.add_child(station)
 	station.position = STATION
-	station.rotation.y = PI
 	# A brass compass rose set in the tiles round it.
 	for i in 16:
 		var a := TAU * i / 16
