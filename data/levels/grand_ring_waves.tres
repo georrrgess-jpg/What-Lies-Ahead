@@ -1,0 +1,208 @@
+[gd_resource type="Resource" script_class="WaveSet" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/wave_set.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/wave_data.gd" id="2"]
+
+[sub_resource type="Resource" id="wave_1"]
+script = ExtResource("2")
+spawns = {
+"tourist_shambler": 12,
+"top_stilt_walker": 5,
+"lifeguard_runner": 4,
+"mall_flinger": 2
+}
+spawn_interval = 1.2
+burst = 1
+max_alive = 14
+speed_scale = 1.08
+late_types_after = 0.3
+banner = ""
+kind = &"standard"
+title = "ROLL UP, ROLL UP"
+hint = "Stilt Walkers stride over everything: shoot the stilts and they come crashing down."
+
+[sub_resource type="Resource" id="wave_2"]
+script = ExtResource("2")
+spawns = {
+"top_stilt_walker": 9,
+"lifeguard_runner": 6,
+"frost_ski_racer": 3,
+"tourist_shambler": 8
+}
+spawn_interval = 0.85
+burst = 1
+max_alive = 14
+speed_scale = 1.12
+late_types_after = 0.0
+banner = ""
+kind = &"rush"
+title = "THE STILT PARADE"
+hint = "Aim low: legs first, the long way round is the head."
+surge_at = 0.45
+surge_count = 6
+
+[sub_resource type="Resource" id="wave_3"]
+script = ExtResource("2")
+spawns = {
+"top_cannon_clown": 6,
+"tourist_shambler": 12,
+"sky_balloon_vendor": 3,
+"top_stilt_walker": 4
+}
+spawn_interval = 1.0
+burst = 1
+max_alive = 16
+speed_scale = 1.12
+late_types_after = 0.1
+banner = ""
+kind = &"ranged"
+title = "SEND IN THE CLOWNS"
+hint = "Cannon Clowns squat before they fire: leave the rings, then rush them. Up close they cannot shoot."
+surge_at = 0.6
+surge_count = 5
+
+[sub_resource type="Resource" id="wave_4"]
+script = ExtResource("2")
+spawns = {
+"top_stilt_walker": 8,
+"top_cannon_clown": 4,
+"tourist_shambler": 10,
+"boardwalk_bruiser": 1,
+"lifeguard_runner": 4
+}
+spawn_interval = 0.95
+burst = 1
+max_alive = 17
+speed_scale = 1.14
+late_types_after = 0.2
+banner = ""
+kind = &"bounty"
+title = "THE GOLDEN CLOWN"
+hint = "Catch the golden clown before it fires its last shell and slips away."
+bounty = &"top_cannon_clown"
+bounty_tickets = 260
+
+[sub_resource type="Resource" id="wave_5"]
+script = ExtResource("2")
+spawns = {
+"top_stilt_walker": 10,
+"tourist_shambler": 14,
+"lifeguard_runner": 6,
+"top_cannon_clown": 3,
+"lava_fire_dancer": 2
+}
+spawn_interval = 0.85
+burst = 1
+max_alive = 18
+speed_scale = 1.16
+late_types_after = 0.15
+banner = ""
+kind = &"standard"
+title = "THE STORM BREAKS"
+hint = "The fog rolls in round the tent: keep to the lit rings and let them come to you."
+surge_at = 0.5
+surge_count = 6
+twist = &"downpour"
+
+[sub_resource type="Resource" id="wave_6"]
+script = ExtResource("2")
+spawns = {
+"boardwalk_bruiser": 2,
+"frost_yeti": 1,
+"top_stilt_walker": 6,
+"top_cannon_clown": 3,
+"tourist_shambler": 12
+}
+spawn_interval = 1.0
+burst = 1
+max_alive = 18
+speed_scale = 1.15
+late_types_after = 0.25
+banner = ""
+kind = &"siege"
+title = "TOP OF THE BILL"
+hint = "The heavies push in one door at a time: the galleries see every door."
+
+[sub_resource type="Resource" id="wave_7"]
+script = ExtResource("2")
+spawns = {
+"top_stilt_walker": 10,
+"tourist_shambler": 14,
+"lifeguard_runner": 6,
+"top_cannon_clown": 2,
+"sky_balloon_vendor": 2
+}
+spawn_interval = 0.85
+burst = 1
+max_alive = 19
+speed_scale = 1.16
+late_types_after = 0.1
+banner = ""
+kind = &"standard"
+title = "CANNONADE"
+hint = "The gallery cannons open up on the rings: a ring on the ground means a ball is coming."
+surge_at = 0.5
+surge_count = 7
+twist = &"cannonade"
+
+[sub_resource type="Resource" id="wave_8"]
+script = ExtResource("2")
+spawns = {
+"top_stilt_walker": 11,
+"top_cannon_clown": 4,
+"lifeguard_runner": 8,
+"frost_ski_racer": 4,
+"tourist_shambler": 10,
+"boardwalk_bruiser": 2
+}
+spawn_interval = 0.75
+burst = 2
+max_alive = 21
+speed_scale = 1.19
+late_types_after = 0.1
+banner = ""
+kind = &"rush"
+title = "THE GREATEST SHOW"
+hint = "Every act at once. Keep a loop open: up the stairs, over the bridges, down the far side."
+surge_at = 0.4
+surge_count = 8
+
+[sub_resource type="Resource" id="wave_9"]
+script = ExtResource("2")
+spawns = {
+"tourist_shambler": 10,
+"top_stilt_walker": 8,
+"top_cannon_clown": 2,
+"lifeguard_runner": 4,
+"lava_fire_dancer": 3
+}
+spawn_interval = 1.35
+burst = 2
+max_alive = 17
+speed_scale = 1.18
+late_types_after = 0.1
+banner = ""
+kind = &"finale"
+title = "THE STRONGMAN"
+hint = "Watch his wind-ups: rings mean dumbbells, a stamp means a shockwave. When he charges and hits a wall, shoot him."
+boss = &"alpha_strongman"
+boss_at = 0.4
+rest_before = 24.0
+
+[resource]
+script = ExtResource("1")
+waves = Array[ExtResource("2")]([SubResource("wave_1"), SubResource("wave_2"), SubResource("wave_3"), SubResource("wave_4"), SubResource("wave_5"), SubResource("wave_6"), SubResource("wave_7"), SubResource("wave_8"), SubResource("wave_9")])
+prep_seconds = 12.0
+break_seconds = 18.0
+checkpoint_wave = 5
+checkpoint_tickets = 640
+break_refill_fraction = 0.3
+ammo_topup_price = 250
+heal_price = 390
+heal_amount = 60.0
+heals_per_break = 1
+wave_bonus_base = 22
+wave_bonus_per_wave = 5
+overshield_price = 780
+overshield_amount = 25.0
+damage_boost_price = 750
