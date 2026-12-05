@@ -83,7 +83,7 @@ script = ExtResource("2")
 spawns = {
 "mall_flinger": 2,
 "sky_balloon_vendor": 2,
-"under_mushroom_creeper": 8,
+"under_mushroom_creeper": 6,
 "tourist_shambler": 10,
 "under_bone_knight": 2
 }
@@ -104,7 +104,7 @@ script = ExtResource("2")
 spawns = {
 "under_bone_knight": 4,
 "boardwalk_bruiser": 1,
-"under_mushroom_creeper": 8,
+"under_mushroom_creeper": 6,
 "tourist_shambler": 8,
 "frost_yeti": 1
 }
@@ -121,7 +121,7 @@ hint = "The heavies come up from the crypt: the galleries give you their backs."
 [sub_resource type="Resource" id="wave_7"]
 script = ExtResource("2")
 spawns = {
-"under_mushroom_creeper": 12,
+"under_mushroom_creeper": 9,
 "tourist_shambler": 9,
 "lifeguard_runner": 5,
 "under_bone_knight": 2
@@ -143,7 +143,7 @@ twist = &"blackout"
 script = ExtResource("2")
 spawns = {
 "under_bone_knight": 4,
-"under_mushroom_creeper": 12,
+"under_mushroom_creeper": 9,
 "tourist_shambler": 9,
 "lifeguard_runner": 4,
 "boardwalk_bruiser": 1,
@@ -165,7 +165,7 @@ surge_count = 7
 script = ExtResource("2")
 spawns = {
 "tourist_shambler": 10,
-"under_mushroom_creeper": 8,
+"under_mushroom_creeper": 6,
 "under_bone_knight": 3,
 "sky_balloon_vendor": 2
 }
@@ -193,7 +193,7 @@ break_refill_fraction = 0.4
 ammo_topup_price = 260
 heal_price = 400
 heal_amount = 60.0
-heals_per_break = 1
+heals_per_break = 2
 wave_bonus_base = 24
 wave_bonus_per_wave = 5
 overshield_price = 800
