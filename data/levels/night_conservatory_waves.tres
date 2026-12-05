@@ -66,7 +66,7 @@ script = ExtResource("2")
 spawns = {
 "glass_thorn_shambler": 14,
 "glass_spore_bloat": 4,
-"jungle_overgrown": 3,
+"faire_knight": 3,
 "tourist_shambler": 8,
 "sky_balloon_vendor": 3
 }
@@ -127,7 +127,7 @@ script = ExtResource("2")
 spawns = {
 "glass_spore_bloat": 9,
 "glass_thorn_shambler": 14,
-"jungle_overgrown": 4,
+"faire_knight": 4,
 "sky_balloon_vendor": 3,
 "tourist_shambler": 8
 }
@@ -169,10 +169,10 @@ surge_count = 8
 [sub_resource type="Resource" id="wave_9"]
 script = ExtResource("2")
 spawns = {
-"glass_thorn_shambler": 16,
-"glass_spore_bloat": 6,
-"tourist_shambler": 10,
-"jungle_overgrown": 2,
+"glass_thorn_shambler": 13,
+"glass_spore_bloat": 5,
+"tourist_shambler": 8,
+"faire_knight": 2,
 "sky_balloon_vendor": 2
 }
 spawn_interval = 1.4

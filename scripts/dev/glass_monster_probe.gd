@@ -7,15 +7,20 @@ extends RefCounted
 ##   queen_idle, queen_attack                 the Venus Queen posed
 ##   queen_planted, queen_fight, queen_uproot, queen_bloom   the live boss fight
 ##   trap_idle, trap_tell, trap_snap          a flytrap in the beds
-## The player is invulnerable throughout. Run in the rotunda:
+## The player is invulnerable throughout. Run in the rotunda; --shot-parts picks
+## the sections (thorn, bloat, queen, fight, trap; default all):
 ##
 ##   godot --path . -- --shot=/tmp/m.png --shot-level=night_conservatory --shot-zombies=0 --shot-hud=0
-##       --shot-pos=0,0,12 --shot-yaw=0 --shot-run=res://scripts/dev/glass_monster_probe.gd
+##       --shot-pos=0,0,12 --shot-yaw=0 --shot-run=res://scripts/dev/glass_monster_probe.gd [--shot-parts=queen,fight]
 
 var _cam: Camera3D
+var _parts := PackedStringArray(["thorn", "bloat", "queen", "fight", "trap"])
 
 
 func run(shot: Node, director: RunDirector) -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot-parts="):
+			_parts = a.trim_prefix("--shot-parts=").split(",")
 	var player := director.player
 	player.invulnerable = true
 	var root := director.get_parent()
@@ -26,7 +31,20 @@ func run(shot: Node, director: RunDirector) -> void:
 	player.view.visible = false
 	var base := player.global_position
 	var ahead := base + Vector3(0, 0, -3.6)
-	# The Thorn Shambler.
+	if "thorn" in _parts:
+		await _thorn(shot, director, base, ahead)
+	if "bloat" in _parts:
+		await _bloat(shot, director, base, ahead)
+	if "queen" in _parts:
+		await _queen(shot, director, base)
+	if "fight" in _parts:
+		await _fight(shot, director, base)
+	if "trap" in _parts:
+		await _trap(shot, director, root)
+
+
+func _thorn(shot: Node, director: RunDirector, base: Vector3, ahead: Vector3) -> void:
+	var player := director.player
 	var t := _spawn(director, &"glass_thorn_shambler", ahead)
 	_look(base + Vector3(1.3, 1.4, -0.4), ahead + Vector3.UP * 1.0)
 	await _pose(shot, t, &"Idle", 0.5)
@@ -43,8 +61,10 @@ func run(shot: Node, director: RunDirector) -> void:
 	_look(base + Vector3(0.0, 1.9, -2.6), base + Vector3.UP * 0.3)
 	await shot._wait(10)
 	await _save(shot, "thorn_root")
-	await shot._wait(100)
-	# The Spore Bloat.
+	await shot._wait(20)
+
+
+func _bloat(shot: Node, director: RunDirector, base: Vector3, ahead: Vector3) -> void:
 	var b := _spawn(director, &"glass_spore_bloat", ahead)
 	_look(base + Vector3(1.3, 1.4, -0.4), ahead + Vector3.UP * 1.0)
 	await _pose(shot, b, &"Idle", 0.5)
@@ -67,8 +87,9 @@ func run(shot: Node, director: RunDirector) -> void:
 	_look(base + Vector3(0.0, 3.2, 3.6), ahead + Vector3.UP * 0.6)
 	await shot._wait(20)
 	await _save(shot, "bloat_cloud")
-	await shot._wait(400)
-	# The Venus Queen, posed.
+
+
+func _queen(shot: Node, director: RunDirector, base: Vector3) -> void:
 	var q := _spawn(director, &"alpha_venus_queen", base + Vector3(0, 0, -7.0))
 	_look(base + Vector3(2.0, 2.0, 0.5), q.global_position + Vector3.UP * 2.0)
 	await _pose(shot, q, &"Idle", 0.5)
@@ -77,9 +98,12 @@ func run(shot: Node, director: RunDirector) -> void:
 	await _save(shot, "queen_attack")
 	q.queue_free()
 	await shot._wait(4)
-	# The live fight: she walks in from the north door of the rotunda, plants,
-	# fights, is hurt into each phase.
-	var boss := _spawn(director, &"alpha_venus_queen", base + Vector3(0, 0, -24.0))
+
+
+## The live fight: she walks in from the north side of the rotunda, plants,
+## fights, and is hurt into each phase.
+func _fight(shot: Node, director: RunDirector, base: Vector3) -> void:
+	var boss := _spawn(director, &"alpha_venus_queen", base + Vector3(0, 0, -20.0))
 	boss.speed = boss.data.move_speed
 	boss.state = Zombie.State.CHASE
 	director.boss = boss
@@ -91,7 +115,7 @@ func run(shot: Node, director: RunDirector) -> void:
 			beh.callout.connect(func(text: String): print("[glass] callout: ", text))
 	_look(base + Vector3(3.0, 2.4, 2.0), base + Vector3(0, 1.6, -14.0))
 	var waited := 0
-	while not alpha.is_planted() and waited < 900:
+	while not alpha.is_planted() and waited < 400:
 		await shot._wait(10)
 		waited += 10
 		_look(base + Vector3(3.0, 2.4, 2.0), boss.global_position + Vector3.UP * 2.0)
@@ -100,7 +124,7 @@ func run(shot: Node, director: RunDirector) -> void:
 	_look(base + Vector3(2.0, 2.2, 1.0), boss.global_position + Vector3.UP * 1.2)
 	await _save(shot, "queen_planted")
 	for i in 12:
-		await shot._wait(30)
+		await shot._wait(15)
 		if boss.is_winding_up():
 			break
 	await _save(shot, "queen_fight")
@@ -109,23 +133,26 @@ func run(shot: Node, director: RunDirector) -> void:
 	boss.take_hit(boss.max_health * 0.36, boss.global_position + Vector3.UP * 2.0, Vector3.FORWARD, &"ion_carbine", false)
 	await shot._wait(20)
 	await _save(shot, "queen_uproot")
-	await shot._wait(240)
+	await shot._wait(150)
 	_look(base + Vector3(2.5, 2.6, 2.0), boss.global_position + Vector3.UP * 1.6)
 	await _save(shot, "queen_hunt")
 	boss.take_hit(boss.max_health * 0.34, boss.global_position + Vector3.UP * 2.0, Vector3.FORWARD, &"ion_carbine", false)
-	await shot._wait(200)
+	await shot._wait(130)
 	_look(base + Vector3(2.5, 2.6, 2.0), boss.global_position + Vector3.UP * 1.6)
 	await _save(shot, "queen_bloom")
 	for i in 16:
-		await shot._wait(30)
+		await shot._wait(15)
 		if boss.is_winding_up():
 			break
 	await shot._wait(40)
 	await _save(shot, "queen_bloom2")
 	print("[glass] queen moves used: ", alpha.uses)
 	boss.take_hit(boss.health + 1.0, boss.global_position + Vector3.UP * 2.0, Vector3.FORWARD, &"ion_carbine", false)
-	await shot._wait(60)
-	# A flytrap: idle, its tell, the snap.
+	await shot._wait(30)
+
+
+func _trap(shot: Node, director: RunDirector, root: Node) -> void:
+	var player := director.player
 	var trap: Node3D = null
 	for n in root.find_children("Flytrap*", "Node3D", true, false):
 		if n.has_method("is_telling"):
