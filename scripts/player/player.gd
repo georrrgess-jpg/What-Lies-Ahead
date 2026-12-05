@@ -223,6 +223,10 @@ func _ready() -> void:
 	_floor_y = global_position.y
 	Settings.changed.connect(_apply_settings)
 	_apply_settings()
+	# The throwable slot (THROW): its own controller and arm.
+	var throws := ThrowController.new()
+	throws.name = "ThrowController"
+	add_child(throws)
 
 
 func _apply_settings() -> void:

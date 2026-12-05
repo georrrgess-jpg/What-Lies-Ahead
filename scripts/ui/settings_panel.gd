@@ -25,7 +25,7 @@ const CONTROLS := [
 	["Aim down sights", ["aim"]],
 	["Inspect weapon", ["inspect"]],
 	["Reload", ["reload"]],
-	["Quick melee", ["melee"]],
+	["Quick melee / throw", ["melee", "throw"]],
 	["Primary / secondary / melee", ["weapon_1", "weapon_2", "weapon_3"]],
 	["Use the station, portals", ["interact"]],
 	["Start the next wave early", ["start_wave"]],

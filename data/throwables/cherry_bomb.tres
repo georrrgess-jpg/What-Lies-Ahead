@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ThrowableData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/throwable_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/models/throw_cherry_bomb.glb" id="2"]
+
+
+[resource]
+script = ExtResource("1")
+id = &"cherry_bomb"
+display_name = "Cherry Bomb"
+role = "A glossy cherry-red bomb with a burning fuse: the starter. Hold THROW (G, pad LB) to wind up and aim the arc, let go to throw; tap it to throw at once. Its fuse is already burning while you hold it, so a cooked bomb bursts sooner after it lands. The blast hurts everything near it and throws zombies back. Two charges a run; the loadout station refills them."
+sort_order = 10
+category = "Throwable"
+slot_class = "throwable"
+token_price = 0
+tracer_color = Color(1, 0.36, 0.22, 1)
+viewmodel = ExtResource("2")
+effect = 0
+style = 0
+cookable = true
+fuse = 1.8
+damage = 150.0
+splash_radius = 4.5
+splash_edge_scale = 0.35
+splash_push = 9.0
+direct_hit_bonus = 0.0
+boss_damage_scale = 0.6
+heavy_damage_scale = 1.0
+knockback = 0.0
+explosion_sound = &"weap_lobber_boom"
+effect_sound = &"weap_lobber_boom"
+draw_sound = &"cove_fuse_light"
+stat_tiles = Array[String](["DAMAGE", "150", "BLAST", "4.5 m", "FUSE", "1.8 s", "CHARGES", "2", "THROW", "Overhand", "COOK", "Yes"])

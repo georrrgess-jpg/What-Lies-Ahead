@@ -2,8 +2,8 @@ class_name ArsenalPage
 extends MenuPage
 ## Arsenal: the weapon showroom. Five regions, each in its own box:
 ##   - the shell's top bar (destinations, level, Sparks, settings);
-##   - the left sidebar (ArsenalSidebar): PRIMARY / SECONDARY / MELEE
-##     categories and the three loadout slots;
+##   - the left sidebar (ArsenalSidebar): PRIMARY / SECONDARY / MELEE /
+##     THROWABLES categories and the four loadout slots;
 ##   - the preview (ArsenalPreview): the selected weapon's real model on a
 ##     teal pedestal in a night arcade hall; drag to turn it;
 ##   - the right panel (ArsenalDetails): name, what it does, stats, mastery
@@ -15,7 +15,7 @@ extends MenuPage
 ## in the loadout (the EQUIPPED tag). A weapon only goes in its own class's
 ## slot. ArsenalLayout decides the card count and spacing from the window.
 ##
-## Keys: 1 / 2 / 3 (pad LB / RB step) switch category, the triggers turn the dock's
+## Keys: 1 / 2 / 3 / 4 (pad LB / RB step) switch category, the triggers turn the dock's
 ## pages, F (pad Y) equips, Esc (pad B) goes back.
 
 ## The set's Ferris wheel is loaded on a thread before the shell builds the page.
@@ -90,7 +90,9 @@ func _build_regions() -> void:
 	_dock.chosen.connect(_select)
 	_dock.page_shown.connect(_bake_shown)
 	_root.add_child(_dock)
-	_dock.build(Loadout.weapons_for(-1))
+	var every := Loadout.weapons_for(-1)
+	every.append_array(ThrowableCatalog.all())
+	_dock.build(every)
 
 
 ## The full-screen layer behind the page: a dusk gradient instead of the live world.
@@ -113,14 +115,16 @@ func refresh() -> void:
 	if _look_changed and _weapon:
 		_preview.rebuild()
 	_look_changed = false
-	var w := _weapon if _weapon else GameData.weapon(Loadout.slot(_category))
+	var w := _weapon if _weapon else _equipped_in(_category)
 	_weapon = null
 	_select(w)
 	_refresh_states()
 	_apply_layout()
 	# The pictures on screen first, then the rest.
 	_bake_shown()
-	_thumbs.bake(GameData.weapons())
+	var every := GameData.weapons().duplicate()
+	every.append_array(ThrowableCatalog.all())
+	_thumbs.bake(every)
 
 
 ## Moves the pictures of the dock's shown page to the front of the baking queue.
@@ -175,7 +179,7 @@ func _select(w: WeaponData) -> void:
 		return
 	var changed := w != _weapon
 	_weapon = w
-	var slot := Loadout.slot_for(w)
+	var slot := _category_of(w)
 	if slot != _category or _dock.cards().is_empty():
 		_show_category(slot)
 	_dock.show_weapon(w.id)
@@ -189,8 +193,8 @@ func _select(w: WeaponData) -> void:
 func _show_category(slot: int) -> void:
 	_category = slot
 	_sidebar.set_category(slot)
-	var focus_id := _weapon.id if _weapon and Loadout.slot_for(_weapon) == slot else Loadout.slot(slot)
-	_dock.show_list(Loadout.weapons_for(slot), focus_id)
+	var focus_id := _weapon.id if _weapon and _category_of(_weapon) == slot else _equipped_in(slot).id
+	_dock.show_list(ThrowableCatalog.as_weapons() if slot == ArsenalSidebar.THROWABLES else Loadout.weapons_for(slot), focus_id)
 	_dock.refresh(_weapon.id if _weapon else &"", _picture)
 
 
@@ -203,7 +207,7 @@ func _switch_category(slot: int) -> void:
 	var focus := get_viewport().gui_get_focus_owner()
 	var on_card := focus is ArsenalCard
 	_show_category(slot)
-	_select(GameData.weapon(Loadout.slot(slot)))
+	_select(_equipped_in(slot))
 	if on_card:
 		_dock.card(_weapon.id).grab_focus()
 
@@ -217,7 +221,17 @@ func _on_category_pressed(slot: int) -> void:
 
 ## A loadout slot: preview the weapon in it.
 func _on_slot_pressed(slot: int) -> void:
-	_select(GameData.weapon(Loadout.slot(slot)))
+	_select(_equipped_in(slot))
+
+
+## The category a weapon or throwable is shown in.
+static func _category_of(w: WeaponData) -> int:
+	return ArsenalSidebar.THROWABLES if w is ThrowableData else Loadout.slot_for(w)
+
+
+## What is in the loadout for category `slot` (the throwable for THROWABLES).
+static func _equipped_in(slot: int) -> WeaponData:
+	return ThrowableCatalog.equipped() if slot == ArsenalSidebar.THROWABLES else GameData.weapon(Loadout.slot(slot))
 
 
 func _picture(w: WeaponData) -> Texture2D:
@@ -242,11 +256,12 @@ func _equip_selected() -> void:
 	if not GameData.is_weapon_unlocked(_weapon) and _weapon.token_price > 0:
 		_buy_selected(button)
 		return
-	if not GameData.is_weapon_unlocked(_weapon) or Loadout.slot_of(_weapon.id) >= 0:
+	if not GameData.is_weapon_unlocked(_weapon) or ThrowableCatalog.in_loadout(_weapon):
 		UiFx.deny(button)
 		return
 	var had_focus := button.has_focus()
-	if not Loadout.equip(_weapon.id):
+	var done := ThrowableCatalog.equip(_weapon.id) if _weapon is ThrowableData else Loadout.equip(_weapon.id)
+	if not done:
 		UiFx.deny(button)
 		return
 	UiSound.equip()
@@ -292,10 +307,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_switch_category(Loadout.SECONDARY)
 	elif event.is_action_pressed("weapon_3"):
 		_switch_category(Loadout.MELEE)
+	elif _key_pressed(event, KEY_4):
+		_switch_category(ArsenalSidebar.THROWABLES)
 	elif _pad_pressed(event, JOY_BUTTON_LEFT_SHOULDER):
 		_switch_category(maxi(Loadout.PRIMARY, _category - 1))
 	elif _pad_pressed(event, JOY_BUTTON_RIGHT_SHOULDER):
-		_switch_category(mini(Loadout.MELEE, _category + 1))
+		_switch_category(mini(ArsenalSidebar.THROWABLES, _category + 1))
 	elif _pad_pressed(event, JOY_BUTTON_Y) or _key_pressed(event, KEY_F):
 		_equip_selected()
 	elif event is InputEventJoypadMotion:
