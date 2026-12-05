@@ -525,7 +525,8 @@ func _build_bleachers() -> void:
 				_part("stands", _unit_cyl, Transform3D(Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(0.45, 0.06, 0.45)), Vector3(x, 0.6, z - s * 0.17)), gold)
 				x += 3.0
 		# The gallery: a deck at the top of the stand, solid down to the ground.
-		_box(stands, "Gallery%d" % int(s), Vector3(BLEACH_X * 2.0, DECK_Y, 6.0), Vector3(0, DECK_Y * 0.5, s * (BLEACH_BACK + 3.0)), planks)
+		# (5.6 m deep: its back stops short of the canvas wall at z +-30.)
+		_box(stands, "Gallery%d" % int(s), Vector3(BLEACH_X * 2.0, DECK_Y, 5.6), Vector3(0, DECK_Y * 0.5, s * (BLEACH_BACK + 2.8)), planks)
 		_part("stands", _unit_box, Transform3D(Basis.from_scale(Vector3(BLEACH_X * 2.0, 0.2, 0.3)), Vector3(0, DECK_Y + 0.1, s * BLEACH_BACK)), gold)
 		# Stairs down from each end of the gallery, outward along the wall.
 		for e: float in [-1.0, 1.0]:
@@ -948,7 +949,8 @@ func _booth(parent: Node3D, booth_name: String, p: Vector3, yaw: float, title: S
 	label.name = booth_name + "Sign"
 	label.text = title
 	label.font_size = 96
-	label.pixel_size = 0.0075
+	# Long names are set smaller so they stay on the board.
+	label.pixel_size = minf(0.0075, (w - 0.4) / (title.length() * 96.0 * 0.62))
 	label.modulate = (colours[style] as Color).darkened(0.2)
 	label.outline_size = 0
 	label.shaded = true
@@ -981,7 +983,7 @@ func _build_grounds() -> void:
 	var g := Node3D.new()
 	g.name = "Grounds"
 	geo.add_child(g)
-	for entry in [[Vector3(-10.0, 0, -39.5), 0.0], [Vector3(30.0, 0, 39.0), PI], [Vector3(44.0, 0, -37.0), 0.4]]:
+	for entry in [[Vector3(-20.0, 0, -39.5), 0.0], [Vector3(30.0, 0, 39.0), PI], [Vector3(44.0, 0, -37.0), 0.4]]:
 		_truck(g, "Truck%d" % int(entry[0].x), entry[0], entry[1])
 	# Searchlights on stands sweeping the sky.
 	var lights := Node3D.new()

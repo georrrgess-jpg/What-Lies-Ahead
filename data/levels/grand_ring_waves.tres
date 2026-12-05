@@ -170,7 +170,7 @@ surge_count = 8
 [sub_resource type="Resource" id="wave_9"]
 script = ExtResource("2")
 spawns = {
-"tourist_shambler": 14,
+"tourist_shambler": 10,
 "top_stilt_walker": 8,
 "top_cannon_clown": 2,
 "lifeguard_runner": 4,
@@ -178,7 +178,7 @@ spawns = {
 }
 spawn_interval = 1.35
 burst = 2
-max_alive = 20
+max_alive = 17
 speed_scale = 1.18
 late_types_after = 0.1
 banner = ""
