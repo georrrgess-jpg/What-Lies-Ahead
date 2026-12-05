@@ -1,18 +1,20 @@
 class_name GlassQueenBehaviour
 extends AlphaBossBehaviour
 ## The Venus Queen (Night Conservatory's alpha): an alpha that puts down roots.
-## She walks in until the player is within `plant_range` and in sight (or she
-## has walked for `plant_after` seconds within `plant_reach`), then drives her
-## roots into the floor: they burst out round her and she stays where she is,
-## turning to follow the player, lashing with vines and spore volleys and
-## biting anyone who comes close. Reaching phase `uproot_phase` tears her
-## free (a burst of soil, the roots withering) and from then on she hunts the
-## player like any alpha. Everything else is AlphaBossBehaviour.
+## She walks in until the player is within `plant_range` and in sight, then
+## drives her roots into the floor: they burst out round her and she stays
+## where she is, turning to follow the player, lashing with vines and spore
+## volleys and biting anyone who comes close. If the player stays out of her
+## sight for `reroot_after` seconds she pulls her roots and follows, to plant
+## again. Reaching phase `uproot_phase` tears her free for good (a burst of
+## soil, the roots withering) and from then on she hunts the player like any
+## alpha. Everything else is AlphaBossBehaviour.
 
 @export_group("Roots")
 @export var plant_range := 20.0
-@export var plant_after := 16.0
-@export var plant_reach := 30.0
+## Seconds the player may stay out of sight (or out of range) before she
+## pulls her roots and follows.
+@export var reroot_after := 5.0
 @export var uproot_phase := 1
 @export var root_count := 9
 @export var root_length := 3.2
@@ -22,7 +24,8 @@ extends AlphaBossBehaviour
 
 var _planted := false
 var _uprooted := false
-var _walked := 0.0
+var _blind := 0.0
+var _told_plant := false
 var _idle := false
 var _roots: MultiMeshInstance3D
 ## Root growth, 0 (hidden) to 1 (fully out), and where it is heading.
@@ -37,21 +40,26 @@ func on_physics(z: Zombie, delta: float) -> bool:
 	_tick_roots(z, delta)
 	if _uprooted or not _entered or _entrance > 0.0:
 		return busy
-	if _planted and phase() >= uproot_phase:
-		_uproot(z)
+	if phase() >= uproot_phase:
+		if _planted:
+			_uproot(z)
+		_uprooted = true
 		return busy
 	if not _planted:
 		if busy or z.state != Zombie.State.CHASE:
 			return busy
-		_walked += delta
-		var d := z.distance_to_target()
-		if (d <= plant_range and z.has_line_of_sight()) or (_walked >= plant_after and d <= plant_reach):
+		if z.distance_to_target() <= plant_range and z.has_line_of_sight():
 			_plant(z)
 			return true
 		return false
 	if busy:
 		_idle = false
 		return true
+	var seen := z.distance_to_target() <= plant_range + 6.0 and z.has_line_of_sight()
+	_blind = 0.0 if seen else _blind + delta
+	if _blind >= reroot_after:
+		_pull_roots(z)
+		return false
 	# Windup and recovery of a bite run in the zombie's own state machine.
 	if z.state != Zombie.State.CHASE or (z.target.alive and z.distance_to_target() <= z.data.attack_range):
 		_idle = false
@@ -77,12 +85,25 @@ func is_planted() -> bool:
 func _plant(z: Zombie) -> void:
 	_planted = true
 	_idle = false
+	_blind = 0.0
 	_grow_to = 1.0
 	_show_roots(z)
 	Sfx.play_at(plant_sound, z.global_position + Vector3.UP, 3.0, 1.0, 24.0)
 	Fx.impact(z.get_parent(), z.global_position + Vector3.UP * 0.3, Vector3.UP, Color(0.45, 0.32, 0.2))
 	z.target.add_shake(0.3)
-	_say(plant_callout)
+	if not _told_plant:
+		_told_plant = true
+		_say(plant_callout)
+
+
+## The player slipped out of sight: she pulls her roots to follow (and will
+## plant again).
+func _pull_roots(z: Zombie) -> void:
+	_planted = false
+	_blind = 0.0
+	_grow_to = 0.0
+	Sfx.play_at(uproot_sound, z.global_position + Vector3.UP, 0.0, 1.1, 20.0)
+	z.play_animation(z.data.move_animation, 0.25)
 
 
 func _uproot(z: Zombie) -> void:
