@@ -16,7 +16,7 @@ extends SceneTree
 ##     three tunnels (entrances);
 ##   - the Underground Canal (west, cold blue): a canal in a parapeted channel
 ##     with two bridges, towpaths both sides, two sluice tunnels (entrances);
-##   - the Candle Shrine (south, warm): pews and candle racks, the altar and
+##   - the Candle Shrine (south, warm): pews, candle racks, candelabra and
 ##     the exit portal; side passages to the canal and the cavern.
 ##
 ## Passages crypt-canal, crypt-cavern, shrine-canal and shrine-cavern close
@@ -564,12 +564,8 @@ func _build_shrine() -> void:
 			_row_add("Candles", Transform3D(Basis(Vector3.UP, k + p.z), p + Vector3(0, 1.0, -1.0 + k * 1.0)))
 		if p.z < 25.0:
 			_omni(p + Vector3(0, 2.0, 1.5), Color(1.0, 0.7, 0.4), 1.2, 9.0)
-	# The altar before the portal, with candelabra.
-	_box(s, "Altar", Vector3(3.6, 1.0, 1.4), Vector3(0, 0.5, 25.2), _textured("altar", "faire_stone", 0.3, 0.85, Color(0.82, 0.78, 0.84)))
-	_row_add("Candles", Transform3D(Basis(), Vector3(-1.1, 1.0, 25.2)))
-	_row_add("Candles", Transform3D(Basis(Vector3.UP, 1.0), Vector3(1.1, 1.0, 25.2)))
-	_row_add("Skull", Transform3D(Basis.from_scale(Vector3.ONE * 1.3), Vector3(0, 1.0, 25.2)))
-	for p: Vector3 in [Vector3(-3.4, 0, 26.2), Vector3(3.4, 0, 26.2)]:
+	# Candelabra either side of the portal (the way to it stays open).
+	for p: Vector3 in [Vector3(-4.4, 0, 27.0), Vector3(4.4, 0, 27.0)]:
 		_candelabrum(s, p)
 	for x: float in [-7.5, 7.5]:
 		_row_add("OssuaryWall", Transform3D(Basis(Vector3.UP, PI), Vector3(x, 0, 29.25)))

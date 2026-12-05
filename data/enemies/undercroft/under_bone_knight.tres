@@ -9,7 +9,7 @@
 script = ExtResource("4")
 front_cone = 0.3
 block_fraction = 1.0
-shield_health = 380.0
+shield_health = 220.0
 shield_mesh = "Acc_Knight_Shield"
 rage_seconds = 4.0
 spark_color = Color(0.7, 1, 0.65, 1)

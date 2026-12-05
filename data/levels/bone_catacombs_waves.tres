@@ -121,14 +121,14 @@ hint = "The heavies come up from the crypt: the galleries give you their backs."
 [sub_resource type="Resource" id="wave_7"]
 script = ExtResource("2")
 spawns = {
-"under_mushroom_creeper": 9,
-"tourist_shambler": 9,
-"lifeguard_runner": 5,
+"under_mushroom_creeper": 8,
+"tourist_shambler": 8,
+"lifeguard_runner": 4,
 "under_bone_knight": 2
 }
 spawn_interval = 0.85
 burst = 1
-max_alive = 13
+max_alive = 12
 speed_scale = 1.1
 late_types_after = 0.1
 banner = ""
@@ -142,16 +142,15 @@ twist = &"blackout"
 [sub_resource type="Resource" id="wave_8"]
 script = ExtResource("2")
 spawns = {
-"under_bone_knight": 4,
-"under_mushroom_creeper": 9,
-"tourist_shambler": 9,
-"lifeguard_runner": 4,
-"boardwalk_bruiser": 1,
-"mall_flinger": 2
+"under_bone_knight": 3,
+"under_mushroom_creeper": 8,
+"tourist_shambler": 8,
+"lifeguard_runner": 3,
+"boardwalk_bruiser": 1
 }
-spawn_interval = 0.85
+spawn_interval = 0.95
 burst = 1
-max_alive = 13
+max_alive = 12
 speed_scale = 1.12
 late_types_after = 0.1
 banner = ""
@@ -159,19 +158,19 @@ kind = &"rush"
 title = "ALL SOULS"
 hint = "Every tomb opens at once: keep moving round the loops and never let them pin you in a corner."
 surge_at = 0.45
-surge_count = 7
+surge_count = 5
 
 [sub_resource type="Resource" id="wave_9"]
 script = ExtResource("2")
 spawns = {
-"tourist_shambler": 10,
+"tourist_shambler": 8,
 "under_mushroom_creeper": 6,
-"under_bone_knight": 3,
-"sky_balloon_vendor": 2
+"under_bone_knight": 2,
+"sky_balloon_vendor": 1
 }
 spawn_interval = 1.4
 burst = 2
-max_alive = 14
+max_alive = 12
 speed_scale = 1.12
 late_types_after = 0.1
 banner = ""
@@ -189,8 +188,8 @@ prep_seconds = 12.0
 break_seconds = 18.0
 checkpoint_wave = 5
 checkpoint_tickets = 600
-break_refill_fraction = 0.4
-ammo_topup_price = 260
+break_refill_fraction = 0.5
+ammo_topup_price = 200
 heal_price = 400
 heal_amount = 60.0
 heals_per_break = 2
