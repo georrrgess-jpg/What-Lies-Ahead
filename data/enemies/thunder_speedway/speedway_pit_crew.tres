@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/models/speedway_zombies.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_behaviour.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/mall_power_walk.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/speedway_pit_crew_pack.gd" id="5"]
+
+[sub_resource type="Resource" id="jump"]
+script = ExtResource("4")
+min_range = 4.0
+max_range = 13.0
+windup = 0.6
+burst_speed = 9.5
+burst_time = 1.05
+steer_degrees = 35.0
+recover_time = 0.9
+cooldown = 4.5
+damage = 10.0
+hit_radius = 1.2
+shove = 6.0
+windup_sound = &"speedway_crew_ready"
+burst_sound = &"speedway_crew_go"
+
+[sub_resource type="Resource" id="pack"]
+script = ExtResource("5")
+pack_radius = 8.0
+pack_bonus = 0.09
+max_mates = 3
+
+[resource]
+script = ExtResource("1")
+id = &"speedway_pit_crew"
+display_name = "Pit Crew"
+max_health = 70.0
+move_speed = 5.0
+speed_variance = 0.08
+turn_speed = 7.0
+tickets = 14
+score = 160
+xp = 14
+damage = 11.0
+attack_range = 1.6
+attack_reach = 2.2
+attack_windup = 0.42
+attack_recover = 0.65
+lunge_speed = 4.0
+mass = 0.85
+flank_degrees = 90.0
+enrage_radius = 0.0
+model_scene = ExtResource("2")
+outfit = &"PitCrew"
+body_scale = 0.96
+capsule_radius = 0.4
+capsule_height = 1.9
+head_height = 1.22
+shirt_colors = Array[Color]([Color(0.91, 0.45, 0.16, 1), Color(0.12, 0.62, 0.66, 1), Color(0.85, 0.2, 0.24, 1), Color(0.95, 0.76, 0.2, 1)])
+skin_colors = Array[Color]([Color(0.61, 0.79, 0.35, 1), Color(0.55, 0.76, 0.42, 1), Color(0.66, 0.8, 0.4, 1)])
+accessory_slots = PackedStringArray("Acc_Crew_Headset|Acc_Crew_Cap|Acc_Crew_Headset+Acc_Crew_Cap", "Acc_Crew_WheelGun|Acc_Crew_WheelGun|")
+move_animation = &"Run"
+animation_reference_speed = 5.0
+avoidance_radius = 0.5
+behaviours = Array[ExtResource("3")]([SubResource("jump"), SubResource("pack")])
+voice_sounds = Array[StringName]([&"speedway_crew_holler_1", &"speedway_crew_holler_2"])
+voice_interval = Vector2(2.5, 5.0)
+voice_pitch = 1.0
+attack_sound = &"zombie_swipe"

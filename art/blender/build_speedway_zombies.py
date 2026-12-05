@@ -19,7 +19,7 @@
 
 Faces: two presets per outfit (Face_<Outfit>_<Preset>).
 
-Clips: the shared set; the Pit Crew's sprint ("Run") and a crouched "Ready"
+Clips: the shared set; the Pit Crew's sprint ("Run", "PowerWalk") and a crouched "Windup"
 before its lunge; the Grease Monkey's swagger "Walk_Grease" and the Throw; the
 King's heavy stomp, slam, roar, throw, charge ("Run") and "Drive" (seated at
 the wheel of his kart, revving).
@@ -265,7 +265,7 @@ def drive(rig, name="Drive"):
     return za.keyed(rig, name, keys, loop=True, plant=False)
 
 
-def crew_ready(rig, name="Ready"):
+def crew_ready(rig, name="Windup"):
     """Pit Crew's tell before its lunge: drops into a sprinter's crouch, wheel gun up."""
     st = {"Hips": (6, 0, 0), "Spine": (14, 0, 0), "Head": (-10, 0, 0), "hips": (0, 0, -0.03), **za.feet(0.2, 0.06, -0.06),
           **za.arms(-40, -20, -36, -20, spread=10)}
@@ -274,10 +274,11 @@ def crew_ready(rig, name="Ready"):
 
 
 def speedway_clips(rig):
-    """speedway_zombies.glb: Pit Crew (Run sprint, Ready), Grease Monkey (style
+    """speedway_zombies.glb: Pit Crew (Run sprint, Windup crouch, PowerWalk burst), Grease Monkey (style
     "Grease": swagger, throw), King (style "Heavy": stomp, slam, roar, throw,
     Run charge, Drive)."""
     return [za.idle(rig), za.gait(rig, "Walk", za.march()), za.gait(rig, "Run", za.flail_sprint()), crew_ready(rig),
+            za.gait(rig, "PowerWalk", za.flail_sprint()), za.gait(rig, "Run_Heavy", za.charge()),
             za.gait(rig, "Walk_Grease", za.swagger()), za.idle(rig, "Idle_Grease"),
             za.idle(rig, "Idle_Heavy", heavy=True), za.gait(rig, "Walk_Heavy", za.stomp()), drive(rig),
             za.attack(rig), za.attack_heavy(rig), za.attack_overhead(rig, "Attack_Grease"), za.throw(rig), za.roar(rig),

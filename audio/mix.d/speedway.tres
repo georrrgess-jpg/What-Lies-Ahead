@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SoundMix" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/sound_mix.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+sound_category = Dictionary[StringName, StringName]({
+&"speedway_": &"enemy_voice",
+&"speedway_crew_ready": &"enemy_telegraph",
+&"speedway_crew_go": &"enemy_telegraph",
+&"speedway_grease_heave": &"enemy_telegraph",
+&"speedway_junk_throw": &"enemy_attack",
+&"speedway_junk_clank": &"enemy_attack",
+&"speedway_king_horn": &"enemy_telegraph",
+&"speedway_kart_rev": &"enemy_telegraph",
+&"speedway_kart_launch": &"enemy_telegraph",
+&"speedway_kart_engine": &"enemy_special",
+&"speedway_kart_crunch": &"enemy_attack",
+&"speedway_kart_wreck": &"cue",
+&"speedway_derby_loop": &"music",
+&"speedway_derby_final": &"music",
+&"speedway_ambience": &"ambience"
+})
+sound_trim_db = Dictionary[StringName, float]({
+&"speedway_kart_engine": -3.0
+})

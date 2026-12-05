@@ -240,6 +240,14 @@ func phase() -> int:
 	return _phase
 
 
+## True while it is busy with something that moves it itself (its entrance,
+## a phase roar, a daze, a slam, a volley or a signature move), so a mount
+## behaviour (the Derby King's kart) leaves the steering to it.
+func is_busy() -> bool:
+	return not _entered or _entrance > 0.0 or _roar_left > 0.0 or _exposed_left > 0.0 \
+		or _slam_left > 0.0 or _volley_left > 0.0 or _move != null
+
+
 ## True while it stands dazed with its weak spot glowing.
 func is_exposed() -> bool:
 	return _exposed_left > 0.0
