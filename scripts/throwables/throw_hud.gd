@@ -1,14 +1,16 @@
 extends Control
 ## In-run HUD of the throwable slot (registered by data/ui/hud_throwables.tres):
-## a small card over the health bar with the equipped throwable's colour
-## badge and name, one pip per charge (lit while it is carried) and the key
-## that throws it. A throw pulses the card; an empty slot dims it; a refill at
-## the station pops the pips back in.
+## a small card over the level badge (above the health bar) with the equipped
+## throwable's colour badge and name, one pip per charge (lit while it is
+## carried) and the key that throws it. A throw pulses the card; an empty slot
+## dims it; at the open station (under its board) it steps aside, and comes
+## back with the refilled pips as the player walks off.
 
 const CARD_SIZE := Vector2(260, 58)
-## Above the health bar (bottom left; the bar is 70 high).
-const BOTTOM := -122.0
-const LEFT := 32.0
+## Above the level badge of the progression HUD (its row spans -192 to -128,
+## over the health bar at -118 to -48), so neither covers the other.
+const BOTTOM := -204.0
+const LEFT := 50.0
 
 var _ctrl: ThrowController
 var _card: PanelContainer
@@ -99,7 +101,7 @@ func _on_charges(charges: int, maximum: int) -> void:
 			c.queue_free()
 		for i in maximum:
 			var pip := ColorRect.new()
-			pip.custom_minimum_size = Vector2(26, 9)
+			pip.custom_minimum_size = Vector2(30, 10)
 			pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_pips.add_child(pip)
 	var accent := _ctrl.data.tracer_color
@@ -114,6 +116,11 @@ func _on_charges(charges: int, maximum: int) -> void:
 
 
 func _process(delta: float) -> void:
+	# The station's board covers this corner in a break, and nothing is thrown
+	# there: the card steps aside until the player walks off (the refill
+	# shows as a notice).
+	var away := _ctrl != null and _ctrl.at_station()
+	modulate.a = move_toward(modulate.a, 0.0 if away else 1.0, delta * 6.0)
 	if _pulse > 0.0:
 		_pulse = maxf(0.0, _pulse - delta * 4.0)
 		_card.scale = Vector2.ONE * (1.0 + 0.08 * _pulse)

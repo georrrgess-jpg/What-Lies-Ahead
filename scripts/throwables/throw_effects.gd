@@ -14,6 +14,8 @@ extends RefCounted
 ## An alpha's stun is this share of a regular's, a heavy's this.
 const BOSS_STUN := 0.0
 const HEAVY_STUN := 0.6
+## The pinwheel's white pop never grows past this radius (metres).
+const FLASH_MAX := 1.6
 
 
 static func go_off(controller: ThrowController, data: ThrowableData, at: Vector3, dir: Vector3, item: ThrownItem) -> void:
@@ -35,7 +37,9 @@ static func go_off(controller: ThrowController, data: ThrowableData, at: Vector3
 static func _flash(controller: ThrowController, data: ThrowableData, at: Vector3, level: Node) -> void:
 	var centre := at + Vector3.UP * 0.6
 	Sfx.play_at(data.effect_sound, centre, 3.0, randf_range(0.95, 1.05), 16.0)
-	WeaponFx.flash(level, centre, data.tracer_color, data.splash_radius * 0.6, 0.3)
+	# A quick white pop at the pinwheel: the stun reach is far wider than the
+	# flash, which would otherwise wall off the view as a dome.
+	WeaponFx.flash(level, centre, data.tracer_color, minf(data.splash_radius * 0.3, FLASH_MAX), 0.2)
 	WeaponFx.shockwave(level, at + Vector3.UP * 0.05, data.tracer_color, data.splash_radius)
 	var colours := [Color(1.0, 0.25, 0.42), Color(1.0, 0.82, 0.25), data.tracer_color, Color(0.55, 0.4, 1.0)]
 	WeaponFx.burst(level, centre, Vector3.UP, colours, 40, 7.0, 0.6, 0.08)

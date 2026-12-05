@@ -170,13 +170,12 @@ func _show_mark(on: bool) -> void:
 		return
 	if _mark_mesh == null:
 		_mark_mesh = QuadMesh.new()
-		_mark_mesh.size = Vector2(0.42, 0.42)
+		_mark_mesh.size = Vector2(0.52, 0.52)
 		_mark_mat = StandardMaterial3D.new()
 		_mark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_mark_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		_mark_mat.no_depth_test = true
 		_mark_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_mark_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		_mark_mat.albedo_texture = _diamond()
 		_mark_mat.albedo_color = Color(0.55, 0.98, 1.0, 0.95)
 		_mark_mat.render_priority = 2
