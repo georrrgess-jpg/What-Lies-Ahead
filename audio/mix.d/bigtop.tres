@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SoundMix" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/sound_mix.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+sound_category = Dictionary[StringName, StringName]({
+&"top_": &"enemy_voice",
+&"top_stilt_crack": &"enemy_attack",
+&"top_stilt_snap": &"enemy_attack",
+&"top_cannon_fuse": &"enemy_telegraph",
+&"top_cannon_boom": &"enemy_attack",
+&"top_shell_burst": &"enemy_attack",
+&"top_cannonade_call": &"cue",
+&"top_ambience": &"ambience",
+&"grand_ring_loop": &"music",
+&"grand_ring_final": &"music"
+})
+sound_trim_db = Dictionary[StringName, float]({
+})

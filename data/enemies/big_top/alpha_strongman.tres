@@ -1,0 +1,179 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/models/bigtop_zombies.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_behaviour.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/alpha_boss.gd" id="alpha_script"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_arena_event.gd" id="b_event"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_move.gd" id="b_move"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_barbell_throw.gd" id="b_bell"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_charge.gd" id="b_charge"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_summon.gd" id="b_summon"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_shockwave.gd" id="b_shock"]
+
+[sub_resource type="Resource" id="dumbbell_toss"]
+script = ExtResource("b_bell")
+hand = Vector3(-0.6, 2.1, 0.2)
+apex = 5.0
+move_name = &"dumbbell_toss"
+cooldown = 8.5
+first_delay = 2.5
+max_range = 30.0
+callout = "DUMBBELL TOSS — WATCH THE RINGS, NOT THE IRON"
+windup = 0.85
+windup_clip = &"Throw"
+cast_clip = &"Throw"
+pattern = 0
+count = 3
+stagger = 0.55
+radius = 2.0
+telegraph = 1.3
+damage = 13.0
+color = Color(1.0, 0.45, 0.3, 1.0)
+style = 0
+prop = 0
+hits_airborne = true
+
+[sub_resource type="Resource" id="bull_rush"]
+script = ExtResource("b_charge")
+move_name = &"bull_rush"
+cooldown = 11.0
+first_delay = 6.0
+min_range = 6.0
+max_range = 24.0
+needs_sight = true
+callout = "BULL RUSH — STEP ASIDE, THEN SHOOT HIM WHILE HE'S DIZZY"
+windup = 1.05
+windup_clip = &"Roar"
+speed = 14.5
+width = 2.6
+damage = 18.0
+shove = 10.0
+color = Color(1.0, 0.45, 0.3, 1.0)
+dash_clip = &"Run"
+dazed = 2.6
+
+[sub_resource type="Resource" id="ground_pound"]
+script = ExtResource("b_shock")
+move_name = &"ground_pound"
+cooldown = 10.0
+first_delay = 4.0
+max_range = 14.0
+callout = "GROUND POUND — JUMP THE RINGS"
+windup = 0.95
+windup_clip = &"Roar"
+waves = 2
+gap = 0.75
+speed = 9.0
+max_radius = 17.0
+damage = 9.0
+thickness = 0.55
+color = Color(0.95, 0.75, 0.3, 1.0)
+pound_clip = &"Attack_Heavy"
+
+[sub_resource type="Resource" id="clown_car"]
+script = ExtResource("b_summon")
+move_name = &"clown_car"
+min_phase = 1
+cooldown = 17.0
+first_delay = 1.0
+windup = 1.0
+windup_clip = &"Roar"
+callout = "SEND IN THE CLOWNS — RUSH THE CANNONS"
+enemy = &"top_cannon_clown"
+count = 2
+max_alive = 3
+color = Color(1.0, 0.45, 0.3, 1.0)
+
+[sub_resource type="Resource" id="big_lift"]
+script = ExtResource("b_bell")
+hand = Vector3(-0.6, 2.1, 0.2)
+apex = 6.0
+move_name = &"big_lift"
+min_phase = 2
+cooldown = 11.0
+first_delay = 1.5
+max_range = 28.0
+callout = "THE BIG FINISH — GET OFF THE LINE!"
+windup = 0.9
+windup_clip = &"Throw"
+cast_clip = &"Throw"
+pattern = 2
+count = 6
+stagger = 0.2
+radius = 1.8
+telegraph = 1.2
+damage = 12.0
+color = Color(0.95, 0.3, 0.35, 1.0)
+style = 0
+prop = 0
+hits_airborne = true
+
+[sub_resource type="Resource" id="event_storm"]
+script = ExtResource("b_event")
+kind = &"gale"
+phase = 1
+seconds = 16.0
+strength = 2.6
+color = Color(0.6, 0.7, 1.0, 1.0)
+callout = "THE STORM TEARS THE FLAPS OPEN — LEAN INTO THE WIND"
+
+[sub_resource type="Resource" id="event_frenzy"]
+script = ExtResource("b_event")
+kind = &"frenzy"
+phase = 2
+strength = 1.25
+color = Color(1.0, 0.45, 0.3, 1.0)
+callout = "THE STRONGMAN SEES RED"
+
+[sub_resource type="Resource" id="alpha"]
+script = ExtResource("alpha_script")
+color = Color(1.0, 0.45, 0.3, 1.0)
+title = "THE MIGHTIEST MAN UNDER CANVAS"
+phase_callouts = PackedStringArray("THE STRONGMAN CALLS IN THE CLOWNS", "THE BIG FINISH")
+slam_damage = 18.0
+slam_cooldown = 8.5
+volley_shots = 0
+expose_callout = "HE'S SEEING STARS — SHOOT HIM NOW!"
+moves = Array[ExtResource("b_move")]([SubResource("dumbbell_toss"), SubResource("bull_rush"), SubResource("ground_pound"), SubResource("clown_car"), SubResource("big_lift")])
+events = Array[ExtResource("b_event")]([SubResource("event_storm"), SubResource("event_frenzy")])
+
+[resource]
+script = ExtResource("1")
+id = &"alpha_strongman"
+display_name = "The Strongman"
+max_health = 5000.0
+move_speed = 2.15
+speed_variance = 0.0
+turn_speed = 3.5
+tickets = 240
+score = 3400
+xp = 200
+damage = 26.0
+attack_range = 2.6
+attack_reach = 3.4
+attack_windup = 0.95
+attack_recover = 1.1
+lunge_speed = 3.4
+mass = 8.0
+flank_degrees = 10.0
+enrage_radius = 0.0
+model_scene = ExtResource("2")
+outfit = &"Strongman"
+body_scale = 1.55
+capsule_radius = 0.7
+capsule_height = 2.2
+head_height = 1.3
+shirt_colors = Array[Color]([Color(0.86, 0.6, 0.22, 1)])
+skin_colors = Array[Color]([Color(0.7, 0.8, 0.48, 1)])
+accessory_slots = PackedStringArray("Acc_Strongman_Belt", "Acc_Strongman_Cuffs", "Acc_Strongman_Dumbbell")
+move_animation = &"Walk"
+clip_style = &"Heavy"
+heavy = true
+animation_reference_speed = 2.0
+avoidance_radius = 1.0
+behaviours = Array[ExtResource("3")]([SubResource("alpha")])
+voice_sounds = Array[StringName]([&"top_strongman_grunt_1", &"top_strongman_grunt_2"])
+voice_interval = Vector2(3.5, 6.5)
+voice_pitch = 0.85
+attack_sound = &"bruiser_slam"

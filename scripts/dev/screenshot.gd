@@ -34,6 +34,8 @@ extends Node
 ##   --shot-fov=deg        vertical field of view
 ##   --shot-weapon=id      (with --shot-scene=arsenal: the weapon shown on the stand)
 ##   --shot-zombies=0|1    stage the four reference zombies
+##   --shot-enemies=a,b    with --shot-zombies=1: stage these enemy ids instead, in a row
+##                         --shot-enemy-dist m ahead (default 7), --shot-enemy-gap m apart (3)
 ##   --shot-hud=0|1
 ##   --shot-frames=n       frames to wait before capturing
 ##   --shot-reload=1       start a reload just before the wait (to check reload animations)
@@ -642,6 +644,14 @@ func _stage_zombies(director: RunDirector, player: Player) -> void:
 			[&"tourist_shambler", player.global_position + Vector3(-1.1, 0, -4.2), 0.3, Color(1.0, 0.33, 0.62)],
 			[&"lifeguard_runner", player.global_position + Vector3(1.4, 0, -4.6), 0.4, Color.WHITE],
 		]
+	if _arg("enemies", "") != "":
+		var ids := _arg("enemies", "").split(",")
+		var ahead := -player.global_basis.z * float(_arg("enemy-dist", "7"))
+		var side := player.global_basis.x
+		staged = []
+		for k in ids.size():
+			var offset := (k - (ids.size() - 1) * 0.5) * float(_arg("enemy-gap", "3"))
+			staged.append([StringName(ids[k]), player.global_position + ahead + side * offset, 0.4, Color.WHITE])
 	var pose := _arg("anim", "")
 	var scene: PackedScene = load(RunDirector.ZOMBIE_SCENE)
 	for entry in staged:
