@@ -163,14 +163,14 @@ surge_count = 5
 [sub_resource type="Resource" id="wave_9"]
 script = ExtResource("2")
 spawns = {
-"tourist_shambler": 8,
-"under_mushroom_creeper": 6,
+"tourist_shambler": 6,
+"under_mushroom_creeper": 5,
 "under_bone_knight": 2,
 "sky_balloon_vendor": 1
 }
 spawn_interval = 1.4
 burst = 2
-max_alive = 12
+max_alive = 10
 speed_scale = 1.12
 late_types_after = 0.1
 banner = ""
