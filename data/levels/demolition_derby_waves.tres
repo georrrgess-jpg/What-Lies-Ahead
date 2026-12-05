@@ -12,7 +12,7 @@ spawns = {
 }
 spawn_interval = 1.1
 burst = 1
-max_alive = 14
+max_alive = 12
 speed_scale = 1.06
 late_types_after = 0.3
 banner = ""
@@ -23,34 +23,34 @@ hint = "Pit Crew drop into a crouch before they sprint: sidestep the dash."
 [sub_resource type="Resource" id="wave_2"]
 script = ExtResource("2")
 spawns = {
-"speedway_pit_crew": 21,
-"lifeguard_runner": 6,
+"speedway_pit_crew": 15,
+"lifeguard_runner": 3,
 "tourist_shambler": 6
 }
-spawn_interval = 1.7
+spawn_interval = 2.0
 burst = 3
-max_alive = 16
-speed_scale = 1.1
+max_alive = 13
+speed_scale = 1.06
 late_types_after = 0.0
 banner = ""
 kind = &"rush"
 title = "PIT STOP PANIC"
 hint = "Crews run in packs and speed each other up: thin a pack before it lands."
 surge_at = 0.5
-surge_count = 6
+surge_count = 4
 
 [sub_resource type="Resource" id="wave_3"]
 script = ExtResource("2")
 spawns = {
 "speedway_grease_monkey": 5,
 "tourist_shambler": 12,
-"speedway_pit_crew": 9,
+"speedway_pit_crew": 7,
 "mall_flinger": 2
 }
 spawn_interval = 1.0
 burst = 1
-max_alive = 16
-speed_scale = 1.12
+max_alive = 14
+speed_scale = 1.08
 late_types_after = 0.1
 banner = ""
 kind = &"ranged"
@@ -69,8 +69,8 @@ spawns = {
 }
 spawn_interval = 0.95
 burst = 1
-max_alive = 17
-speed_scale = 1.14
+max_alive = 15
+speed_scale = 1.1
 late_types_after = 0.2
 banner = ""
 kind = &"bounty"
@@ -89,8 +89,8 @@ spawns = {
 }
 spawn_interval = 0.9
 burst = 1
-max_alive = 18
-speed_scale = 1.15
+max_alive = 15
+speed_scale = 1.12
 late_types_after = 0.15
 banner = ""
 kind = &"standard"
@@ -111,8 +111,8 @@ spawns = {
 }
 spawn_interval = 1.0
 burst = 1
-max_alive = 19
-speed_scale = 1.17
+max_alive = 16
+speed_scale = 1.13
 late_types_after = 0.25
 banner = ""
 kind = &"siege"
@@ -122,15 +122,15 @@ hint = "The heavies roll in one gate at a time: hold the bridge and shoot down."
 [sub_resource type="Resource" id="wave_7"]
 script = ExtResource("2")
 spawns = {
-"speedway_pit_crew": 21,
-"lifeguard_runner": 6,
+"speedway_pit_crew": 16,
+"lifeguard_runner": 4,
 "speedway_grease_monkey": 4,
 "tourist_shambler": 9
 }
-spawn_interval = 1.5
+spawn_interval = 1.7
 burst = 3
-max_alive = 19
-speed_scale = 1.18
+max_alive = 16
+speed_scale = 1.14
 late_types_after = 0.1
 banner = ""
 kind = &"rush"
@@ -143,7 +143,7 @@ surge_count = 6
 [sub_resource type="Resource" id="wave_8"]
 script = ExtResource("2")
 spawns = {
-"speedway_pit_crew": 18,
+"speedway_pit_crew": 15,
 "speedway_grease_monkey": 6,
 "boardwalk_bruiser": 2,
 "tourist_shambler": 12,
@@ -151,8 +151,8 @@ spawns = {
 }
 spawn_interval = 0.85
 burst = 2
-max_alive = 20
-speed_scale = 1.2
+max_alive = 17
+speed_scale = 1.16
 late_types_after = 0.15
 banner = ""
 kind = &"standard"
@@ -171,8 +171,8 @@ spawns = {
 }
 spawn_interval = 1.4
 burst = 2
-max_alive = 18
-speed_scale = 1.2
+max_alive = 16
+speed_scale = 1.16
 late_types_after = 0.1
 banner = ""
 kind = &"finale"

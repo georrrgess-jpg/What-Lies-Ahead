@@ -261,7 +261,7 @@ def drive(rig, name="Drive"):
         jolt = math.sin(math.tau * ph * 4)
         keys.append((i * 4, {"Hips": (-14 + 2 * jolt, 0, 2 * s), "Spine": (6 + 3 * c, 0, -3 * s), "Head": (-4 - 3 * c, 6 * s, 0),
                              "hips": (0, 0.06, -0.47 + 0.012 * jolt), **za._legs(-82, 88, -82, 88),
-                             "hand.L": (0.24, 0.5 + 0.03 * c, 0.86 + 0.02 * jolt), "hand.R": (-0.24, 0.5 - 0.03 * c, 0.86 - 0.02 * jolt)}, "io"))
+                             "hand.L": (0.24, 0.52 + 0.03 * c, 0.64 + 0.02 * jolt), "hand.R": (-0.24, 0.52 - 0.03 * c, 0.64 - 0.02 * jolt)}, "io"))
     return za.keyed(rig, name, keys, loop=True, plant=False)
 
 
