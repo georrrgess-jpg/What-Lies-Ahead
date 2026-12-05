@@ -190,15 +190,16 @@ def clock_pendulum_whoosh():
         seg = int(SR * d / 9)
         piece = band(noise(d / 9 + 0.05), centre[min(len(centre) - 1, k * seg)], 600)
         place(out, piece, k * d / 9, 1.0)
-    return out * np.sin(np.pi * t / d) ** 1.5 * 0.8 + sweep(90, 55, d, "sine", 1.0) * np.sin(np.pi * t / d) * 0.3
+    return filt(out * np.sin(np.pi * t / d) ** 1.5 * 0.8 + sweep(160, 110, d, "sine", 1.0) * np.sin(np.pi * t / d) * 0.12, high=140)
 
 
 def clock_pendulum_hit():
     """The bob strikes: a heavy brass clang and a thump."""
     out = silence(0.9)
     place(out, sweep(120, 40, 0.3, "sine", 0.5) * env(0.3, 0.002, 0.25, power=2.0), 0.0, 1.2)
-    place(out, anvil(520, 0.8), 0.0, 0.7)
-    return out
+    place(out, anvil(520, 0.8), 0.0, 0.9)
+    place(out, band(noise(0.25), 2600, 1800) * env(0.25, 0.002, power=1.4), 0.0, 0.35)
+    return filt(out, high=90)
 
 
 def clock_bell_toll():
@@ -227,7 +228,8 @@ def clock_automaton_grind_2():
 def clock_automaton_clang():
     """A shot glancing off its plated front: a hard ping and a ricochet."""
     out = silence(0.5)
-    place(out, anvil(1600, 0.4), 0.0, 0.8)
+    place(out, anvil(1600, 0.4), 0.0, 0.45)
+    place(out, band(noise(0.3), 3200, 2400) * env(0.3, 0.002, power=1.6), 0.0, 0.6)
     place(out, sweep(3200, 1400, 0.18, "sine", 0.6) * env(0.18, 0.002, power=1.5), 0.03, 0.25)
     return out
 

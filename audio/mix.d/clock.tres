@@ -22,8 +22,14 @@ sound_category = Dictionary[StringName, StringName]({
 })
 sound_trim_db = Dictionary[StringName, float]({
 &"clock_tick": -8.0,
-&"clock_pendulum_whoosh": -4.0,
+&"clock_pendulum_whoosh": -2.0,
+&"clock_pendulum_hit": -7.0,
 &"clock_automaton_clang": -3.0,
-&"clock_cuckoo_chirp_1": -3.0,
+&"clock_automaton_grind_1": -2.0,
+&"clock_automaton_grind_2": -2.0,
+&"clock_cuckoo_call": -3.0,
+&"clock_cuckoo_dart": -3.0,
+&"clock_cuckoo_chirp_1": -7.0,
+&"clock_cuckoo_chirp_2": -4.0,
 &"clock_bell_toll": -2.0
 })
