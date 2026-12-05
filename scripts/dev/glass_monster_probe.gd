@@ -100,10 +100,10 @@ func _queen(shot: Node, director: RunDirector, base: Vector3) -> void:
 	await shot._wait(4)
 
 
-## The live fight: she walks in from the north side of the rotunda, plants,
-## fights, and is hurt into each phase.
+## The live fight: she walks in from the side of the rotunda (in sight of the
+## player, so she plants), fights, and is hurt into each phase.
 func _fight(shot: Node, director: RunDirector, base: Vector3) -> void:
-	var boss := _spawn(director, &"alpha_venus_queen", base + Vector3(0, 0, -20.0))
+	var boss := _spawn(director, &"alpha_venus_queen", base + Vector3(-11.0, 0, -4.0))
 	boss.speed = boss.data.move_speed
 	boss.state = Zombie.State.CHASE
 	director.boss = boss
@@ -113,15 +113,16 @@ func _fight(shot: Node, director: RunDirector, base: Vector3) -> void:
 		if beh is GlassQueenBehaviour:
 			alpha = beh
 			beh.callout.connect(func(text: String): print("[glass] callout: ", text))
-	_look(base + Vector3(3.0, 2.4, 2.0), base + Vector3(0, 1.6, -14.0))
+	_look(base + Vector3(3.0, 2.4, 2.0), boss.global_position + Vector3.UP * 2.0)
 	var waited := 0
 	while not alpha.is_planted() and waited < 400:
 		await shot._wait(10)
 		waited += 10
 		_look(base + Vector3(3.0, 2.4, 2.0), boss.global_position + Vector3.UP * 2.0)
-	print("[glass] planted after %.1f s at %s (%.1f m from the player)" % [waited / 60.0, boss.global_position, boss.global_position.distance_to(base)])
+	print("[glass] planted=%s after %.1f s at %s (%.1f m from the player)" % [alpha.is_planted(), waited / 60.0, boss.global_position, boss.global_position.distance_to(base)])
 	await shot._wait(40)
-	_look(base + Vector3(2.0, 2.2, 1.0), boss.global_position + Vector3.UP * 1.2)
+	var to_boss := (boss.global_position - base) * Vector3(1, 0, 1)
+	_look(base + to_boss * 0.45 + to_boss.normalized().cross(Vector3.UP) * 3.0 + Vector3.UP * 3.2, boss.global_position + Vector3.UP * 0.8)
 	await _save(shot, "queen_planted")
 	for i in 12:
 		await shot._wait(15)
