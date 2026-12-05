@@ -1,0 +1,197 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/models/glass_zombies.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_behaviour.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/jungle_vine_lash.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/glass_queen.gd" id="queen_script"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_move.gd" id="b_move"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_strike_zones.gd" id="b_zones"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_shockwave.gd" id="b_wave"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_summon.gd" id="b_summon"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_beam.gd" id="b_beam"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_arena_event.gd" id="b_event"]
+
+[sub_resource type="Resource" id="lash"]
+script = ExtResource("4")
+min_range = 5.0
+max_range = 20.0
+cooldown = 7.0
+windup = 1.15
+lock_fraction = 0.45
+overshoot = 3.0
+width = 2.2
+damage = 12.0
+bramble_seconds = 3.0
+bramble_slow = 0.65
+color = Color(1, 0.42, 0.72, 1)
+
+[sub_resource type="Resource" id="briars"]
+script = ExtResource("b_zones")
+move_name = &"briars"
+cooldown = 11.0
+first_delay = 3.0
+max_range = 30.0
+callout = "BRIARS BURST WHERE YOU STAND — KEEP MOVING"
+windup = 0.8
+windup_clip = &"Roar"
+windup_sound = &"glass_queen_hiss_1"
+pattern = 0
+count = 4
+stagger = 0.42
+radius = 1.5
+telegraph = 1.0
+damage = 12.0
+color = Color(1, 0.42, 0.72, 1)
+style = 0
+prop = 2
+prop_color = Color(0.5, 0.3, 0.36, 1)
+prop_height = 2.0
+linger = 2.5
+linger_dps = 2.0
+linger_slow = 0.6
+hit_sound = &"jungle_vine_burst"
+
+[sub_resource type="Resource" id="heave"]
+script = ExtResource("b_wave")
+move_name = &"root_heave"
+min_phase = 1
+cooldown = 12.0
+first_delay = 1.5
+max_range = 18.0
+callout = "ROOT HEAVE — JUMP THE RIPPLES"
+windup = 0.9
+windup_clip = &"Roar"
+windup_sound = &"glass_queen_hiss_2"
+waves = 3
+gap = 0.7
+speed = 8.0
+max_radius = 16.0
+damage = 10.0
+color = Color(0.62, 0.44, 0.28, 1)
+pound_clip = &"Attack"
+
+[sub_resource type="Resource" id="seedlings"]
+script = ExtResource("b_summon")
+move_name = &"seedlings"
+min_phase = 1
+cooldown = 17.0
+first_delay = 4.0
+max_range = 40.0
+callout = "SHE CALLS HER GARDENERS"
+windup = 1.2
+windup_clip = &"Roar"
+enemy = &"glass_thorn_shambler"
+count = 3
+max_alive = 5
+color = Color(1, 0.42, 0.72, 1)
+
+[sub_resource type="Resource" id="pods"]
+script = ExtResource("b_summon")
+move_name = &"spore_pods"
+min_phase = 2
+cooldown = 20.0
+first_delay = 6.0
+max_range = 40.0
+callout = "SPORE BLOATS — POP THEM AWAY FROM YOU"
+windup = 1.2
+windup_clip = &"Roar"
+enemy = &"glass_spore_bloat"
+count = 2
+max_alive = 3
+color = Color(0.78, 1, 0.42, 1)
+
+[sub_resource type="Resource" id="whip"]
+script = ExtResource("b_beam")
+move_name = &"vine_whip"
+min_phase = 2
+cooldown = 12.0
+first_delay = 2.0
+max_range = 22.0
+callout = "VINE WHIP — JUMP IT"
+windup = 1.1
+windup_clip = &"Roar"
+sweep_degrees = 150.0
+sweep_time = 2.0
+beam_range = 22.0
+height = 0.5
+half_width = 0.45
+jumpable = true
+dps = 22.0
+color = Color(1, 0.42, 0.72, 1)
+
+[sub_resource type="Resource" id="moonset"]
+script = ExtResource("b_event")
+kind = &"darkness"
+phase = 2
+strength = 0.35
+color = Color(1, 0.42, 0.72, 1)
+callout = "CLOUDS SWALLOW THE MOON — WATCH FOR HER GLOW"
+
+[sub_resource type="Resource" id="alpha"]
+script = ExtResource("queen_script")
+color = Color(1, 0.42, 0.72, 1)
+title = "THE VENUS QUEEN"
+phase_callouts = PackedStringArray("SHE TEARS UP HER ROOTS — NOW SHE HUNTS YOU", "THE QUEEN BLOOMS — HER VINES SWEEP LOW")
+slam_damage = 14.0
+slam_cooldown = 8.0
+slam_trigger = 4.6
+slam_radius = 5.8
+volley_shots = 5
+volley_min_range = 7.0
+volley_max_range = 26.0
+volley_windup = 0.9
+volley_cooldown = 6.5
+volley_damage = 7.0
+volley_speed = 12.0
+volley_spread_degrees = 12.0
+volley_arc = 3.0
+volley_size = 0.32
+volley_clip = &"Throw"
+moves = Array[ExtResource("b_move")]([SubResource("briars"), SubResource("heave"), SubResource("seedlings"), SubResource("pods"), SubResource("whip")])
+events = Array[ExtResource("b_event")]([SubResource("moonset")])
+plant_range = 20.0
+plant_after = 14.0
+plant_reach = 30.0
+uproot_phase = 1
+plant_callout = "THE VENUS QUEEN TAKES ROOT — SHE WON'T CHASE, BUT HER VINES REACH"
+
+[resource]
+script = ExtResource("1")
+id = &"alpha_venus_queen"
+display_name = "The Venus Queen"
+max_health = 4300.0
+move_speed = 2.05
+speed_variance = 0.0
+turn_speed = 3.0
+tickets = 230
+score = 3200
+xp = 190
+damage = 24.0
+attack_range = 2.9
+attack_reach = 3.7
+attack_windup = 0.9
+attack_recover = 1.1
+lunge_speed = 3.0
+mass = 8.0
+flank_degrees = 10.0
+enrage_radius = 0.0
+model_scene = ExtResource("2")
+outfit = &"Queen"
+body_scale = 1.55
+capsule_radius = 0.7
+capsule_height = 1.95
+head_height = 1.3
+shirt_colors = Array[Color]([Color(0.2, 0.46, 0.26, 1)])
+skin_colors = Array[Color]([Color(0.55, 0.78, 0.42, 1)])
+accessory_slots = PackedStringArray("Acc_Queen_Maw", "Acc_Queen_Vines")
+move_animation = &"Walk"
+clip_style = &"Heavy"
+heavy = true
+animation_reference_speed = 2.0
+avoidance_radius = 1.0
+behaviours = Array[ExtResource("3")]([SubResource("lash"), SubResource("alpha")])
+voice_sounds = Array[StringName]([&"glass_queen_hiss_1", &"glass_queen_hiss_2"])
+voice_interval = Vector2(3.5, 6.5)
+voice_pitch = 1.0
+attack_sound = &"glass_queen_bite"

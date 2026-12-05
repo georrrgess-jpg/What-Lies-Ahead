@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="LevelData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/level_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/levels/night_conservatory_waves.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"night_conservatory"
+display_name = "Night Conservatory"
+blurb = "Hold the Wardian case under the great glass dome while the conservatory wakes: thorns in the palm house, spores over the lily pond, and a queen in the soil."
+scene_path = "res://scenes/levels/night_conservatory.tscn"
+wave_set = ExtResource("2")
+requires_level = &""
+sort_order = 10
+music = &"night_conservatory_loop"
+music_final = &"night_conservatory_final"
+ambience = &"glass_ambience"
+music_volume_db = -7.0
+ambience_volume_db = -10.0
+accent_color = Color(0.55, 0.95, 0.78, 1)
+menu_camera_from = Vector3(-14, 9.5, 17)
+menu_camera_to = Vector3(0, 5, -14)
+heal_item_name = "Rainwater tonic"
+loading_tips = PackedStringArray("Thorn Shamblers root you in place when a claw lands. A root never chains: you always get a moment to break free.", "Spore Bloats squat and swell for a second before they burst. Shoot them early so the cloud opens far from you.", "A spore cloud slows you and stings while you stand in it. Its pink ring marks the edge.", "The flytraps in the beds open wide and glow before they snap. Step out of the ring, or keep your distance.", "The galleries, catwalks and the bridge over the lily pond are high ground: four stairways climb to them.", "The Venus Queen takes root to fight. While she is planted she cannot chase you, but her vines and briars reach far.", "Hurt the Venus Queen enough and she tears up her roots and hunts you. Jump the ripples of her root heave.")
