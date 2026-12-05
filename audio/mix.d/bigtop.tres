@@ -17,4 +17,9 @@ sound_category = Dictionary[StringName, StringName]({
 &"grand_ring_final": &"music"
 })
 sound_trim_db = Dictionary[StringName, float]({
+&"top_stilt_hoot_1": -4.0,
+&"top_stilt_hoot_2": -2.0,
+&"top_clown_honk_1": -2.0,
+&"top_clown_honk_2": -1.5,
+&"top_cannon_fuse": -2.0
 })
