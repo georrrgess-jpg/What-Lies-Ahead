@@ -28,12 +28,17 @@ Exit status 0 when every check passed. Suites:
             nothing drawn on them, listed for review), a bot run (clear, or
             Endless to --endless-wave) and a screenshot
   release   boot, ui, economy, sound and a bot clear of Prize Pier on Standard
+  throwables  the grip audit of every throwable and pose (tools/throw_grip_audit.gd),
+            the frame strips and grip sheets to look at (tools/throw_sheet.gd,
+            then sheet.py), and a bot clear of Prize Pier on Standard throwing
+            every throwable in turn (--throws=all)
 """
 import argparse
 import datetime
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -139,6 +144,24 @@ def suites(args, out):
         return Check(name, godot(["--fixed-fps", "60"] + a),
                      has(r"\[dev\] RESULT victory=(\w+).*?min_hp=(\d+)", lambda m: m.group(1) == "true"), timeout=1500, profile="level40")
 
+    sheets = os.path.join(out, "throw_sheets")
+    compose = []
+    for item in sorted(f[:-5] for f in os.listdir(os.path.join(ROOT, "data", "throwables")) if f.endswith(".tres")):
+        d = os.path.join(sheets, item)
+        compose.append(shlex.join([sys.executable, os.path.join(DEV, "sheet.py"), os.path.join(sheets, f"grip_{item}.png"),
+                                   os.path.join(d, "grip_*.png"), "--cols", "3", "--width", "2160"]))
+        for fov in (60, 72, 100):
+            compose.append(shlex.join([sys.executable, os.path.join(DEV, "sheet.py"), os.path.join(sheets, f"strip_{item}_fov{fov}.png"),
+                                       os.path.join(d, f"fov{fov}_*.png"), "--cols", "5", "--width", "2400"]))
+    s["throwables"] = [
+        Check("throwables: grip audit", godot(["--script", "res://tools/throw_grip_audit.gd"], render=True),
+              has(r"\[grip\] RESULT (\d+) checks, (\d+) failed", lambda m: m.group(2) == "0"), timeout=900),
+        Check("throwables: sheets", ["bash", "-c", shlex.join(godot(["--resolution", "960x540", "--script", "res://tools/throw_sheet.gd", "--", sheets], render=True))
+                                     + " && " + " && ".join(compose) + " && echo " + shlex.quote(f"[throwsheet] SHEETS {sheets}")],
+              has(r"\[throwsheet\] SHEETS (.+)"), timeout=1500, info="look at them (grip_<id>.png, strip_<id>_fov<N>.png)"),
+        Check("throwables: bot prize_pier", godot(["--fixed-fps", "60", "--", "--autoplay=clear", "--level=prize_pier", "--difficulty=standard", "--throws=all"]),
+              _throw_bot, timeout=1500, profile="level40"),
+    ]
     s["release"] = s["boot"] + s["ui"] + s["economy"] + s["sound"] + [bot("prize_pier", None, "standard", "bot prize_pier")]
     for item in args.suites:
         if item.startswith("weapon="):
@@ -187,6 +210,16 @@ def suites(args, out):
                              lambda log, p=f"{out}/shot_{lv}.png": (os.path.exists(p), p), timeout=600, info="look at it", profile="level40"))
             s[item] = lst
     return imp, s
+
+
+def _throw_bot(log):
+    """A bot clear that won with throws made."""
+    won = re.findall(r"\[dev\] RESULT victory=(\w+)", log)
+    throws = re.findall(r"\[dev\] throws=(\d+).*", log)
+    if not won:
+        return False, "no result line"
+    count = int(throws[-1]) if throws else 0
+    return won[-1] == "true" and count > 0, f"victory={won[-1]} throws={count}"
 
 
 def _sound_summary(log):

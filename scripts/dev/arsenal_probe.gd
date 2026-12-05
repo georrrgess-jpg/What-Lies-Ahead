@@ -363,6 +363,7 @@ func _check_live_resize() -> void:
 func _check_interactions() -> void:
 	await _check_categories()
 	await _check_melee()
+	await _check_throwables()
 	await _check_rapid_clicks()
 	await _check_drag()
 	await _check_keyboard()
@@ -402,7 +403,7 @@ func _check_categories() -> void:
 ## name the melee stats, the third loadout slot is filled; key 1 goes back.
 func _check_melee() -> void:
 	var tabs := _page.sidebar().tabs()
-	_check(tabs.size() == Loadout.SLOT_COUNT and _page.sidebar().slots().size() == Loadout.SLOT_COUNT, "melee-tab-and-slot", "%d tabs, %d slots" % [tabs.size(), _page.sidebar().slots().size()])
+	_check(tabs.size() == Loadout.SLOT_COUNT + 1 and _page.sidebar().slots().size() == Loadout.SLOT_COUNT + 1, "melee-tab-and-slot", "%d tabs, %d slots" % [tabs.size(), _page.sidebar().slots().size()])
 	await _key(KEY_3)
 	var w := _page.selected()
 	var ok := _page.category() == Loadout.MELEE and w != null and w.is_melee() and tabs[Loadout.MELEE].button_pressed
@@ -421,6 +422,51 @@ func _check_melee() -> void:
 	await _frames(2)
 	_check(_page.category() == Loadout.MELEE, "melee-tab-click")
 	await _key(KEY_1)
+
+
+## The throwables category: key 4 shows every throwable with its own stat
+## tiles, the fourth slot names the equipped one; a locked one offers BUY; once
+## owned, EQUIP puts it in the loadout (the tag, the slot); key 1 goes back.
+func _check_throwables() -> void:
+	var tabs := _page.sidebar().tabs()
+	await _key(KEY_4)
+	var t := _page.selected()
+	var all := ThrowableCatalog.all()
+	var ok := _page.category() == ArsenalSidebar.THROWABLES and t is ThrowableData and tabs[ArsenalSidebar.THROWABLES].button_pressed
+	ok = ok and _page.dock().cards().size() == all.size() and all.size() >= 4
+	_check(ok, "throwables-key-4", String(t.id) if t else "none")
+	var captions := []
+	for l in _page.details().find_children("*", "Label", true, false):
+		captions.append((l as Label).text)
+	_check(t is ThrowableData and captions.has((t as ThrowableData).stat_tiles[0]) and not captions.has("MAGAZINE"), "throwables-stat-captions")
+	var slot_name := _page.sidebar().slots()[ArsenalSidebar.THROWABLES].find_child("SlotName", true, false) as Label
+	var held := ThrowableCatalog.equipped()
+	_check(held != null and slot_name.text == held.display_name.to_upper(), "throwables-slot-filled", slot_name.text)
+	var locked: ThrowableData = null
+	for x in all:
+		if not GameData.is_weapon_unlocked(x):
+			locked = x
+			break
+	if locked:
+		var button := _page.details().equip_button()
+		await _select(locked)
+		_check(button.text.begins_with("BUY") and locked.token_price > 0, "throwables-locked-buy", button.text)
+		Unlocks.grant(StringName("weapon:" + String(locked.id)))
+		_page._refresh_states()
+		await _frames(2)
+		_check(button.text == "EQUIP THROWABLE" and not button.disabled, "throwables-equip-button", button.text)
+		await _key(KEY_F)
+		await _settle(0.2)
+		var tag := _page.dock().card(locked.id).find_child("EquippedTag", true, false) as Control
+		slot_name = _page.sidebar().slots()[ArsenalSidebar.THROWABLES].find_child("SlotName", true, false) as Label
+		ok = ThrowableCatalog.equipped() == locked and button.text == "EQUIPPED" and tag.visible and slot_name.text == locked.display_name.to_upper()
+		_check(ok, "throwables-equip", "%s / %s" % [button.text, slot_name.text])
+		ThrowableCatalog.equip(held.id)
+		_page._refresh_states()
+	_check_regions()
+	_check_labels()
+	await _key(KEY_1)
+	_check(_page.category() == Loadout.PRIMARY, "throwables-back-to-primary")
 
 
 ## 30 cards clicked, one per frame (turning pages as needed): the last one wins

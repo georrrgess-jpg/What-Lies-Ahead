@@ -67,3 +67,17 @@ static func equip(id: StringName) -> bool:
 	Profile.section(Loadout.SECTION)[KEY] = String(id)
 	Profile.save_profile()
 	return true
+
+
+## True when `w` is in the loadout: a throwable in the throwable slot, a weapon in its slot (the Arsenal's tags).
+static func in_loadout(w: WeaponData) -> bool:
+	if w is ThrowableData:
+		return is_equipped(w)
+	return w != null and Loadout.slot_of(w.id) >= 0
+
+
+## Every throwable as a weapon list (the Arsenal's dock).
+static func as_weapons() -> Array[WeaponData]:
+	var out: Array[WeaponData] = []
+	out.assign(all())
+	return out

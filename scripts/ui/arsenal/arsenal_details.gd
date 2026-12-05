@@ -156,6 +156,9 @@ func show_weapon(w: WeaponData, changed: bool) -> void:
 		_stat_captions[i].text = ArsenalStats.caption(w, i)
 		_stat_values[i].text = ArsenalStats.stat(w, ArsenalStats.STATS[i][1])
 	_rank.text = "MASTERY  %d / %d" % [rank, w.max_rank()]
+	# A throwable has no mastery track.
+	for node: Control in [_rank, _tier, _pips]:
+		node.visible = not w is ThrowableData
 	_tier.text = Mastery.rank_label(rank)
 	_tier.tooltip_text = _tier.text
 	_pips.set_ranks(rank, w.max_rank(), Mastery.rank_progress(w.id))
@@ -171,16 +174,22 @@ func refresh_action(w: WeaponData) -> void:
 	_note.visible = not unlocked
 	_note.text = "Unlock: %s" % ArsenalStats.unlock_text(w) if not unlocked else ""
 	var for_sale := not unlocked and w.token_price > 0
-	if for_sale:
+	var equipped := ThrowableCatalog.in_loadout(w)
+	if for_sale and w is ThrowableData:
+		_note.text = "Sold for %s %s" % [Wallet.format(w.token_price), Wallet.CURRENCY]
+		_equip.text = "BUY  ·  %s %s" % [Wallet.format(w.token_price), Wallet.CURRENCY_SHORT.to_upper()]
+	elif for_sale:
 		_note.text += "\nor buy it now for %s %s" % [Wallet.format(w.token_price), Wallet.CURRENCY]
 		_equip.text = "BUY  ·  %s %s" % [Wallet.format(w.token_price), Wallet.CURRENCY_SHORT.to_upper()]
 	elif not unlocked:
 		_equip.text = "LOCKED  ·  %s" % ArsenalStats.short_unlock(w).to_upper()
-	elif Loadout.slot_of(w.id) >= 0:
+	elif equipped:
 		_equip.text = "EQUIPPED"
+	elif w is ThrowableData:
+		_equip.text = "EQUIP THROWABLE"
 	else:
 		_equip.text = "EQUIP %s" % String(Loadout.SLOT_NAMES[Loadout.slot_for(w)]).to_upper()
-	_equip.disabled = (not unlocked and not for_sale) or Loadout.slot_of(w.id) >= 0
+	_equip.disabled = (not unlocked and not for_sale) or equipped
 	_equip.focus_mode = Control.FOCUS_NONE if _equip.disabled else Control.FOCUS_ALL
 	if for_sale:
 		_equip.tooltip_text = "Buy it now (F, pad Y): %s" % _note.text

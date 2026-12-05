@@ -82,7 +82,6 @@ func bind(_director: RunDirector, player: Player) -> void:
 	visible = true
 	_ctrl.charges_changed.connect(_on_charges)
 	_ctrl.thrown.connect(func(_t: ThrowableData): _pulse = 1.0)
-	_name.text = _ctrl.data.display_name.to_upper()
 	_key.text = "[%s]" % _key_name()
 	_on_charges(_ctrl.charges, _ctrl.max_charges())
 
@@ -94,6 +93,7 @@ func _key_name() -> String:
 
 
 func _on_charges(charges: int, maximum: int) -> void:
+	_name.text = _ctrl.data.display_name.to_upper()
 	if _pips.get_child_count() != maximum:
 		for c in _pips.get_children():
 			c.queue_free()

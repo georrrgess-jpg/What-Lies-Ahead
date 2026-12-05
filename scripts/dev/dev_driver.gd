@@ -24,6 +24,9 @@ extends Node
 ##                        the overshield, which it always buys when it can)
 ##   --aim-error=<deg>    random aim error for the bot (default 1.2)
 ##   --ads                bot aims down sights whenever it stands and shoots
+##   --throws             bot throws its throwable now and then (ThrowBot); with
+##                        --throwable=<id> it carries that one; --throws=all
+##                        carries every throwable in turn
 ##   --sight=<id>         every weapon wears this sight for the session (data/cosmetics/sights)
 ##   --god                bot takes no damage (for flow tests, not for tuning)
 ##   --then=retry|menu|next   after the results screen, press Retry / Main Menu /
@@ -106,6 +109,7 @@ var _stuck_time := 0.0
 var _last_pos := Vector3.ZERO
 var _tutorial: TutorialBot
 var _endless: EndlessBot
+var _throws: ThrowBot
 var scene_override := ""
 
 
@@ -144,6 +148,8 @@ func _ready() -> void:
 			aim_error = float(arg.trim_prefix("--aim-error="))
 		elif arg == "--ads":
 			use_ads = true
+		elif arg == "--throws" or arg == "--throws=all":
+			_throws = ThrowBot.new(self, arg == "--throws=all")
 		elif arg.begins_with("--sight="):
 			for w in GameData.weapons():
 				WeaponSights.wear_for_session(w.id, StringName(arg.trim_prefix("--sight=")))
@@ -633,6 +639,8 @@ func _do_fight(delta: float) -> void:
 		_release("fire")
 		_release("aim")
 		_release(WeaponController.MELEE_ACTION)
+		if _throws:
+			_throws.fight(delta, _player, null)
 		return
 
 	# Aim with a slowly wandering error, like a human hand.
@@ -651,6 +659,8 @@ func _do_fight(delta: float) -> void:
 	var cur_pitch := _player.look_pitch()
 	var turn := 1.0 - exp(-14.0 * delta)
 	_player.set_look(lerp_angle(cur_yaw, yaw, turn), lerpf(cur_pitch, pitch, turn))
+	if _throws:
+		_throws.fight(delta, _player, target)
 
 	var aligned := absf(angle_difference(_player.rotation.y, yaw)) < deg_to_rad(4.0)
 	var dist := to.length()
@@ -919,6 +929,8 @@ func _after_run() -> void:
 			_endless.report(false)
 		if use_ads:
 			print("[dev] aimed down sights for %.0fs" % _aimed_time)
+		if _throws:
+			print(_throws.report(_player))
 		print("[dev]   sparks: ", sparks.get("lines", []), " contracts done: ", (career.get("contracts", []) as Array).map(func(e): return e["id"]))
 		print("[dev] profile: ", JSON.stringify(Profile.data["mastery"]), " levels=", JSON.stringify(Profile.data["levels"]))
 		_wait_for_results()
