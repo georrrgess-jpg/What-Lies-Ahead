@@ -125,8 +125,8 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.05, 0.04, 0.08)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.58, 0.55, 0.74)
-	env.ambient_light_energy = 0.95
+	env.ambient_light_color = Color(0.56, 0.53, 0.74)
+	env.ambient_light_energy = 0.82
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 2.4
 	env.tonemap_exposure = 1.12
@@ -318,8 +318,8 @@ func _build_crypt() -> void:
 		k += 1
 	for p: Vector3 in [Vector3(-8.5, 0, -14.5), Vector3(3.0, 0, -15.0), Vector3(-8.5, 0, -24.0), Vector3(5.5, 0, -27.5)]:
 		_column(c, p, h)
-	_kit_prop(c, "Rubble", "CryptCollapse", Vector3(-4.6, 0, -28.3), 10.0, Vector3(2.6, 1.0, 1.9))
-	_kit_prop(c, "Rubble", "CryptRubbleE", Vector3(10.0, 0, -15.5), 110.0, Vector3(2.6, 1.0, 1.9))
+	_kit_prop(c, "Rubble", "CryptCollapse", Vector3(-4.6, 0, -28.3), 10.0, Vector3(1.9, 0.8, 1.4))
+	_kit_prop(c, "Rubble", "CryptRubbleE", Vector3(10.0, 0, -15.5), 110.0, Vector3(1.9, 0.8, 1.4))
 	# A fallen column lying across the middle (low cover).
 	var fallen := _collider(c, "FallenColumn", Vector3(5.0, 0.95, 0.95), Vector3(-5.2, 0.475, -14.4))
 	fallen.rotation.y = 0.25
@@ -412,7 +412,7 @@ func _build_cavern() -> void:
 			[Vector3(35.5, y, -8.5), 1.2, 3.6], [Vector3(22.5, y, 13.0), 0.9, 2.2], [Vector3(38.0, y, 15.0), 1.3, 4.0]]:
 		_spire(cave, entry[0], entry[1], entry[2], rock)
 	for p: Vector3 in [Vector3(23.0, 0, -21.0), Vector3(34.0, 0, 15.8), Vector3(40.3, 0, -6.0), Vector3(17.5, 0, 9.5)]:
-		_kit_prop(cave, "Rubble", "CaveRubble%d_%d" % [int(p.x), int(p.z)], Vector3(p.x, y, p.z), p.x * 20.0, Vector3(2.6, 1.0, 1.9))
+		_kit_prop(cave, "Rubble", "CaveRubble%d_%d" % [int(p.x), int(p.z)], Vector3(p.x, y, p.z), p.x * 20.0, Vector3(1.9, 0.8, 1.4))
 	for k in 16:
 		var p := Vector3(rng.randf_range(16.0, 41.0), h, rng.randf_range(-23.0, 17.0))
 		_row_add("Stalactite", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.6)), p))

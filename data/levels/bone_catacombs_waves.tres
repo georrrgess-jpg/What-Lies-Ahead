@@ -13,8 +13,8 @@ spawns = {
 }
 spawn_interval = 1.25
 burst = 1
-max_alive = 13
-speed_scale = 1.04
+max_alive = 10
+speed_scale = 1.0
 late_types_after = 0.35
 banner = ""
 kind = &"standard"
@@ -31,8 +31,8 @@ spawns = {
 }
 spawn_interval = 1.1
 burst = 1
-max_alive = 14
-speed_scale = 1.08
+max_alive = 11
+speed_scale = 1.03
 late_types_after = 0.15
 banner = ""
 kind = &"siege"
@@ -48,8 +48,8 @@ spawns = {
 }
 spawn_interval = 0.9
 burst = 1
-max_alive = 14
-speed_scale = 1.1
+max_alive = 12
+speed_scale = 1.05
 late_types_after = 0.0
 banner = ""
 kind = &"rush"
@@ -68,8 +68,8 @@ spawns = {
 }
 spawn_interval = 1.05
 burst = 1
-max_alive = 15
-speed_scale = 1.1
+max_alive = 12
+speed_scale = 1.06
 late_types_after = 0.2
 banner = ""
 kind = &"bounty"
@@ -81,16 +81,16 @@ bounty_tickets = 260
 [sub_resource type="Resource" id="wave_5"]
 script = ExtResource("2")
 spawns = {
-"mall_flinger": 3,
-"sky_balloon_vendor": 3,
-"under_mushroom_creeper": 10,
-"tourist_shambler": 12,
+"mall_flinger": 2,
+"sky_balloon_vendor": 2,
+"under_mushroom_creeper": 8,
+"tourist_shambler": 10,
 "under_bone_knight": 2
 }
 spawn_interval = 0.95
 burst = 1
-max_alive = 17
-speed_scale = 1.13
+max_alive = 12
+speed_scale = 1.08
 late_types_after = 0.15
 banner = ""
 kind = &"ranged"
@@ -102,16 +102,16 @@ surge_count = 5
 [sub_resource type="Resource" id="wave_6"]
 script = ExtResource("2")
 spawns = {
-"under_bone_knight": 5,
-"boardwalk_bruiser": 2,
-"under_mushroom_creeper": 10,
-"tourist_shambler": 10,
+"under_bone_knight": 4,
+"boardwalk_bruiser": 1,
+"under_mushroom_creeper": 8,
+"tourist_shambler": 8,
 "frost_yeti": 1
 }
 spawn_interval = 1.0
 burst = 1
-max_alive = 18
-speed_scale = 1.15
+max_alive = 13
+speed_scale = 1.09
 late_types_after = 0.2
 banner = ""
 kind = &"siege"
@@ -121,15 +121,15 @@ hint = "The heavies come up from the crypt: the galleries give you their backs."
 [sub_resource type="Resource" id="wave_7"]
 script = ExtResource("2")
 spawns = {
-"under_mushroom_creeper": 14,
-"tourist_shambler": 12,
-"lifeguard_runner": 6,
-"under_bone_knight": 3
+"under_mushroom_creeper": 12,
+"tourist_shambler": 9,
+"lifeguard_runner": 5,
+"under_bone_knight": 2
 }
 spawn_interval = 0.85
 burst = 1
-max_alive = 18
-speed_scale = 1.16
+max_alive = 13
+speed_scale = 1.1
 late_types_after = 0.1
 banner = ""
 kind = &"standard"
@@ -142,17 +142,17 @@ twist = &"blackout"
 [sub_resource type="Resource" id="wave_8"]
 script = ExtResource("2")
 spawns = {
-"under_bone_knight": 5,
-"under_mushroom_creeper": 14,
-"tourist_shambler": 12,
-"lifeguard_runner": 5,
-"boardwalk_bruiser": 2,
+"under_bone_knight": 4,
+"under_mushroom_creeper": 12,
+"tourist_shambler": 9,
+"lifeguard_runner": 4,
+"boardwalk_bruiser": 1,
 "mall_flinger": 2
 }
 spawn_interval = 0.85
-burst = 2
-max_alive = 20
-speed_scale = 1.18
+burst = 1
+max_alive = 13
+speed_scale = 1.12
 late_types_after = 0.1
 banner = ""
 kind = &"rush"
@@ -164,15 +164,15 @@ surge_count = 7
 [sub_resource type="Resource" id="wave_9"]
 script = ExtResource("2")
 spawns = {
-"tourist_shambler": 14,
-"under_mushroom_creeper": 12,
-"under_bone_knight": 4,
-"sky_balloon_vendor": 3
+"tourist_shambler": 10,
+"under_mushroom_creeper": 8,
+"under_bone_knight": 3,
+"sky_balloon_vendor": 2
 }
 spawn_interval = 1.4
 burst = 2
-max_alive = 19
-speed_scale = 1.18
+max_alive = 14
+speed_scale = 1.12
 late_types_after = 0.1
 banner = ""
 kind = &"finale"
@@ -189,7 +189,7 @@ prep_seconds = 12.0
 break_seconds = 18.0
 checkpoint_wave = 5
 checkpoint_tickets = 600
-break_refill_fraction = 0.3
+break_refill_fraction = 0.4
 ammo_topup_price = 260
 heal_price = 400
 heal_amount = 60.0
