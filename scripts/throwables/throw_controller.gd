@@ -121,7 +121,7 @@ func _physics_process(delta: float) -> void:
 	if data == null or view == null:
 		return
 	_station_refill()
-	var can := player.alive and player.controls_enabled and not player.is_traversing() and not _at_station()
+	var can := player.alive and player.controls_enabled and not player.is_traversing() and not at_station()
 	if not player.alive and view.busy():
 		_cancel()
 		return
@@ -231,7 +231,7 @@ func _show_arc(on: bool) -> void:
 
 
 ## True while the player stands at the open loadout station in a break.
-func _at_station() -> bool:
+func at_station() -> bool:
 	var d := director()
 	return d != null and d.kiosk_available()
 
