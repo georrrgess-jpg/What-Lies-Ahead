@@ -95,7 +95,8 @@ Stable ids (`id` fields, sound names) are saved in profiles: never rename one th
 
 ## Updates, lanes and releases
 
-Big updates run as parallel lanes: `python3 tools/dev/lanes.py new <name> --brief weapon|map|enemy|ui|system --set KEY=VALUE ...`
+Big updates run as parallel lanes (the lead's playbook: `docs/lanes/lead.md`):
+`python3 tools/dev/lanes.py new <name> --brief weapon|map|enemy|ui|system --set KEY=VALUE ...`
 writes the worktree and brief; the lead merges with `lanes.py merge`, writes the README rows,
 runs `python3 tools/dev/check.py release` plus `weapon=` / `level=` for every new piece,
 pushes, then `bash tools/dev/release.sh vX.Y.Z`. Version numbers: a content update bumps the

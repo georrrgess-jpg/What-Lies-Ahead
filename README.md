@@ -647,6 +647,11 @@ and renders a contact sheet; see the comment at the top of the file.
 
 ## Automated playtests (developer tools)
 
+Developers start with `CLAUDE.md` (the project guide): `bash tools/dev/setup.sh` installs
+the tools, `python3 tools/dev/check.py` runs every check in parallel with one PASS/FAIL line
+each, `tools/dev/clone.py` starts new weapons, levels and monsters from existing ones, and
+`tools/dev/lanes.py` / `release.sh` run parallel updates and releases.
+
 The game can play itself through the real input pipeline. These are how the build was
 verified; they do nothing unless you pass the arguments after `--`.
 

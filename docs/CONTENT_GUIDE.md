@@ -2,6 +2,12 @@
 
 Everything below can be added **without editing shared lists**. Content is
 discovered by scanning folders at startup (`scripts/autoload/game_data.gd`).
+Start new content from the closest existing piece with `python3 tools/dev/clone.py`
+and check it with `python3 tools/dev/check.py weapon=<id>` / `level=<id>` (see
+`CLAUDE.md` for all the developer tools). A new piece registers in its own files,
+never the shared tables: `art/blender/audit_entries/<id>.py` (weapon model audit),
+`audio/mix.d/<pack>.tres` (sound categories), `tools/balance_plugins/<id>.py`
+(balance maths).
 
 ## Folders that are scanned
 
@@ -188,13 +194,16 @@ score paid per leftover ticket.
 
 Add a pack file in `tools/audio_packs/` (see the README there) and run
 `python tools/gen_audio.py <pack>`. Name sounds with a prefix, and give each
-new sound (or prefix) a category in `audio/mix.tres`: the category sets its
-gain and bus. Categories `impact`, `confirm`, `kill_effect` and `weapon` play
+new sound (or prefix) a category in its own mix fragment, `audio/mix.d/<pack>.tres`
+(merged over `audio/mix.tres` at startup): the category sets its gain and bus. Categories `impact`, `confirm`, `kill_effect` and `weapon` play
 flat even through `Sfx.play_at` (distance falloff worked out once), because
 many short 3D players race Godot 4.7's audio mixer; enemy sounds stay 3D.
 Check levels with `python3 tools/audio_mix_report.py`.
 
 ## Verification tools
+
+`python3 tools/dev/check.py` runs the checks below (and more) in parallel and
+prints one PASS/FAIL line each; `--list` shows its suites.
 
 * `godot --headless --path . --fixed-fps 60 -- --autoplay=clear --weapon=<id>`:
   bot plays the first level with that weapon in hand (a secondary rides in slot 2

@@ -128,8 +128,8 @@ def suites(args, out):
         Check("print probe", godot(["--script", "res://tools/print_probe.gd"]), has(r"\[prints\] (ALL PASSED|.*FAIL.*)", lambda m: "ALL PASSED" in m.group(0)), timeout=600),
     ]
     s["sound"] = [
-        Check("sound audit", [sys.executable, os.path.join(ROOT, "tools", "sound_audit.py")],
-              lambda log: (True, (log.strip().splitlines() or ["ran"])[-1][:160]), timeout=900),
+        Check("sound audit", [sys.executable, os.path.join(ROOT, "tools", "sound_audit.py")], _sound_summary, timeout=900,
+              info="flagged sounds are advice: compare with the last release"),
     ]
 
     def bot(level, weapon, difficulty, name):
@@ -187,6 +187,18 @@ def suites(args, out):
                              lambda log, p=f"{out}/shot_{lv}.png": (os.path.exists(p), p), timeout=600, info="look at it", profile="level40"))
             s[item] = lst
     return imp, s
+
+
+def _sound_summary(log):
+    """The audit ranks sounds against their family; flags are advice, so it passes when it runs."""
+    flagged = 0
+    families = 0
+    for line in log.splitlines():
+        m = re.match(r"^([a-z_]+)\s+(\d+)\s+-?[\d.]+\s+[\d.]+\s+\d+\s+[\d.]+\s+[\d.]+\s+(\d+)$", line.strip())
+        if m:
+            families += 1
+            flagged += int(m.group(3))
+    return (families > 0, f"{families} families, {flagged} sounds flagged (see log)")
 
 
 def _balance_row(log, w):
