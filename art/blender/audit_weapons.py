@@ -18,6 +18,7 @@ Opens each weapon's .blend (written by build_weapons*.py) and checks:
 Prints one line per finding and "AUDIT OK" or "AUDIT FAILED (n)" at the end.
 """
 import json
+import glob
 import os
 import sys
 
@@ -145,6 +146,14 @@ JOINTS["claw_grabber"] = ([("Claw", "Shell"), ("Spool", "Shell"), ("Joystick", "
                            ("MiniClaw", "Glass"), ("Glass", "Shell"), ("Token", "Shell"), ("Cell", "Shell"), ("Trigger", "Shell")]
                           + [(f"Prong{i}", q) for i in range(3) for q in ("Claw", "Shell")]
                           + [(f"Lit{k}", q) for k in range(14) for q in ("Shell", "Glass")])
+
+
+# New weapons add their entries in their own file, art/blender/audit_entries/<weapon_id>.py
+# (run here with this module's names: WEAPONS, CELLS, JOINTS, HOLDS, SIGHT_TUBE), so
+# parallel work never edits this file. See audit_entries/README.md.
+SIGHT_TUBE = globals().get("SIGHT_TUBE", {})
+for _entry in sorted(glob.glob(os.path.join(HERE, "audit_entries", "*.py"))):
+    exec(compile(open(_entry).read(), _entry, "exec"), globals())
 
 
 def world_tree(ob, matrix=None):

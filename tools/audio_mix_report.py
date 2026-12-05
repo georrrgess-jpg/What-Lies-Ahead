@@ -243,6 +243,13 @@ class Mix:
         self.bus = _tres_dict(text, "category_bus")
         self.category_of = _tres_dict(text, "sound_category")
         self.trim = _tres_dict(text, "sound_trim_db")
+        # Fragments (audio/mix.d/*.tres, merged over the table in name order, as SoundMix.merged does).
+        for frag in sorted(glob.glob(os.path.join(ROOT, "audio/mix.d/*.tres"))):
+            ftext = open(frag, encoding="utf-8").read()
+            self.gain.update(_tres_dict(ftext, "category_gain_db"))
+            self.bus.update(_tres_dict(ftext, "category_bus"))
+            self.category_of.update(_tres_dict(ftext, "sound_category"))
+            self.trim.update(_tres_dict(ftext, "sound_trim_db"))
         d = re.search(r'^default_category = &"(\w+)"', text, re.M)
         self.default = d.group(1) if d else "misc"
         sfx = read("scripts/autoload/sfx.gd")

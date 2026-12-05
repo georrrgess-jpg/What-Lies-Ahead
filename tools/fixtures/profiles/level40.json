@@ -1,0 +1,576 @@
+{
+	"last_weapon": "scatter_blaster",
+	"levels": {
+		"boomtown": {
+			"best_score": 0,
+			"best_wave": 0,
+			"clears": 0,
+			"completed": false
+		},
+		"candy_works": {
+			"best_score": 0,
+			"best_wave": 0,
+			"clears": 0,
+			"completed": false
+		},
+		"endless_city": {
+			"best_score": 0,
+			"best_wave": 0,
+			"clears": 0,
+			"completed": false
+		},
+		"ghost_train": {
+			"best_score": 0,
+			"best_wave": 0,
+			"clears": 0,
+			"completed": false
+		},
+		"launch_pad": {
+			"best_score": 0,
+			"best_wave": 0,
+			"clears": 0,
+			"completed": false
+		},
+		"lava_lagoon": {
+			"best_score": 0,
+			"best_wave": 0,
+			"clears": 0,
+			"completed": false
+		},
+		"lost_temple": {
+			"best_score": 0,
+			"best_wave": 0,
+			"clears": 0,
+			"completed": false
+		},
+		"midnight_mall": {
+			"best_score": 0,
+			"best_wave": 0,
+			"clears": 0,
+			"completed": false
+		},
+		"neon_skyline": {
+			"best_score": 0,
+			"best_wave": 0,
+			"clears": 0,
+			"completed": false
+		},
+		"prize_pier": {
+			"best_score": 0,
+			"best_wave": 8,
+			"clears": 4,
+			"completed": true
+		},
+		"royal_faire": {
+			"best_score": 0,
+			"best_wave": 0,
+			"clears": 0,
+			"completed": false
+		},
+		"skull_harbor": {
+			"best_score": 0,
+			"best_wave": 0,
+			"clears": 0,
+			"completed": false
+		},
+		"sky_harbor": {
+			"best_score": 0,
+			"best_wave": 0,
+			"clears": 0,
+			"completed": false
+		},
+		"summit_lodge": {
+			"best_score": 0,
+			"best_wave": 0,
+			"clears": 0,
+			"completed": false
+		},
+		"tidal_tunnels": {
+			"best_score": 0,
+			"best_wave": 0,
+			"clears": 0,
+			"completed": false
+		},
+		"toy_shop": {
+			"best_score": 0,
+			"best_wave": 0,
+			"clears": 0,
+			"completed": false
+		}
+	},
+	"mastery": {
+		"arc_coil": {
+			"kills": 0,
+			"xp": 0
+		},
+		"balloon_darter": {
+			"kills": 0,
+			"xp": 0
+		},
+		"bumper_lobber": {
+			"kills": 0,
+			"xp": 0
+		},
+		"comet_cannon": {
+			"kills": 0,
+			"xp": 0
+		},
+		"cryo_beam": {
+			"kills": 0,
+			"xp": 0
+		},
+		"drum_popper": {
+			"kills": 0,
+			"xp": 0
+		},
+		"dunk_tank": {
+			"kills": 0,
+			"xp": 0
+		},
+		"ground_control": {
+			"kills": 0,
+			"xp": 0
+		},
+		"hubcap_boomerang": {
+			"kills": 0,
+			"xp": 0
+		},
+		"ion_carbine": {
+			"kills": 500,
+			"xp": 8000
+		},
+		"jack_pot": {
+			"kills": 0,
+			"xp": 0
+		},
+		"lava_lampoon": {
+			"kills": 0,
+			"xp": 0
+		},
+		"markdown_marker": {
+			"kills": 0,
+			"xp": 0
+		},
+		"popcorn_popper": {
+			"kills": 0,
+			"xp": 0
+		},
+		"pulse_pistol": {
+			"kills": 500,
+			"xp": 8000
+		},
+		"rail_lancer": {
+			"kills": 0,
+			"xp": 0
+		},
+		"ring_toss": {
+			"kills": 0,
+			"xp": 0
+		},
+		"riptide": {
+			"kills": 0,
+			"xp": 0
+		},
+		"scatter_blaster": {
+			"kills": 500,
+			"xp": 8000
+		},
+		"shutterbug": {
+			"kills": 0,
+			"xp": 0
+		},
+		"sparkler": {
+			"kills": 0,
+			"xp": 0
+		},
+		"strike_zone": {
+			"kills": 0,
+			"xp": 0
+		},
+		"t_minus_six": {
+			"kills": 0,
+			"xp": 0
+		},
+		"teacup_twister": {
+			"kills": 0,
+			"xp": 0
+		},
+		"toxic_ripsaw": {
+			"kills": 0,
+			"xp": 0
+		},
+		"whirligig": {
+			"kills": 0,
+			"xp": 0
+		},
+		"yoyo_loco": {
+			"kills": 0,
+			"xp": 0
+		}
+	},
+	"sections": {
+		"cosmetics": {
+			"equipped": {
+				"weapon_cell@ion_carbine": "ion_carbine_cell",
+				"weapon_cell@pulse_pistol": "pulse_pistol_cell",
+				"weapon_cell@scatter_blaster": "scatter_blaster_cell",
+				"weapon_decal@ion_carbine": "ion_carbine_decal",
+				"weapon_decal@pulse_pistol": "pulse_pistol_decal",
+				"weapon_decal@scatter_blaster": "scatter_blaster_decal",
+				"weapon_finish@ion_carbine": "ion_carbine_finish",
+				"weapon_finish@pulse_pistol": "pulse_pistol_finish",
+				"weapon_finish@scatter_blaster": "scatter_blaster_finish"
+			},
+			"seen": [
+				"ion_carbine_decal",
+				"pulse_pistol_decal",
+				"scatter_blaster_decal",
+				"title_pier_rat",
+				"ion_carbine_cell",
+				"pulse_pistol_cell",
+				"scatter_blaster_cell",
+				"finish_saltwater_taffy",
+				"ion_carbine_finish",
+				"pulse_pistol_finish",
+				"scatter_blaster_finish",
+				"cell_lemonade",
+				"banner_cotton_candy",
+				"title_funnel_cake_fiend",
+				"banner_ocean_breeze",
+				"title_ferris_wheel_fighter",
+				"finish_sunset_fade",
+				"title_boardwalk_brawler",
+				"cell_blue_raspberry",
+				"title_prize_pier_pro",
+				"finish_arcade_night",
+				"banner_ferris_glow",
+				"title_sunset_survivor",
+				"banner_night_shift",
+				"title_tide_turner",
+				"finish_lifeguard",
+				"title_neon_nightmare",
+				"title_grand_prize",
+				"banner_golden_hour",
+				"finish_boardwalk_legend",
+				"title_boardwalk_legend",
+				"mastery_bronze@pulse_pistol",
+				"mastery_bronze@ion_carbine",
+				"mastery_bronze@scatter_blaster",
+				"mastery_silver@pulse_pistol",
+				"mastery_silver@ion_carbine",
+				"mastery_silver@scatter_blaster",
+				"op_surf_rescue",
+				"op_midway_maestro",
+				"op_arcade_champion",
+				"fin_seafoam",
+				"fin_lemonade",
+				"fin_midnight",
+				"fin_ticket_roll",
+				"fin_flight_suit",
+				"fin_chrome_cherry",
+				"fin_gunmetal_gold",
+				"fin_dune_tiger@pulse_pistol",
+				"fin_dune_tiger@ion_carbine",
+				"fin_dune_tiger@scatter_blaster",
+				"fin_alpine_fleck@pulse_pistol",
+				"fin_alpine_fleck@ion_carbine",
+				"fin_alpine_fleck@scatter_blaster",
+				"fin_prize_gold",
+				"cell_tangerine",
+				"cellx_busted_neon",
+				"cellx_lagoon@pulse_pistol",
+				"cellx_lagoon@ion_carbine",
+				"cellx_lagoon@scatter_blaster",
+				"cellx_vital_signs",
+				"decal_heart",
+				"decal_bolt",
+				"decal_star",
+				"decalx_extra_life",
+				"decal_paw",
+				"decalx_cherry_bomb@pulse_pistol",
+				"decalx_cherry_bomb@ion_carbine",
+				"decalx_cherry_bomb@scatter_blaster",
+				"decal_crown",
+				"charm_duck",
+				"charm_life_ring",
+				"charmx_popcorn",
+				"charmx_arcade_stick@pulse_pistol",
+				"charmx_arcade_stick@ion_carbine",
+				"charmx_arcade_stick@scatter_blaster",
+				"charm_crown",
+				"glove_racing",
+				"sight_holo_ring@pulse_pistol",
+				"sight_holo_ring@ion_carbine",
+				"sight_holo_ring@scatter_blaster",
+				"sight_chevron@pulse_pistol",
+				"sight_chevron@ion_carbine",
+				"sight_chevron@scatter_blaster",
+				"sight_prism@pulse_pistol",
+				"sight_prism@ion_carbine",
+				"sight_prism@scatter_blaster",
+				"glove_flip_mitts",
+				"sightx_rangefinder@pulse_pistol",
+				"sightx_rangefinder@ion_carbine",
+				"sightx_rangefinder@scatter_blaster",
+				"kfx_pixel",
+				"kfx_voxel",
+				"tracer_lime",
+				"tracer_morse",
+				"banner_peekaboo",
+				"banner_ferris_night",
+				"banner_sparky",
+				"banner_marquee",
+				"title_ticket_taker",
+				"title_fresh_popper",
+				"title_ticket_stub",
+				"title_boardwalk_boss",
+				"title_sharpshooter",
+				"title_confetti_artist",
+				"title_midway_maestro",
+				"title_big_top_boss",
+				"title_midway_regular",
+				"finish_harlequin_tea",
+				"cell_peppermint",
+				"finish_teacup_ride",
+				"banner_tea_swirl",
+				"title_last_ride_home",
+				"cell_starlight",
+				"finish_grand_finale",
+				"title_living_legend",
+				"decal_hall_of_fame",
+				"charmx_rubber_chicken",
+				"charm_teacup",
+				"title_all_blasters"
+			],
+			"viewed": []
+		},
+		"economy": {
+			"legacy": {
+				"items": 101.0,
+				"old_level": 50.0,
+				"sparks": 7595.0
+			}
+		},
+		"endless": {},
+		"loadout": {
+			"primary": "scatter_blaster",
+			"secondary": "pulse_pistol"
+		},
+		"menu": {
+			"locker_weapons": {}
+		},
+		"onboarding": {
+			"first_run": true,
+			"seen": [
+				"coach_arsenal",
+				"coach_locker",
+				"coach_shop",
+				"coach_career"
+			]
+		},
+		"prints": {
+			"auto_recycle": true,
+			"capsules": 1.0,
+			"contracts": 0.0,
+			"counter": {},
+			"daily": -1.0,
+			"earned": 1.0,
+			"equipped": {},
+			"list": [],
+			"minted": 0.0,
+			"next_id": 1.0,
+			"opened": 0.0,
+			"serials": {},
+			"since_epic": 0.0,
+			"since_legendary": 0.0,
+			"tokens": 0.0,
+			"v": 1.0
+		},
+		"progression": {
+			"cap_raise": {
+				"kept": [
+					"teacup_twister"
+				],
+				"levels": 10.0,
+				"sparks": 2975.0
+			},
+			"challenges": {
+				"gold_standard": 5.0,
+				"well_rounded": 3.0
+			},
+			"completed": [
+				"well_rounded"
+			],
+			"contracts": [
+				{
+					"done": false,
+					"id": "c_pop",
+					"progress": 0.0,
+					"weapon": ""
+				},
+				{
+					"done": false,
+					"id": "c_waves",
+					"progress": 0.0,
+					"weapon": ""
+				},
+				{
+					"done": false,
+					"id": "c_headshots",
+					"progress": 0.0,
+					"weapon": ""
+				}
+			],
+			"level_cap": 50.0,
+			"moved_rewards": [
+				"u12",
+				"u13"
+			],
+			"xp": 5001500.0
+		},
+		"shop": {
+			"day": 20775,
+			"featured": [
+				"title_final_boss",
+				"charm_plush",
+				"fin_heat_shield",
+				"fin_night_racer"
+			],
+			"seen": []
+		},
+		"unlocks": {
+			"granted": [
+				"cosmetic:banner_bubbles",
+				"cosmetic:banner_checker",
+				"cosmetic:banner_circuit",
+				"cosmetic:banner_confetti",
+				"cosmetic:banner_lava_lamp",
+				"cosmetic:banner_marquee",
+				"cosmetic:banner_snowfall",
+				"cosmetic:cell_bubblegum",
+				"cosmetic:cell_heartbeat",
+				"cosmetic:cell_lime",
+				"cosmetic:cell_prism",
+				"cosmetic:cell_solar",
+				"cosmetic:cell_tangerine",
+				"cosmetic:cell_toxic",
+				"cosmetic:cell_ultraviolet",
+				"cosmetic:charm_crown",
+				"cosmetic:charm_dice",
+				"cosmetic:charm_duck",
+				"cosmetic:charm_soft_serve",
+				"cosmetic:decal_bolt",
+				"cosmetic:decal_crown",
+				"cosmetic:decal_flame",
+				"cosmetic:decal_heart",
+				"cosmetic:decal_holo_heart",
+				"cosmetic:decal_paw",
+				"cosmetic:decal_skull",
+				"cosmetic:decal_smiley",
+				"cosmetic:fin_arctic",
+				"cosmetic:fin_bubblegum",
+				"cosmetic:fin_candy_cane",
+				"cosmetic:fin_chrome_cherry",
+				"cosmetic:fin_comic",
+				"cosmetic:fin_digicamo",
+				"cosmetic:fin_frostbite",
+				"cosmetic:fin_grape_soda",
+				"cosmetic:fin_gunmetal_gold",
+				"cosmetic:fin_holo_foil",
+				"cosmetic:fin_lemonade",
+				"cosmetic:fin_marble",
+				"cosmetic:fin_midnight",
+				"cosmetic:fin_neon_camo",
+				"cosmetic:fin_prize_gold",
+				"cosmetic:fin_seafoam",
+				"cosmetic:fin_stealth",
+				"cosmetic:fin_synthwave",
+				"cosmetic:fin_wireframe",
+				"cosmetic:glove_checker",
+				"cosmetic:glove_cotton_candy",
+				"cosmetic:glove_digicamo",
+				"cosmetic:glove_flames",
+				"cosmetic:glove_racing",
+				"cosmetic:glove_tiger",
+				"cosmetic:kfx_hearts",
+				"cosmetic:kfx_starburst",
+				"cosmetic:op_arcade_champion",
+				"cosmetic:op_midway_maestro",
+				"cosmetic:banner_cotton_candy",
+				"cosmetic:banner_golden_hour",
+				"cosmetic:banner_midway_lights",
+				"cosmetic:banner_night_shift",
+				"cosmetic:banner_ocean_breeze",
+				"cosmetic:banner_prize_wall",
+				"cosmetic:banner_sunset_stripes",
+				"cosmetic:banner_ticket_booth",
+				"cosmetic:cell_cherry_bomb",
+				"cosmetic:cell_grape_soda",
+				"cosmetic:cell_lemonade",
+				"cosmetic:finish_arcade_night",
+				"cosmetic:finish_boardwalk_legend",
+				"cosmetic:finish_lifeguard",
+				"cosmetic:finish_saltwater_taffy",
+				"cosmetic:finish_seafoam_chrome",
+				"cosmetic:finish_sunset_fade",
+				"cosmetic:title_boardwalk_brawler",
+				"cosmetic:title_boardwalk_legend",
+				"cosmetic:title_ferris_wheel_fighter",
+				"cosmetic:title_funnel_cake_fiend",
+				"cosmetic:title_grand_prize",
+				"cosmetic:title_midway_menace",
+				"cosmetic:title_neon_nightmare",
+				"cosmetic:title_pier_rat",
+				"cosmetic:title_prize_pier_pro",
+				"cosmetic:title_sunset_survivor",
+				"cosmetic:title_ticket_hoarder",
+				"cosmetic:title_tide_turner",
+				"cosmetic:title_arcade_ace",
+				"cosmetic:title_confetti_cannon",
+				"cosmetic:title_midway_legend",
+				"cosmetic:title_one_more_wave",
+				"cosmetic:title_pier_patrol",
+				"cosmetic:title_pop_star",
+				"cosmetic:title_prize_hoarder",
+				"cosmetic:title_sharpshooter",
+				"cosmetic:title_ticket_taker",
+				"cosmetic:title_zombie_whisperer",
+				"cosmetic:tracer_bubblegum",
+				"cosmetic:tracer_comet",
+				"cosmetic:tracer_helix",
+				"cosmetic:tracer_lime",
+				"cosmetic:tracer_rainbow",
+				"cosmetic:tracer_sparkle",
+				"weapon:teacup_twister",
+				"cosmetic:cell_blue_raspberry",
+				"cosmetic:banner_ferris_glow"
+			]
+		},
+		"wallet": {
+			"balance": 10720.0,
+			"first_clears": [
+				"prize_pier"
+			],
+			"lifetime": 10720.0
+		}
+	},
+	"settings": {
+		"ads_sensitivity": 0.9,
+		"ambience_volume": 1.0,
+		"camera_motion": 0.0,
+		"camera_shake": 1.0,
+		"difficulty": "standard",
+		"flashes": 1.0,
+		"fov": 72.0,
+		"fullscreen": false,
+		"graphics": "high",
+		"invert_y": false,
+		"master_volume": 0.9,
+		"mouse_sensitivity": 1.0,
+		"music_volume": 0.7,
+		"reticle_color": "white",
+		"reticle_style": "auto",
+		"sfx_volume": 0.9
+	},
+	"version": 3
+}

@@ -1,0 +1,37 @@
+{
+	"equipped": {},
+	"last_weapon": "ion_carbine",
+	"levels": {
+		"prize_pier": {
+			"best_wave": 8,
+			"clears": 1,
+			"completed": true
+		}
+	},
+	"mastery": {
+		"ion_carbine": {
+			"kills": 141,
+			"xp": 1974
+		},
+		"pulse_pistol": {
+			"kills": 0,
+			"xp": 0
+		},
+		"scatter_blaster": {
+			"kills": 0,
+			"xp": 0
+		}
+	},
+	"settings": {
+		"camera_shake": 1.0,
+		"flashes": 1.0,
+		"fov": 72.0,
+		"fullscreen": false,
+		"graphics": "high",
+		"master_volume": 0.9,
+		"mouse_sensitivity": 1.0,
+		"music_volume": 0.55,
+		"sfx_volume": 0.9
+	},
+	"version": 1
+}

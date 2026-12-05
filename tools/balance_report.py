@@ -47,6 +47,7 @@ scripts/weapons/modes/tin_sergeant_mode.gd), splashing the rest; bosses take BOS
 squad is printed below the tables.
 """
 import glob
+import importlib.util
 import math
 import os
 import random
@@ -336,8 +337,37 @@ def pellet_fraction(w, e, d, samples=4000):
 	return hit / samples
 
 
+def plugins():
+	"""Per-weapon models in tools/balance_plugins/<weapon_id>.py (see the README there):
+	new weapons add their own file instead of editing this one."""
+	global _PLUGINS
+	if _PLUGINS is None:
+		_PLUGINS = {}
+		folder = os.path.join(ROOT, "tools", "balance_plugins")
+		for path in sorted(glob.glob(os.path.join(folder, "*.py"))):
+			name = os.path.splitext(os.path.basename(path))[0]
+			spec = importlib.util.spec_from_file_location("balance_plugin_" + name, path)
+			mod = importlib.util.module_from_spec(spec)
+			spec.loader.exec_module(mod)
+			_PLUGINS[name] = mod
+	return _PLUGINS
+
+
+_PLUGINS = None
+
+
+def plugin_call(w, fn, *args):
+	"""The weapon's plugin function `fn` (None when it has none or it returns None)."""
+	mod = plugins().get(w.get("id", ""))
+	f = getattr(mod, fn, None) if mod else None
+	return f(w, *args, sys.modules[__name__]) if f else None
+
+
 def pull_damage(w, e, d, head):
 	"""Average damage of one trigger pull to one target, and the pull's duration."""
+	own = plugin_call(w, "pull", e, d, head)
+	if own is not None:
+		return own
 	scale = falloff(w, d)
 	head_mix = 1.0 + head * (w["headshot_multiplier"] - 1.0)
 	if mode_kind(w) == "flash":
@@ -568,6 +598,9 @@ def sustained_dps(w, head, d=8.0, e=None):
 def crowd_damage(w, d=8.0):
 	"""Damage one trigger pull spreads over a pack of four standing close together."""
 	e = {"capsule_radius": 0.5, "body_scale": 1.0, "capsule_height": 1.9}
+	own = plugin_call(w, "crowd", d)
+	if own is not None:
+		return own
 	dmg, _ = pull_damage(w, e, d, 0.0)
 	if mode_kind(w) == "flash":
 		# All four in the cone, between its centre line and its rim.
@@ -784,6 +817,10 @@ def main():
 	own = {"Marker tags": tags["TAG_BONUS"] * tags["MAX_TAGS"], "Ground Control mark": MARK["DAMAGE_BONUS"] - 1.0,
 		"Dunk Tank soak": SOAK["DAMAGE_BONUS"] - 1.0, "Claw Grabber Prized": CLAW_PRIZE["PRIZE_BONUS"]}
 	raw = sum(own.values())
+	for w in ws.values():
+		note = plugin_call(w, "notes")
+		if note:
+			print(f"\n{w['display_name']}: {note}")
 	print("\nMark-down stack (they add up, capped; the cap is lower on heavies and bosses): "
 		+ ", ".join(f"{k} +{v * 100:.0f}%" for k, v in own.items())
 		+ f"; all four +{raw * 100:.0f}% -> +{min(raw, STACK['CAP']) * 100:.0f}% on a zombie,"

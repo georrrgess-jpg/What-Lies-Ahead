@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+"""One command for the project's checks: runs them in parallel (each Godot or
+Blender process waits for a free slot in tools/dev/slot_run.sh) and prints one
+PASS / FAIL line per check, with the log of every check kept on disk.
+
+    python3 tools/dev/check.py                       # the core suite: boot, ui, economy
+    python3 tools/dev/check.py boot ui               # named suites
+    python3 tools/dev/check.py weapon=ringmaster     # one weapon (sights, arsenal, bot clears, sheets)
+    python3 tools/dev/check.py level=endless_studio  # one level (spawns, stuck walkers, a bot run)
+    python3 tools/dev/check.py release               # everything a release needs
+    python3 tools/dev/check.py --list                # what each suite runs
+
+Options: --out DIR (default /tmp/wla-check/<time>), --difficulty ID (bot runs,
+default standard), --bot-levels a,b (weapon bot levels, default
+prize_pier,lava_lagoon), --endless-wave N (an Endless bot run passes at wave N,
+default 10), --no-import (skip the import step; use it only right after one).
+
+Exit status 0 when every check passed. Suites:
+  boot      import the project, then boot the menu and play a level for a few
+            seconds: any SCRIPT ERROR or parse error fails it
+  ui        the menu layout probe (every screen at five sizes) and the Arsenal probe
+  economy   economy_probe and print_probe
+  sound     the sound audit of every pack (tools/sound_audit.py)
+  weapon=ID ads_audit of the weapon with every sight, its balance-report row,
+            bot clears with it on --bot-levels, and contact sheets (fp, hands,
+            reload) to look at
+  level=ID  spawn probe, stuck probe, the invisible-wall scan (colliders with
+            nothing drawn on them, listed for review), a bot run (clear, or
+            Endless to --endless-wave) and a screenshot
+  release   boot, ui, economy, sound and a bot clear of Prize Pier on Standard
+"""
+import argparse
+import datetime
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+DEV = os.path.join(ROOT, "tools", "dev")
+PROFILES = os.path.join(ROOT, "tools", "fixtures", "profiles")
+
+
+def env():
+    """GODOT / BPY wrappers and the real programs, as tools/dev/env.sh finds them."""
+    out = subprocess.run(["bash", "-c", f"source '{DEV}/env.sh' >/dev/null 2>&1; echo \"$GODOT_REAL|$BPY_REAL\""],
+                         capture_output=True, text=True).stdout.strip().split("|")
+    if not out[0]:
+        sys.exit("check: Godot not found. Run: bash tools/dev/setup.sh (or set GODOT_REAL)")
+    e = dict(os.environ)
+    e["GODOT_REAL"], e["BPY_REAL"] = out[0], out[1] if len(out) > 1 else ""
+    return e
+
+
+class Check:
+    """One process to run and how to read its log."""
+
+    def __init__(self, name, cmd, passed, timeout=1500, render=False, profile=None, info=None, after=None):
+        self.name, self.cmd, self.passed, self.timeout = name, cmd, passed, timeout
+        self.render, self.profile, self.info, self.after = render, profile, info, after
+        self.result, self.detail, self.seconds, self.log = None, "", 0.0, ""
+
+
+def godot(args, render=False, fixed_fps=None, resolution=None):
+    cmd = [os.path.join(DEV, "godot_slot.sh"), "--audio-driver", "Dummy", "--path", ROOT]
+    if render:
+        cmd = ["xvfb-run", "-a", "-s", "-screen 0 1920x1080x24"] + cmd + ["--rendering-driver", "opengl3"]
+    else:
+        cmd.insert(1, "--headless")
+    if fixed_fps:
+        cmd += ["--fixed-fps", str(fixed_fps)]
+    if resolution:
+        cmd += ["--resolution", resolution]
+    return cmd + args
+
+
+def has(pattern, group_check=None):
+    """A pass test: the last line matching `pattern`; optional check on its groups."""
+    rx = re.compile(pattern)
+
+    def test(log):
+        m = None
+        for line in log.splitlines():
+            mm = rx.search(line)
+            if mm:
+                m = mm
+        if not m:
+            return False, "no result line"
+        ok = group_check(m) if group_check else True
+        return ok, m.group(0)[:160]
+    return test
+
+
+def no_script_errors(log):
+    errors = [l for l in log.splitlines() if "SCRIPT ERROR" in l or "Parse Error" in l or "Failed to load script" in l]
+    return (not errors, errors[0][:160] if errors else "no script errors")
+
+
+def level_file(level_id):
+    for p in (f"data/levels/{level_id}.tres", f"data/endless/{level_id}.tres"):
+        if os.path.exists(os.path.join(ROOT, p)):
+            return p
+    return None
+
+
+def suites(args, out):
+    s = {}
+    imp = Check("import", godot(["--import"]), lambda log: (True, "imported"), timeout=1200)
+    s["boot"] = [
+        Check("boot menu", godot(["--quit-after", "600"]), no_script_errors, timeout=600, profile="level40"),
+        Check("boot level", godot(["--fixed-fps", "60", "--", "--autoplay=clear", "--level=prize_pier", "--max-seconds=20"]),
+              no_script_errors, timeout=600, profile="level40"),
+    ]
+    s["ui"] = [
+        Check("layout probe", godot(["--", "--shot=" + os.path.join(out, "layout.png"), "--shot-scene=menu",
+                                     "--shot-run=res://scripts/dev/ui_layout_probe.gd"]),
+              has(r"\[layout\] DONE (\d+) screens, (\d+) problems", lambda m: m.group(2) == "0"), timeout=2400, profile="level40"),
+        Check("arsenal probe", godot(["--", "--shot=" + os.path.join(out, "arsenal.png"), "--shot-scene=arsenal",
+                                      "--shot-run=res://scripts/dev/arsenal_probe.gd"]),
+              has(r"\[arsenal\] DONE (\d+) checks, (\d+) failed", lambda m: m.group(2) == "0"), timeout=1500, profile="fresh"),
+    ]
+    s["economy"] = [
+        Check("economy probe", godot(["--script", "res://tools/economy_probe.gd"]), has(r"\[probe\] (ALL PASSED|.*FAIL.*)", lambda m: "ALL PASSED" in m.group(0)), timeout=600),
+        Check("print probe", godot(["--script", "res://tools/print_probe.gd"]), has(r"\[prints\] (ALL PASSED|.*FAIL.*)", lambda m: "ALL PASSED" in m.group(0)), timeout=600),
+    ]
+    s["sound"] = [
+        Check("sound audit", [sys.executable, os.path.join(ROOT, "tools", "sound_audit.py")],
+              lambda log: (True, (log.strip().splitlines() or ["ran"])[-1][:160]), timeout=900),
+    ]
+
+    def bot(level, weapon, difficulty, name):
+        a = ["--", "--autoplay=clear", f"--level={level}", f"--difficulty={difficulty}"]
+        if weapon:
+            a.append(f"--weapon={weapon}")
+        return Check(name, godot(["--fixed-fps", "60"] + a),
+                     has(r"\[dev\] RESULT victory=(\w+).*?min_hp=(\d+)", lambda m: m.group(1) == "true"), timeout=1500, profile="level40")
+
+    s["release"] = s["boot"] + s["ui"] + s["economy"] + s["sound"] + [bot("prize_pier", None, "standard", "bot prize_pier")]
+    for item in args.suites:
+        if item.startswith("weapon="):
+            w = item.split("=", 1)[1]
+            if not os.path.exists(os.path.join(ROOT, "data", "weapons", w + ".tres")):
+                sys.exit(f"check: no data/weapons/{w}.tres")
+            sheets = os.path.join(out, "sheets_" + w)
+            lst = [
+                Check(f"{w}: sights (ads_audit)", godot(["--script", "res://tools/ads_audit.gd", "--", f"--out={out}/ads_{w}", f"--weapons={w}"],
+                                                         render=True, fixed_fps=60, resolution="960x540"),
+                      has(r"\[ads\] (\d+) combinations, (\d+) failed", lambda m: m.group(2) == "0"), timeout=1800),
+                Check(f"{w}: balance row", [sys.executable, os.path.join(ROOT, "tools", "balance_report.py")],
+                      lambda log, w=w: _balance_row(log, w), timeout=120),
+                Check(f"{w}: arsenal probe", s["ui"][1].cmd, s["ui"][1].passed, timeout=1500, profile="fresh"),
+            ]
+            for lv in args.bot_levels.split(","):
+                lst.append(bot(lv, w, args.difficulty, f"{w}: bot {lv} {args.difficulty}"))
+            for mode in ("fp", "hands", "reload"):
+                lst.append(Check(f"{w}: sheet {mode}", godot(["--script", "res://tools/weapon_sheet.gd", "--", sheets, f"--mode={mode}", f"--weapons={w}"]
+                                                              + (["--tile=640x540"] if mode == "reload" else []), render=True,
+                                                              resolution={"fp": "960x540", "hands": "960x540", "reload": "1920x1080"}[mode]),
+                                 lambda log, p=os.path.join(sheets, f"{mode}_{w}.png"): (os.path.exists(p), p), timeout=900, info="look at it"))
+            s[item] = lst
+        elif item.startswith("level="):
+            lv = item.split("=", 1)[1]
+            lf = level_file(lv)
+            if not lf:
+                sys.exit(f"check: no data/levels/{lv}.tres or data/endless/{lv}.tres")
+            endless = lf.startswith("data/endless/")
+            lst = [
+                Check(f"{lv}: spawn probe", godot(["--script", "res://tools/spawn_probe.gd", "--", lv]),
+                      has(r"\[probe\] done: (\d+) BAD", lambda m: m.group(1) == "0"), timeout=900),
+                Check(f"{lv}: stuck probe", godot(["--fixed-fps", "60", "--script", "res://tools/stuck_probe.gd", "--", f"--level={lv}"]),
+                      has(r"\[stuck\] RESULT (\d+) walkers, (\d+) stuck", lambda m: m.group(2) == "0"), timeout=1500),
+            ]
+            lst.append(Check(f"{lv}: invisible walls", godot(["--script", "res://tools/ghost_walls.gd", "--", f"res://scenes/levels/{lv}.tscn", f"{out}/ghost_{lv}.json"], render=True),
+                             has(r"\[ghost\] RESULT colliders checked: (\d+), flagged: (\d+)"), timeout=900,
+                             info="review: tools/ghost_shots.gd shows each flagged collider"))
+            if endless:
+                lst.append(Check(f"{lv}: endless bot", godot(["--fixed-fps", "60", "--", "--autoplay=endless", f"--level={lv}", "--weapon=ion_carbine",
+                                                              f"--difficulty={args.difficulty}", "--aim-error=2.5", "--max-seconds=900"]),
+                                 has(r"ENDLESS RESULT wave=(\d+)", lambda m: int(m.group(1)) >= args.endless_wave), timeout=1500, profile="level40"))
+            else:
+                lst.append(bot(lv, "ion_carbine", args.difficulty, f"{lv}: bot clear {args.difficulty}"))
+            lst.append(Check(f"{lv}: screenshot", godot(["--", f"--shot={out}/shot_{lv}.png", f"--shot-level={lv}", "--shot-frames=45"], render=True, resolution="1600x900"),
+                             lambda log, p=f"{out}/shot_{lv}.png": (os.path.exists(p), p), timeout=600, info="look at it", profile="level40"))
+            s[item] = lst
+    return imp, s
+
+
+def _balance_row(log, w):
+    name = None
+    try:
+        for line in open(os.path.join(ROOT, "data", "weapons", w + ".tres")):
+            if line.startswith("display_name = "):
+                name = line.split("=", 1)[1].strip().strip('"')
+    except OSError:
+        pass
+    rows = [l for l in log.splitlines() if name and l.startswith(f"| {name} |")]
+    return (bool(rows), " / ".join(r[:110] for r in rows[:2]) if rows else f"no row for {name}")
+
+
+def run(check, env_vars, out):
+    check.log = os.path.join(out, re.sub(r"[^a-z0-9]+", "_", check.name.lower()).strip("_") + ".log")
+    cmd = list(check.cmd)
+    if check.profile:
+        copy = os.path.join(out, "profile_" + re.sub(r"[^a-z0-9]+", "_", check.name.lower()) + ".json")
+        shutil.copy(os.path.join(PROFILES, check.profile + ".json"), copy)
+        if "--" in cmd:
+            cmd.insert(cmd.index("--") + 1, f"--profile={copy}")
+        else:
+            cmd += ["--", f"--profile={copy}"]
+    t0 = time.time()
+    try:
+        p = subprocess.run(cmd, cwd=ROOT, env=env_vars, capture_output=True, text=True, timeout=check.timeout)
+        text = p.stdout + p.stderr
+    except subprocess.TimeoutExpired as e:
+        text = (e.stdout or b"").decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
+        text += f"\n[check] TIMED OUT after {check.timeout} s"
+    check.seconds = time.time() - t0
+    open(check.log, "w").write(text)
+    ok, detail = check.passed(text)
+    if "[check] TIMED OUT" in text:
+        ok, detail = False, f"timed out after {check.timeout} s"
+    check.result, check.detail = ok, detail
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("suites", nargs="*", default=["boot", "ui", "economy"])
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--difficulty", default="standard")
+    ap.add_argument("--bot-levels", default="prize_pier,lava_lagoon")
+    ap.add_argument("--endless-wave", type=int, default=10)
+    ap.add_argument("--no-import", action="store_true")
+    ap.add_argument("--list", action="store_true")
+    args = ap.parse_args()
+    out = args.out or os.path.join("/tmp/wla-check", datetime.datetime.now().strftime("%m%d-%H%M%S"))
+    os.makedirs(out, exist_ok=True)
+    imp, s = suites(args, out)
+    if args.list:
+        for k, v in s.items():
+            print(k + ":", ", ".join(c.name for c in v))
+        return 0
+    unknown = [x for x in args.suites if x not in s]
+    if unknown:
+        sys.exit(f"check: unknown suite {unknown}; known: {sorted(s)} plus weapon=ID, level=ID")
+    checks, seen = [], set()
+    for name in args.suites:
+        for c in s[name]:
+            if c.name not in seen:
+                seen.add(c.name)
+                checks.append(c)
+    env_vars = env()
+    started = time.time()
+    if not args.no_import:
+        run(imp, env_vars, out)
+        print(f"{'PASS' if imp.result else 'FAIL'}  import  ({imp.seconds:.0f} s)", flush=True)
+    lock = threading.Lock()
+
+    def worker(c):
+        run(c, env_vars, out)
+        with lock:
+            print(f"{'PASS' if c.result else 'FAIL'}  {c.name}  ({c.seconds:.0f} s)  {c.detail}", flush=True)
+    threads = [threading.Thread(target=worker, args=(c,)) for c in checks]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    failed = [c for c in checks if not c.result]
+    print(f"\n{len(checks) - len(failed)} of {len(checks)} checks passed in {time.time() - started:.0f} s. Logs: {out}")
+    for c in failed:
+        print(f"  FAILED {c.name}: {c.detail}  (log {c.log})")
+    looks = [f"{c.name}: {c.detail}  ({c.info})" for c in checks if c.info and c.result]
+    if looks:
+        print("To review by eye:\n  " + "\n  ".join(looks))
+    json.dump([{"name": c.name, "passed": c.result, "detail": c.detail, "seconds": round(c.seconds), "log": c.log} for c in checks],
+              open(os.path.join(out, "summary.json"), "w"), indent=1)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

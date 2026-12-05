@@ -10,7 +10,8 @@ extends Node
 const SFX_DIR := "res://audio/sfx/"
 const MUSIC_DIR := "res://audio/music/"
 ## Per-category (and per-sound) gain and bus. See SoundMix.
-const MIX: SoundMix = preload("res://audio/mix.tres")
+## The mix table: audio/mix.tres with the fragments in audio/mix.d merged over it.
+var MIX: SoundMix = SoundMix.merged(preload("res://audio/mix.tres"))
 
 ## How many copies of one sound may play at once (stops nine pellets or a
 ## crowd of groans from stacking into noise).
