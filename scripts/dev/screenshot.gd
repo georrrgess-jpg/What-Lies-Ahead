@@ -32,7 +32,7 @@ extends Node
 ##   --shot-yaw=deg        0 looks down -Z, positive turns left
 ##   --shot-pitch=deg
 ##   --shot-fov=deg        vertical field of view
-##   --shot-weapon=id      (with --shot-scene=arsenal: the weapon shown on the stand)
+##   --shot-weapon=id      (with --shot-scene=arsenal: the weapon or throwable shown on the stand)
 ##   --shot-zombies=0|1    stage the four reference zombies
 ##   --shot-hud=0|1
 ##   --shot-frames=n       frames to wait before capturing
@@ -200,7 +200,8 @@ func _run() -> void:
 		if scene_kind == "shop" and _arg("item", "") != "":
 			menu.page("shop").select_item(StringName(_arg("item", "")))
 		if scene_kind == "arsenal" and args.has("weapon"):
-			menu.page("arsenal")._select(GameData.weapon(StringName(_arg("weapon", ""))))
+			var shown_id := StringName(_arg("weapon", ""))
+			menu.page("arsenal")._select(GameData.weapon(shown_id) if GameData.weapon(shown_id) else ThrowableCatalog.find(shown_id))
 		if args.has("keys"):
 			await _press_keys(menu, _arg("keys", ""))
 		if _arg("run", "") != "":
