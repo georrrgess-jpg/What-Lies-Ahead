@@ -1253,8 +1253,8 @@ func _cylinder_mesh(radius: float, height: float, segments: int, material: Mater
 
 
 func _brass() -> StandardMaterial3D:
-	var m := _mat("brass", Color(0.78, 0.6, 0.3), 0.32)
-	m.metallic = 0.75
+	var m := _mat("brass", Color(0.88, 0.58, 0.24), 0.36)
+	m.metallic = 0.45
 	return m
 
 

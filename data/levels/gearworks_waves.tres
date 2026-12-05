@@ -152,7 +152,7 @@ spawns = {
 }
 spawn_interval = 0.9
 burst = 1
-max_alive = 16
+max_alive = 15
 speed_scale = 1.18
 late_types_after = 0.2
 banner = ""
@@ -163,21 +163,21 @@ hint = "A parade of Automatons: take the gallery and shoot down into their keys 
 [sub_resource type="Resource" id="wave_9"]
 script = ExtResource("2")
 spawns = {
-"tourist_shambler": 13,
-"clock_cuckoo": 10,
-"clock_tin_automaton": 6,
+"tourist_shambler": 11,
+"clock_cuckoo": 8,
+"clock_tin_automaton": 4,
 "sky_balloon_vendor": 3,
 "lifeguard_runner": 4
 }
 spawn_interval = 1.3
 burst = 2
-max_alive = 16
+max_alive = 14
 speed_scale = 1.2
 late_types_after = 0.1
 banner = ""
 kind = &"finale"
 title = "THE TIMEKEEPER"
-hint = "Jump his rings, strafe across his gear blades, and shoot him while he rewinds."
+hint = "Jump his time rings, strafe across his gear blades, and unload while he is dazed after a charge."
 boss = &"alpha_timekeeper"
 boss_at = 0.4
 rest_before = 24.0
