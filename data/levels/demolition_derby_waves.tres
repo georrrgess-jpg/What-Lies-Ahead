@@ -42,7 +42,7 @@ surge_count = 6
 [sub_resource type="Resource" id="wave_3"]
 script = ExtResource("2")
 spawns = {
-"speedway_grease_monkey": 7,
+"speedway_grease_monkey": 5,
 "tourist_shambler": 12,
 "speedway_pit_crew": 9,
 "mall_flinger": 2

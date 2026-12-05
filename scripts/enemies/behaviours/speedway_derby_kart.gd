@@ -86,7 +86,10 @@ func on_physics(z: Zombie, delta: float) -> bool:
 	if z.state == Zombie.State.EMERGE:
 		return false
 	_keep_seated()
-	var flare := _alpha.is_winding_up()
+	var flare := false
+	for m in _alpha.moves:
+		if m is SpeedwayKartRam and m.is_winding_up():
+			flare = true
 	_lamp.light_energy = lerpf(_lamp.light_energy, flare_energy if flare else 0.0, minf(1.0, delta * 8.0))
 	if _alpha.is_busy() or z.state != Zombie.State.CHASE:
 		_heading = z.global_basis.z

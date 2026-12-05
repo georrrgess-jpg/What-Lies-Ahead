@@ -37,6 +37,9 @@ const TURN_C := Vector3(14, 0, -10)
 const R_IN := 14.0
 const R_OUT := 24.0
 const BANK := 2.4
+## Sloped rails end this far (metres along the floor) short of a ramp's foot:
+## a tilted rail would otherwise overhang the floor there and snag walkers.
+const RAIL_SHORT := 2.0
 const WEST := -46.0
 const EDGE_W := -34.0           # west edge of the play area
 const S_IN := 4.0               # main straight, inner edge
@@ -530,8 +533,10 @@ func _build_pits() -> void:
 		_box(pits, "Landing%d" % int(x0), Vector3(x1 - x0, DECK, depth), Vector3((x0 + x1) * 0.5, DECK * 0.5, cz), _concrete())
 		_rail(pits, "LandingRail%d" % int(x0), Vector3(outer + o_in, y, PIT_Z.x), Vector3(outer + o_in, y, PIT_Z.y - 0.3))
 		_ramp_z(pits, "Ramp%d" % int(x0), x0, x1, PIT_Z.x, PIT_Z.x - 12.0, DECK)
-		_rail_sloped(pits, "RampRailO%d" % int(x0), Vector3(outer + o_in, DECK, PIT_Z.x), Vector3(outer + o_in, 0.0, PIT_Z.x - 12.0))
-		_rail_sloped(pits, "RampRailI%d" % int(x0), Vector3(inner - o_in, DECK, PIT_Z.x), Vector3(inner - o_in, 0.0, PIT_Z.x - 12.0))
+		# The rails stop short of the foot, so the tilted rail never overhangs the floor.
+		var foot := Vector3(0.0, DECK * RAIL_SHORT / 12.0, PIT_Z.x - 12.0 + RAIL_SHORT)
+		_rail_sloped(pits, "RampRailO%d" % int(x0), Vector3(outer + o_in, DECK, PIT_Z.x), foot + Vector3(outer + o_in, 0.0, 0.0))
+		_rail_sloped(pits, "RampRailI%d" % int(x0), Vector3(inner - o_in, DECK, PIT_Z.x), foot + Vector3(inner - o_in, 0.0, 0.0))
 	# The roof sign.
 	var sign_board := MeshInstance3D.new()
 	sign_board.name = "SignBoard"
@@ -790,13 +795,24 @@ func _build_east_gate() -> void:
 	e.name = "EastGate"
 	geo.add_child(e)
 	var x0 := TURN_C.x + R_OUT + WALL_T
-	var top: Array[Vector3] = [Vector3(x0 - 0.3, BANK, -12.0), Vector3(x0 - 0.3, BANK, -8.0), Vector3(x0 + 7.0, 0.0, -8.0), Vector3(x0 + 7.0, 0.0, -12.0)]
+	# A flat landing level with the track's top edge (no step where they
+	# meet), then the ramp down to the service road.
+	var landing := x0 + 1.0
+	var foot := x0 + 8.0
+	var top: Array[Vector3] = [Vector3(x0 - WALL_T, BANK, -12.0), Vector3(x0 - WALL_T, BANK, -8.0), Vector3(landing, BANK, -8.0), Vector3(landing, BANK, -12.0)]
 	var bottom: Array[Vector3] = []
 	for v in top:
 		bottom.append(Vector3(v.x, -0.2, v.z))
+	_solid(e, "AccessLanding", top, bottom, _concrete_dark())
+	top = [Vector3(landing, BANK, -12.0), Vector3(landing, BANK, -8.0), Vector3(foot, 0.0, -8.0), Vector3(foot, 0.0, -12.0)]
+	bottom = []
+	for v in top:
+		bottom.append(Vector3(v.x, -0.2, v.z))
 	_solid(e, "AccessRamp", top, bottom, _concrete_dark())
+	var run := foot - landing
 	for z in [-12.2, -7.8]:
-		_rail_sloped(e, "RampRail%d" % int(z), Vector3(x0 - 0.3, BANK, z), Vector3(x0 + 7.0, 0.0, z))
+		_rail(e, "LandingRail%d" % int(z), Vector3(x0 - 0.3, BANK, z), Vector3(landing, BANK, z))
+		_rail_sloped(e, "RampRail%d" % int(z), Vector3(landing, BANK, z), Vector3(foot - RAIL_SHORT, BANK * RAIL_SHORT / run, z))
 	var a := _turn_point(R_OUT, -6.0)
 	var b := _turn_point(R_OUT, 6.0)
 	_cordon(e, "Cordon", Vector3(a.x, BANK, a.z), Vector3(b.x, BANK, b.z))
