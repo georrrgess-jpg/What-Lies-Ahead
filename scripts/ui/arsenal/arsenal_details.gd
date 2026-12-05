@@ -148,7 +148,8 @@ func show_weapon(w: WeaponData, changed: bool) -> void:
 	_fit_name()
 	var tags := ArsenalStats.tags(w)
 	var rank := Mastery.rank(w.id)
-	_chip.set_text("%s  ·  %s" % [tags[0] if not tags.is_empty() else w.category.to_upper(), UiKit.rank_name(rank, w.max_rank())])
+	var kind := tags[0] if not tags.is_empty() else w.category.to_upper()
+	_chip.set_text(kind if w is ThrowableData else "%s  ·  %s" % [kind, UiKit.rank_name(rank, w.max_rank())])
 	_chip.set_color(w.tracer_color.lerp(Color.WHITE, 0.25))
 	_fill_pills(tags, w)
 	_about.text = w.role
