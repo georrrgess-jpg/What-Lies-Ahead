@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="WorldData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/world_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/level_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/levels/bone_catacombs.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/data/requirement.gd" id="4"]
+
+[sub_resource type="Resource" id="unlock"]
+script = ExtResource("4")
+kind = 2
+target = &"night_conservatory"
+amount = 0
+
+[resource]
+script = ExtResource("1")
+id = &"undercroft"
+display_name = "The Undercroft"
+blurb = "Under the fairground the old catacombs go on for miles: skull-lined halls, a canal nobody remembers digging, and caverns where the mushrooms glow. Something down here has been collecting bones."
+levels = Array[ExtResource("2")]([ExtResource("3")])
+sort_order = 190
+tagline = "The fair goes deeper than you think."
+requirement = SubResource("unlock")
+accent_color = Color(0.34, 1, 0.82, 1)
+secondary_color = Color(0.66, 0.41, 0.94, 1)
+backdrop_color = Color(0.08, 0.06, 0.13, 1)

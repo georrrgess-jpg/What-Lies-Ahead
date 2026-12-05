@@ -1,0 +1,201 @@
+[gd_resource type="Resource" script_class="WaveSet" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/wave_set.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/wave_data.gd" id="2"]
+
+[sub_resource type="Resource" id="wave_1"]
+script = ExtResource("2")
+spawns = {
+"under_mushroom_creeper": 8,
+"tourist_shambler": 12,
+"lifeguard_runner": 4,
+"under_bone_knight": 1
+}
+spawn_interval = 1.25
+burst = 1
+max_alive = 13
+speed_scale = 1.04
+late_types_after = 0.35
+banner = ""
+kind = &"standard"
+title = "LIGHTS BELOW"
+hint = "A Mushroom Creeper's caps flare before it pounces: strafe as the glow peaks."
+
+[sub_resource type="Resource" id="wave_2"]
+script = ExtResource("2")
+spawns = {
+"under_bone_knight": 4,
+"tourist_shambler": 12,
+"under_mushroom_creeper": 6,
+"mall_flinger": 2
+}
+spawn_interval = 1.1
+burst = 1
+max_alive = 14
+speed_scale = 1.08
+late_types_after = 0.15
+banner = ""
+kind = &"siege"
+title = "SHIELD WALL"
+hint = "Bone Knights block from the front: aim over the shield or flank them. Sidestep the charge, then fire."
+
+[sub_resource type="Resource" id="wave_3"]
+script = ExtResource("2")
+spawns = {
+"under_mushroom_creeper": 13,
+"lifeguard_runner": 6,
+"tourist_shambler": 8
+}
+spawn_interval = 0.9
+burst = 1
+max_alive = 14
+speed_scale = 1.1
+late_types_after = 0.0
+banner = ""
+kind = &"rush"
+title = "SPORE RUN"
+hint = "Creepers pour out of the cavern: keep your back to a wall and watch for the glow."
+surge_at = 0.5
+surge_count = 6
+
+[sub_resource type="Resource" id="wave_4"]
+script = ExtResource("2")
+spawns = {
+"under_bone_knight": 3,
+"tourist_shambler": 12,
+"under_mushroom_creeper": 8,
+"sky_balloon_vendor": 2
+}
+spawn_interval = 1.05
+burst = 1
+max_alive = 15
+speed_scale = 1.1
+late_types_after = 0.2
+banner = ""
+kind = &"bounty"
+title = "THE GILDED SKULL"
+hint = "One Bone Knight carries the crypt's gold: get round its shield before it marches off."
+bounty = &"under_bone_knight"
+bounty_tickets = 260
+
+[sub_resource type="Resource" id="wave_5"]
+script = ExtResource("2")
+spawns = {
+"mall_flinger": 3,
+"sky_balloon_vendor": 3,
+"under_mushroom_creeper": 10,
+"tourist_shambler": 12,
+"under_bone_knight": 2
+}
+spawn_interval = 0.95
+burst = 1
+max_alive = 17
+speed_scale = 1.13
+late_types_after = 0.15
+banner = ""
+kind = &"ranged"
+title = "ACROSS THE CANAL"
+hint = "Throwers hang back on the far towpath: the bridges are the only way across."
+surge_at = 0.55
+surge_count = 5
+
+[sub_resource type="Resource" id="wave_6"]
+script = ExtResource("2")
+spawns = {
+"under_bone_knight": 5,
+"boardwalk_bruiser": 2,
+"under_mushroom_creeper": 10,
+"tourist_shambler": 10,
+"frost_yeti": 1
+}
+spawn_interval = 1.0
+burst = 1
+max_alive = 18
+speed_scale = 1.15
+late_types_after = 0.2
+banner = ""
+kind = &"siege"
+title = "THE DEAD MARCH"
+hint = "The heavies come up from the crypt: the galleries give you their backs."
+
+[sub_resource type="Resource" id="wave_7"]
+script = ExtResource("2")
+spawns = {
+"under_mushroom_creeper": 14,
+"tourist_shambler": 12,
+"lifeguard_runner": 6,
+"under_bone_knight": 3
+}
+spawn_interval = 0.85
+burst = 1
+max_alive = 18
+speed_scale = 1.16
+late_types_after = 0.1
+banner = ""
+kind = &"standard"
+title = "CANDLES OUT"
+hint = "The candles gutter and only the glow stays lit: the creepers' caps give them away."
+surge_at = 0.5
+surge_count = 6
+twist = &"blackout"
+
+[sub_resource type="Resource" id="wave_8"]
+script = ExtResource("2")
+spawns = {
+"under_bone_knight": 5,
+"under_mushroom_creeper": 14,
+"tourist_shambler": 12,
+"lifeguard_runner": 5,
+"boardwalk_bruiser": 2,
+"mall_flinger": 2
+}
+spawn_interval = 0.85
+burst = 2
+max_alive = 20
+speed_scale = 1.18
+late_types_after = 0.1
+banner = ""
+kind = &"rush"
+title = "ALL SOULS"
+hint = "Every tomb opens at once: keep moving round the loops and never let them pin you in a corner."
+surge_at = 0.45
+surge_count = 7
+
+[sub_resource type="Resource" id="wave_9"]
+script = ExtResource("2")
+spawns = {
+"tourist_shambler": 14,
+"under_mushroom_creeper": 12,
+"under_bone_knight": 4,
+"sky_balloon_vendor": 3
+}
+spawn_interval = 1.4
+burst = 2
+max_alive = 19
+speed_scale = 1.18
+late_types_after = 0.1
+banner = ""
+kind = &"finale"
+title = "THE OSSUARY LORD"
+hint = "Step out of the bone walls before they close, jump the quake rings, then shoot the glowing gem."
+boss = &"alpha_ossuary_lord"
+boss_at = 0.45
+rest_before = 24.0
+
+[resource]
+script = ExtResource("1")
+waves = Array[ExtResource("2")]([SubResource("wave_1"), SubResource("wave_2"), SubResource("wave_3"), SubResource("wave_4"), SubResource("wave_5"), SubResource("wave_6"), SubResource("wave_7"), SubResource("wave_8"), SubResource("wave_9")])
+prep_seconds = 12.0
+break_seconds = 18.0
+checkpoint_wave = 5
+checkpoint_tickets = 600
+break_refill_fraction = 0.3
+ammo_topup_price = 260
+heal_price = 400
+heal_amount = 60.0
+heals_per_break = 1
+wave_bonus_base = 24
+wave_bonus_per_wave = 5
+overshield_price = 800
+overshield_amount = 25.0
+damage_boost_price = 780

@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/models/under_zombies.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_behaviour.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/under_creeper_glow.gd" id="4"]
+
+[sub_resource type="Resource" id="pounce"]
+script = ExtResource("4")
+min_range = 3.5
+max_range = 10.0
+cooldown = 4.0
+windup = 0.65
+flight_time = 0.48
+apex = 1.0
+land_offset = 0.6
+landing_damage = 13.0
+landing_radius = 1.6
+windup_clip = &"Crouch"
+flight_clip = &"Leap"
+windup_sound = &"under_creeper_pounce"
+launch_sound = &"under_creeper_launch"
+land_sound = &"under_creeper_land"
+dust_color = Color(0.45, 0.95, 0.8, 1)
+jink_speed = 4.6
+jink_every = Vector2(0.5, 0.95)
+jink_range = Vector2(3, 18)
+skitter_sound = &"under_creeper_skitter"
+first_pounce = Vector2(0.4, 1.4)
+caps_mesh = "Acc_Creeper_Caps"
+glow_color = Color(0.34, 1, 0.82, 1)
+pulse_rate = 7.0
+spore_color = Color(0.5, 1, 0.85, 1)
+
+[resource]
+script = ExtResource("1")
+id = &"under_mushroom_creeper"
+display_name = "Mushroom Creeper"
+max_health = 55.0
+move_speed = 5.3
+speed_variance = 0.1
+turn_speed = 8.0
+tickets = 16
+score = 220
+xp = 16
+damage = 12.0
+attack_range = 1.5
+attack_reach = 2.0
+attack_windup = 0.4
+attack_recover = 0.6
+lunge_speed = 4.5
+mass = 0.7
+flank_degrees = 110.0
+model_scene = ExtResource("2")
+outfit = &"Creeper"
+body_scale = 0.95
+capsule_radius = 0.42
+capsule_height = 1.15
+head_height = 0.8
+shirt_colors = Array[Color]([Color(0.35, 0.29, 0.23, 1), Color(0.3, 0.32, 0.3, 1), Color(0.42, 0.34, 0.3, 1)])
+skin_colors = Array[Color]([Color(0.74, 0.71, 0.8, 1), Color(0.66, 0.7, 0.74, 1), Color(0.72, 0.66, 0.76, 1)])
+accessory_slots = PackedStringArray("Acc_Creeper_Caps", "Acc_Creeper_Shelf|")
+move_animation = &"Run"
+clip_style = &"Crawler"
+animation_reference_speed = 5.0
+avoidance_radius = 0.5
+behaviours = Array[ExtResource("3")]([SubResource("pounce")])
+voice_sounds = Array[StringName]([&"under_creeper_hiss_1", &"under_creeper_hiss_2"])
+voice_interval = Vector2(2, 4.5)
+voice_pitch = 1.0
+attack_sound = &"zombie_swipe"

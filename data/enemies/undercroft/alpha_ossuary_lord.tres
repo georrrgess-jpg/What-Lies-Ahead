@@ -1,0 +1,186 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/models/under_zombies.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_behaviour.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/alpha_boss.gd" id="alpha_script"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_arena_event.gd" id="b_event"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_move.gd" id="b_move"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_strike_zones.gd" id="b_zones"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_summon.gd" id="b_summon"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_shockwave.gd" id="b_shock"]
+
+[sub_resource type="Resource" id="bone_walls"]
+script = ExtResource("b_zones")
+move_name = &"bone_walls"
+cooldown = 12.0
+first_delay = 2.5
+max_range = 30.0
+callout = "BONE WALLS RISE — DON'T GET BOXED IN"
+windup = 0.9
+windup_clip = &"Throw"
+windup_sound = &"under_lord_bones_rise"
+pattern = 1
+count = 5
+stagger = 0.15
+spread = 3.8
+radius = 1.4
+telegraph = 1.1
+damage = 9.0
+color = Color(0.62, 1.0, 0.55, 1.0)
+style = 0
+prop = 1
+prop_color = Color(0.9, 0.86, 0.74, 1.0)
+prop_height = 3.2
+pillar_seconds = 7.0
+
+[sub_resource type="Resource" id="grave_spikes"]
+script = ExtResource("b_zones")
+move_name = &"grave_spikes"
+cooldown = 10.0
+first_delay = 6.0
+max_range = 24.0
+needs_sight = true
+callout = "GRAVE SPIKES — GET OFF THE LINE!"
+windup = 0.85
+windup_clip = &"Attack"
+windup_sound = &"under_lord_bones_rise"
+pattern = 2
+count = 7
+stagger = 0.16
+radius = 1.5
+telegraph = 1.0
+damage = 12.0
+color = Color(0.62, 1.0, 0.55, 1.0)
+style = 0
+prop = 2
+prop_color = Color(0.92, 0.88, 0.76, 1.0)
+prop_height = 2.2
+hits_airborne = true
+
+[sub_resource type="Resource" id="raise_creepers"]
+script = ExtResource("b_summon")
+move_name = &"raise_creepers"
+min_phase = 1
+cooldown = 17.0
+first_delay = 0.5
+windup = 1.0
+windup_clip = &"Roar"
+windup_sound = &"under_lord_bell"
+callout = "THE CREEPERS WAKE — WATCH YOUR FEET"
+enemy = &"under_mushroom_creeper"
+count = 3
+max_alive = 4
+color = Color(0.34, 1.0, 0.82, 1.0)
+
+[sub_resource type="Resource" id="grave_quake"]
+script = ExtResource("b_shock")
+move_name = &"grave_quake"
+min_phase = 1
+cooldown = 12.0
+first_delay = 4.0
+max_range = 15.0
+callout = "GRAVE QUAKE — JUMP THE RINGS"
+windup = 1.0
+windup_clip = &"Roar"
+waves = 2
+gap = 0.8
+speed = 8.0
+max_radius = 15.0
+damage = 9.0
+thickness = 0.55
+color = Color(0.62, 1.0, 0.55, 1.0)
+pound_clip = &"Attack_Heavy"
+
+[sub_resource type="Resource" id="bone_cage"]
+script = ExtResource("b_zones")
+move_name = &"bone_cage"
+min_phase = 2
+cooldown = 14.0
+first_delay = 1.0
+max_range = 30.0
+callout = "THE BONE CAGE — FIND THE GAP!"
+windup = 0.9
+windup_clip = &"Throw"
+windup_sound = &"under_lord_bones_rise"
+pattern = 1
+count = 7
+stagger = 0.08
+spread = 3.4
+radius = 1.3
+telegraph = 1.2
+damage = 10.0
+color = Color(0.62, 1.0, 0.55, 1.0)
+style = 0
+prop = 1
+prop_color = Color(0.9, 0.86, 0.74, 1.0)
+prop_height = 3.2
+pillar_seconds = 5.0
+
+[sub_resource type="Resource" id="event_0"]
+script = ExtResource("b_event")
+kind = &"frenzy"
+phase = 2
+seconds = 14.0
+strength = 1.25
+color = Color(0.62, 1.0, 0.55, 1.0)
+callout = "THE OSSUARY STIRS — HE'S IN A FURY"
+
+[sub_resource type="Resource" id="alpha"]
+script = ExtResource("alpha_script")
+color = Color(0.62, 1.0, 0.55, 1.0)
+title = "KING OF THE CATACOMBS"
+phase_callouts = PackedStringArray("THE LORD CALLS HIS CREEPERS", "THE BONE CAGE — ONE LAST RITE")
+slam_damage = 16.0
+slam_cooldown = 9.0
+volley_shots = 5
+volley_damage = 4.0
+volley_speed = 13.0
+volley_spread_degrees = 14.0
+volley_arc = 0.35
+volley_cooldown = 10.0
+volley_size = 0.36
+volley_clip = &"Throw"
+expose_callout = "HIS GEM IS BARE — SHOOT THE GLOW!"
+moves = Array[ExtResource("b_move")]([SubResource("bone_walls"), SubResource("grave_spikes"), SubResource("raise_creepers"), SubResource("grave_quake"), SubResource("bone_cage")])
+events = Array[ExtResource("b_event")]([SubResource("event_0")])
+
+[resource]
+script = ExtResource("1")
+id = &"alpha_ossuary_lord"
+display_name = "The Ossuary Lord"
+max_health = 4400.0
+move_speed = 2.0
+speed_variance = 0.0
+turn_speed = 3.5
+tickets = 230
+score = 3200
+xp = 190
+damage = 24.0
+attack_range = 2.5
+attack_reach = 3.3
+attack_windup = 1.0
+attack_recover = 1.15
+lunge_speed = 3.2
+mass = 7.5
+flank_degrees = 10.0
+enrage_radius = 0.0
+model_scene = ExtResource("2")
+outfit = &"Ossuary"
+body_scale = 1.45
+capsule_radius = 0.64
+capsule_height = 1.95
+head_height = 1.3
+shirt_colors = Array[Color]([Color(0.24, 0.16, 0.3, 1)])
+skin_colors = Array[Color]([Color(0.86, 0.83, 0.74, 1)])
+accessory_slots = PackedStringArray("Acc_Ossuary_Mantle", "Acc_Ossuary_Crown", "Acc_Ossuary_Sceptre")
+move_animation = &"Walk"
+clip_style = &"Heavy"
+heavy = true
+animation_reference_speed = 2.0
+avoidance_radius = 1.0
+behaviours = Array[ExtResource("3")]([SubResource("alpha")])
+voice_sounds = Array[StringName]([&"under_lord_laugh_1", &"under_lord_laugh_2"])
+voice_interval = Vector2(3.5, 6.5)
+voice_pitch = 0.8
+attack_sound = &"bruiser_slam"
