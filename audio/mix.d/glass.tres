@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SoundMix" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/sound_mix.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+sound_category = Dictionary[StringName, StringName]({
+&"glass_": &"enemy_voice",
+&"glass_thorn_snip": &"enemy_attack",
+&"glass_root_snare": &"player",
+&"glass_bloat_swell": &"enemy_telegraph",
+&"glass_spore_burst": &"enemy_attack",
+&"glass_queen_bite": &"enemy_attack",
+&"glass_queen_plant": &"enemy_telegraph",
+&"glass_queen_uproot": &"enemy_telegraph",
+&"glass_trap_tell": &"enemy_telegraph",
+&"glass_trap_snap": &"enemy_attack",
+&"night_conservatory_loop": &"music",
+&"night_conservatory_final": &"music",
+&"glass_ambience": &"ambience"
+})
+sound_trim_db = Dictionary[StringName, float]({
+})

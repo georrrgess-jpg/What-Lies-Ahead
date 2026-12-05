@@ -1,0 +1,207 @@
+[gd_resource type="Resource" script_class="WaveSet" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/wave_set.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/wave_data.gd" id="2"]
+
+[sub_resource type="Resource" id="wave_1"]
+script = ExtResource("2")
+spawns = {
+"glass_thorn_shambler": 12,
+"tourist_shambler": 10,
+"glass_spore_bloat": 2,
+"jungle_explorer": 2
+}
+spawn_interval = 1.2
+burst = 1
+max_alive = 14
+speed_scale = 1.06
+late_types_after = 0.3
+banner = ""
+kind = &"standard"
+title = "AFTER CLOSING"
+hint = "Thorn Shamblers root you where you stand when a claw lands: keep them at arm's length."
+
+[sub_resource type="Resource" id="wave_2"]
+script = ExtResource("2")
+spawns = {
+"glass_spore_bloat": 7,
+"glass_thorn_shambler": 10,
+"tourist_shambler": 8,
+"mall_flinger": 2
+}
+spawn_interval = 1.05
+burst = 1
+max_alive = 15
+speed_scale = 1.1
+late_types_after = 0.1
+banner = ""
+kind = &"standard"
+title = "SPORE SEASON"
+hint = "A Spore Bloat squats and swells before it bursts: pop it at range, and step out of the pink ring."
+surge_at = 0.6
+surge_count = 5
+
+[sub_resource type="Resource" id="wave_3"]
+script = ExtResource("2")
+spawns = {
+"glass_thorn_shambler": 20,
+"lifeguard_runner": 7,
+"glass_spore_bloat": 3,
+"jungle_explorer": 3
+}
+spawn_interval = 0.75
+burst = 2
+max_alive = 18
+speed_scale = 1.14
+late_types_after = 0.0
+banner = ""
+kind = &"rush"
+title = "OVERGROWTH"
+hint = "They pour in from the boiler house, the compost yard and the lofts: watch the gallery stairs."
+surge_at = 0.45
+surge_count = 7
+
+[sub_resource type="Resource" id="wave_4"]
+script = ExtResource("2")
+spawns = {
+"glass_thorn_shambler": 14,
+"glass_spore_bloat": 4,
+"faire_knight": 3,
+"tourist_shambler": 8,
+"sky_balloon_vendor": 3
+}
+spawn_interval = 1.0
+burst = 1
+max_alive = 18
+speed_scale = 1.15
+late_types_after = 0.2
+banner = ""
+kind = &"bounty"
+title = "THE PRIZE ORCHID"
+hint = "The golden gardener carries the prize orchid: catch him before he slips out."
+bounty = &"glass_thorn_shambler"
+bounty_tickets = 260
+
+[sub_resource type="Resource" id="wave_5"]
+script = ExtResource("2")
+spawns = {
+"glass_spore_bloat": 7,
+"glass_thorn_shambler": 14,
+"toy_plush_brute": 3,
+"boardwalk_bruiser": 2,
+"mall_flinger": 3
+}
+spawn_interval = 1.0
+burst = 1
+max_alive = 19
+speed_scale = 1.16
+late_types_after = 0.2
+banner = ""
+kind = &"siege"
+title = "UNDER THE GALLERIES"
+hint = "The heavies push in one door at a time: shoot the Bloats before they reach the line."
+
+[sub_resource type="Resource" id="wave_6"]
+script = ExtResource("2")
+spawns = {
+"glass_thorn_shambler": 18,
+"glass_spore_bloat": 6,
+"lifeguard_runner": 6,
+"jungle_explorer": 4,
+"frost_ski_racer": 3
+}
+spawn_interval = 0.8
+burst = 2
+max_alive = 20
+speed_scale = 1.18
+late_types_after = 0.1
+banner = ""
+kind = &"rush"
+title = "NIGHT BLOOM"
+hint = "Flytraps open wide before they snap: never stand in a glowing ring when the jaws gape."
+surge_at = 0.5
+surge_count = 7
+
+[sub_resource type="Resource" id="wave_7"]
+script = ExtResource("2")
+spawns = {
+"glass_spore_bloat": 9,
+"glass_thorn_shambler": 14,
+"faire_knight": 4,
+"sky_balloon_vendor": 3,
+"tourist_shambler": 8
+}
+spawn_interval = 0.95
+burst = 1
+max_alive = 20
+speed_scale = 1.2
+late_types_after = 0.15
+banner = ""
+kind = &"ranged"
+title = "COMPOST HEAP"
+hint = "Spores linger: fight with a way out behind you, and never back into a cloud."
+surge_at = 0.55
+surge_count = 6
+
+[sub_resource type="Resource" id="wave_8"]
+script = ExtResource("2")
+spawns = {
+"glass_thorn_shambler": 16,
+"glass_spore_bloat": 7,
+"toy_plush_brute": 3,
+"boardwalk_bruiser": 2,
+"lifeguard_runner": 4,
+"tourist_shambler": 8,
+"jungle_explorer": 3
+}
+spawn_interval = 0.8
+burst = 2
+max_alive = 20
+speed_scale = 1.2
+late_types_after = 0.1
+banner = ""
+kind = &"standard"
+title = "THE WHOLE GARDEN"
+hint = "Everything that grows here wants you: keep to the loop round the rotunda and never stop moving."
+surge_at = 0.45
+surge_count = 8
+
+[sub_resource type="Resource" id="wave_9"]
+script = ExtResource("2")
+spawns = {
+"glass_thorn_shambler": 13,
+"glass_spore_bloat": 5,
+"tourist_shambler": 8,
+"faire_knight": 2,
+"sky_balloon_vendor": 2
+}
+spawn_interval = 1.4
+burst = 2
+max_alive = 20
+speed_scale = 1.22
+late_types_after = 0.1
+banner = ""
+kind = &"finale"
+title = "THE VENUS QUEEN"
+hint = "She takes root to fight: stay out of her bite, jump her ripples and keep moving through the briars."
+boss = &"alpha_venus_queen"
+boss_at = 0.4
+rest_before = 24.0
+
+[resource]
+script = ExtResource("1")
+waves = Array[ExtResource("2")]([SubResource("wave_1"), SubResource("wave_2"), SubResource("wave_3"), SubResource("wave_4"), SubResource("wave_5"), SubResource("wave_6"), SubResource("wave_7"), SubResource("wave_8"), SubResource("wave_9")])
+prep_seconds = 12.0
+break_seconds = 18.0
+checkpoint_wave = 5
+checkpoint_tickets = 640
+break_refill_fraction = 0.3
+ammo_topup_price = 260
+heal_price = 410
+heal_amount = 60.0
+heals_per_break = 1
+wave_bonus_base = 24
+wave_bonus_per_wave = 5
+overshield_price = 800
+overshield_amount = 25.0
+damage_boost_price = 780
