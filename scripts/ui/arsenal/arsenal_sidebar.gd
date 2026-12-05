@@ -3,9 +3,9 @@ extends KitPanel
 ## The Arsenal's left sidebar: the PRIMARY, SECONDARY, MELEE and THROWABLES
 ## category tabs (their tooltips say how many of each are unlocked and their
 ## key; four tabs and four slots leave no room for a count line under each),
-## the four loadout slots (what is equipped in each, with its picture; a click
-## shows it; the last is the throwable, ThrowableCatalog) and, at the bottom,
-## the BACK sign. The slots share the spare
+## the four loadout slots in a two-by-two grid (what is equipped in each,
+## with its picture; a click shows it; the last is the throwable,
+## ThrowableCatalog) and, at the bottom, the BACK sign. The slots share the spare
 ## height, so on a short window they stay compact rather than crowd the tabs.
 
 signal category_pressed(slot: int)
@@ -16,13 +16,15 @@ const TAB_NAMES := ["PRIMARY", "SECONDARY", "MELEE", "THROWABLES"]
 ## The tab and slot after the weapons' (Loadout.SLOT_COUNT): the throwable.
 const THROWABLES := 3
 const SLOT_NAMES := ["Primary", "Secondary", "Melee", "Throwable"]
-const SLOT_HEIGHT := 56.0
+## A slot's least height (its card frame's own).
+const SLOT_HEIGHT := 88.0
 
 var _tabs: Array[SignButton] = []
 var _slots: Array[Button] = []
 var _slot_names: Array[Label] = []
 var _slot_pictures: Array[TextureRect] = []
 var _col: VBoxContainer
+var _grid: GridContainer
 
 
 func _init() -> void:
@@ -36,8 +38,13 @@ func _init() -> void:
 		_add_tab(slot, group)
 	_col.add_child(UiKit.spacer(UiKit.GAP_XS))
 	_col.add_child(UiKit.section("LOADOUT"))
+	_grid = GridContainer.new()
+	_grid.name = "Slots"
+	_grid.columns = 2
+	_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_col.add_child(_grid)
 	for slot in TAB_NAMES.size():
-		_col.add_child(_slot_button(slot))
+		_grid.add_child(_slot_button(slot))
 	var back := UiKit.back_button()
 	back.name = "BackButton"
 	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -61,6 +68,7 @@ func _slot_button(slot: int) -> Button:
 	b.custom_minimum_size.y = SLOT_HEIGHT
 	# The slots share the sidebar's spare height (bigger pictures on tall screens).
 	b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.focus_mode = Control.FOCUS_ALL
 	b.clip_contents = true
 	b.add_theme_stylebox_override("normal", KitTex.box(&"card"))
@@ -75,7 +83,9 @@ func _slot_button(slot: int) -> Button:
 	col.add_theme_constant_override("separation", 0)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(col)
-	var caption := UiKit.label("%s  [%d]" % [String(SLOT_NAMES[slot]).to_upper(), slot + 1], 18, UiKit.CYAN, true)
+	var caption := UiKit.label(String(SLOT_NAMES[slot]).to_upper(), 15, UiKit.CYAN, true)
+	caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	caption.clip_text = true
 	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(caption)
 	var picture := TextureRect.new()
@@ -84,7 +94,7 @@ func _slot_button(slot: int) -> Button:
 	picture.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(picture)
-	var label := UiKit.sign_label("", 23)
+	var label := UiKit.sign_label("", 18)
 	label.name = "SlotName"
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -116,7 +126,7 @@ func refresh(picture: Callable) -> void:
 		if _slot_names[slot].text != text and is_visible_in_tree():
 			UiFx.pulse(_slot_pictures[slot], 1.08)
 		_slot_names[slot].text = text
-		_slots[slot].tooltip_text = "%s slot: %s" % [SLOT_NAMES[slot], w.display_name if w else "empty"]
+		_slots[slot].tooltip_text = "%s slot  [%d]: %s" % [SLOT_NAMES[slot], slot + 1, w.display_name if w else "empty"]
 		_slot_pictures[slot].texture = picture.call(w) if w else null
 
 
@@ -130,3 +140,5 @@ func slots() -> Array[Button]:
 
 func set_spacing(gap: int) -> void:
 	_col.add_theme_constant_override("separation", gap)
+	_grid.add_theme_constant_override("h_separation", gap)
+	_grid.add_theme_constant_override("v_separation", gap)

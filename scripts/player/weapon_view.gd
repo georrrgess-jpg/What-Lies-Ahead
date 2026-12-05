@@ -78,7 +78,7 @@ const ANIMATED_PARTS := ["Cell", "CellHolo", "Slide", "Hammer", "Panel", "Vents"
 	"Drum", "Capsules", "CapsulesHolo", "ArmL", "ArmR"]
 
 ## Where the gun dips to while a throwable is out (ThrowView sets throw_dip 0..1).
-const THROW_DIP_POS := Vector3(-0.1, -0.5, 0.14)
+const THROW_DIP_POS := Vector3(-0.1, -0.62, 0.14)
 const THROW_DIP_ROT := Vector3(-42.0, 10.0, 16.0)
 
 var data: WeaponData
