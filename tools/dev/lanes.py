@@ -132,7 +132,7 @@ def cmd_merge(a):
 def cmd_clean(a):
     for name in a.names:
         path = dict(lanes()).get(name)
-        merged = name in [b.strip().lstrip("* ").removeprefix("lane-") for b in git("branch", "--merged").splitlines()]
+        merged = name in [b.strip().lstrip("*+ ").removeprefix("lane-") for b in git("branch", "--merged").splitlines()]
         if not merged and not a.force:
             print(f"lanes: lane-{name} is not merged; --force to drop it")
             continue
