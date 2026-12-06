@@ -293,6 +293,7 @@ sub and a longer tail, fast autos stay tight and sit under the big single shots
 | Claw Grabber | Secondary | Claw on a cable | Player level 33 | Claw-machine pistol: the claw (85, x1.6 head) yanks a light zombie to your feet, bowls it over and Prizes it (+35% damage taken for 4 s); heavies and bosses are Prized but too big to lift; hold the trigger as it grips a heavy, wall or floor to reel yourself there (16 m, walkable floor only, 3.5 s recharge); 6 credits, token-slot reload |
 | Balloon Darter | Secondary | Tag and pop | Player level 37 | Quick darts tie a balloon onto each zombie they hit (up to four); 0.9 s after the first dart the bunch pops for 28 a balloon and splashes its neighbours, setting off their balloons in a chain |
 | Flare Fun | Secondary | Fire and light | Clear Night Conservatory | Break-action flare pistol (135 a hit): each flare sets a zombie alight (the fire catches on its neighbours) and burns 5 s where it lands, lighting the area; snap-open reload; rare confetti inspect |
+| Grand Prize | Secondary | The best secondary in the game | Clear Demolition Derby | Gold-plated .50 hand cannon: one-shots regulars, two hits on bruisers; 7 rounds, a long ported barrel with marquee bulbs, heavy kick and a slow reload are its only cost; hologram-magazine reload; rare JACKPOT inspect |
 
 `python3 tools/balance_report.py` prints each weapon's time-to-kill, sustained DPS and
 ammo economy from data. The latest balance pass (about 150 bot runs) evened the worlds

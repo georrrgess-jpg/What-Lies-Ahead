@@ -907,6 +907,22 @@ func _build_station_and_portal() -> void:
 	station.name = "LoadoutStation"
 	geo.add_child(station)
 	station.position = STATION_POS
+	# The container's roof sign belongs to Ashfall City: a speedway board covers it.
+	var board := MeshInstance3D.new()
+	board.name = "PitStopBoard"
+	board.mesh = _box_mesh(Vector3(4.6, 0.9, 0.1), _mat("pit_board", Color(0.07, 0.06, 0.08), 0.6, 0.2))
+	board.position = STATION_POS + Vector3(0, 3.45, 1.33)
+	dressing.add_child(board)
+	var trim := MeshInstance3D.new()
+	trim.name = "PitStopTrim"
+	trim.mesh = _box_mesh(Vector3(4.7, 0.06, 0.12), _mat("pit_trim", Color(1.0, 0.55, 0.12), 0.4, 0.0, 2.4))
+	for y in [3.03, 3.87]:
+		var t := trim.duplicate() as MeshInstance3D
+		t.name = "PitStopTrim%d" % int(y * 100)
+		t.position = STATION_POS + Vector3(0, y, 1.34)
+		dressing.add_child(t)
+	trim.free()
+	_label(dressing, "PitStopSign", "PIT STOP", STATION_POS + Vector3(0, 3.45, 1.39), 0.0, 0.0045, Color(1.0, 0.8, 0.3))
 
 	var portal: Node3D = (load("res://scenes/props/portal.tscn") as PackedScene).instantiate()
 	portal.name = "Portal"
