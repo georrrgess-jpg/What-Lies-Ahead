@@ -76,7 +76,8 @@ a kill with the weapon wearing it, a finish sends a gold shine from the grip to 
 with a flash (a finish with its own shader reaction, `params.pulse`, keeps that instead),
 gloves and operators get the same sweep over the hands, a cell flares white-hot, a charm
 jolts (`WeaponCharm.jolt`), a sight's reticle flashes and a decal shines. Settings
-"Reduce motion" keeps the charm jolt only and holds the Epic sheens still.
+"Reduce motion" turns the reactions off and holds the Epic sheens and the title shimmer still
+(the tally still counts).
 **The tally** (`KillTally`, `Profile.section("tallies")`, keyed by item id): every kill
 counts once for each Legendary or Mythic item worn for it (the weapon's finish, cell,
 decal, charm and sight, and the gloves, operator, kill effect, tracer, banner and title).

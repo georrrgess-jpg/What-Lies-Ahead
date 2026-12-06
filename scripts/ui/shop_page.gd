@@ -230,6 +230,8 @@ func _build_side() -> Control:
 	side.custom_minimum_size.x = SIDE_WIDTH
 	side.add_theme_constant_override("separation", UiKit.GAP_M)
 	_showcase = CosmeticShowcase.new()
+	# The case gives way to a long description on the signboard below it.
+	_showcase.custom_minimum_size.y = CosmeticPanel.SHOWCASE_MIN_HEIGHT
 	_showcase.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side.add_child(_showcase)
 	_panel = CosmeticPanel.new()

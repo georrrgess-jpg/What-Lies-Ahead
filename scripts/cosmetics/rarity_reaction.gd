@@ -13,7 +13,8 @@ extends Node
 ## While the weapon is inspected it also shows the kill tally of the
 ## weapon's Legendary pieces on a small gold plate beside it (KillTally).
 ## Added to the weapon model by WeaponCosmetics.apply (attach()); in menus no
-## kills come, so it only waits. Settings "Reduce motion" skips the sweeps.
+## kills come, so it only waits. Settings "Reduce motion" turns the reactions
+## off (and holds the passive sheens still); the tally keeps counting.
 
 const SWEEP_TIME := 0.6
 const FLASH_TIME := 0.16
@@ -104,14 +105,13 @@ func _exit_tree() -> void:
 
 
 func _on_enemy_killed(_enemy: Node, by_weapon: StringName, _headshot: bool, _points: int) -> void:
-	if by_weapon != weapon_id or not _on_screen():
+	# "Reduce motion": no reaction at all (the tally still counts).
+	if by_weapon != weapon_id or not _on_screen() or Settings.reduce_motion():
 		return
 	if _charm:
 		var charm := get_parent().find_child("WeaponCharm", true, false) as WeaponCharm
 		if charm:
 			charm.jolt()
-	if Settings.reduce_motion():
-		return
 	if not _weapon_parts.is_empty():
 		_sweep(_weapon_parts)
 	if not _arm_parts.is_empty():
