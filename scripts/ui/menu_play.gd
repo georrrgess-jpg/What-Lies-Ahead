@@ -118,6 +118,9 @@ var _art: TextureRect
 var _hero: EndlessCard
 var _head: HBoxContainer
 var _plates: Array[SlotPlate] = []
+## The melee and throwable of the loadout, small, under the two plates.
+var _melee_value: Label
+var _throw_value: Label
 var _difficulty: KitTabs
 var _difficulty_note: Label
 var _deploy: SignButton
@@ -400,10 +403,18 @@ func _build_side() -> Control:
 		plate.active = slot == 0
 		v.add_child(plate)
 		_plates.append(plate)
+	# The melee and the throwable, small, beside CHANGE LOADOUT (one row, so
+	# the board keeps its height).
+	var minis := HBoxContainer.new()
+	minis.add_theme_constant_override("separation", UiKit.GAP_S)
+	v.add_child(minis)
+	_melee_value = _mini_slot(minis, "%s [3]" % String(Loadout.SLOT_NAMES[2]).to_upper())
+	_throw_value = _mini_slot(minis, "THROWABLE [%s]" % Loadout.key_hint(ThrowController.ACTION).to_upper())
 	if GameData.ui_extensions(UiExtension.Kind.MENU_PAGE).any(func(e: UiExtension): return e.id == &"arsenal"):
-		var arsenal := UiKit.sign_button("CHANGE LOADOUT", SignButton.Kind.SECONDARY, 24)
+		var arsenal := UiKit.sign_button("CHANGE LOADOUT", SignButton.Kind.SECONDARY, 20)
+		arsenal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		arsenal.pressed.connect(func(): open_page.emit(&"arsenal"))
-		v.add_child(arsenal)
+		minis.add_child(arsenal)
 	v.add_child(UiKit.section("DIFFICULTY"))
 	_difficulty = UiKit.tabs(26)
 	for id in Difficulty.IDS:
@@ -677,10 +688,42 @@ func _refresh_details() -> void:
 	_lock.visible = _lock_text.text != ""
 	_deploy.disabled = not unlocked
 	_deploy.text = "DEPLOY" if unlocked else "LOCKED"
+	_fill_loadout()
+
+
+## The loadout as it stands: the two weapon plates, the melee and the throwable.
+func _fill_loadout() -> void:
 	for slot in 2:
 		var w := GameData.weapon(Loadout.slot(slot))
 		_plates[slot].set_value(w.display_name.to_upper() if w else "EMPTY")
 		_plates[slot].set_note("%s  ·  %s" % [w.category, UiKit.rank_name(Mastery.rank(w.id), w.max_rank()).capitalize()] if w else "")
+	var melee := GameData.weapon(Loadout.slot(2))
+	_melee_value.text = melee.display_name.to_upper() if melee else "NONE"
+	_melee_value.tooltip_text = _melee_value.text
+	var throwable := ThrowableCatalog.equipped()
+	_throw_value.text = throwable.display_name.to_upper() if throwable else "NONE"
+	_throw_value.tooltip_text = _throw_value.text
+
+
+## A small slot in `row`: its caption over the item's name; returns the name.
+func _mini_slot(row: HBoxContainer, caption: String) -> Label:
+	var panel := UiKit.card_panel(4)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", -6)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(col)
+	var head := UiKit.label(caption, 16, UiKit.CYAN, true)
+	head.clip_text = true
+	col.add_child(head)
+	var value := UiKit.sign_label("", 22)
+	value.clip_text = true
+	value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	value.mouse_filter = Control.MOUSE_FILTER_PASS
+	col.add_child(value)
+	return value
 
 
 ## The Endless board: records, districts and the reward track.
@@ -715,10 +758,7 @@ func _refresh_endless(level: LevelData) -> void:
 	_stats.add_child(_stat_tile("DISTRICTS", "%d / %d" % [EndlessRecords.opened_count(rules), gated], accent))
 	_stats.add_child(_stat_tile("ON %s" % Difficulty.label(Difficulty.current()), "WAVE %d" % EndlessRecords.best_on(Difficulty.current()), Difficulty.color(Difficulty.current())))
 	_fill_endless(rules)
-	for slot in 2:
-		var w := GameData.weapon(Loadout.slot(slot))
-		_plates[slot].set_value(w.display_name.to_upper() if w else "EMPTY")
-		_plates[slot].set_note("%s  ·  %s" % [w.category, UiKit.rank_name(Mastery.rank(w.id), w.max_rank()).capitalize()] if w else "")
+	_fill_loadout()
 
 
 ## The card of endless `level` in the key art's place, picked (bulbs on).
