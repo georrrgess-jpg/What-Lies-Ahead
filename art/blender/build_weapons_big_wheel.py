@@ -38,7 +38,7 @@ from weapon_kit import _finish_part  # noqa: E402,F401
 
 ## The wheel: hub centre (x, y, z), pin radius (where the cars hang), the
 ## rims' half spacing across X and the number of cars (= the magazine).
-HUB = (-0.09, 0.15, -0.012)
+HUB = (-0.09, 0.15, -0.024)
 RIM_R = 0.076
 INNER_R = 0.042
 RIM_HALF = 0.0142
@@ -60,8 +60,8 @@ FLANK_X = -0.036
 FORE = (0.0, 0.33, -0.058)
 FORE_R = 0.0185
 HAND_SCALE = 0.8
-GRIP_LOC = (0.0, -0.036, -0.11)
-GRIP_SIZE = (0.062, 0.084, 0.18)
+GRIP_LOC = (0.0, -0.036, -0.1)
+GRIP_SIZE = (0.05, 0.07, 0.16)
 GRIP_TILT = -14.0
 MUZZLE_Y = 0.465
 CAR_COLOURS = ("#e8323a", "#ffc93a", "#2fc4c0", "#9a5cf0", "#ff6fae", "#5fd36a")
@@ -206,6 +206,19 @@ def build_big_wheel():
     car_mats = [mat(f"Car{i}", c, rough=0.3) for i, c in enumerate(CAR_COLOURS)]
     th = math.radians(GRIP_TILT)
     grip_parts, G = grip("", GRIP_LOC, M, tilt=GRIP_TILT, size=GRIP_SIZE, body_bottom=-0.012)
+    # The kit's closed guard would meet the grip where the middle finger wraps
+    # it: this one is a spur open at the rear, in front of the fingers.
+    for ob in [p for p in grip_parts if p.name == "Guard"]:
+        grip_parts.remove(ob)
+        bpy.data.objects.remove(ob)
+    y_trig = G["trigger"][0]
+    guard = [(0, GUARD_Y0, GUARD_Z + 0.004), (0, GUARD_Y0 + 0.008, GUARD_Z), (0, GUARD_Y1 - 0.022, GUARD_Z)]
+    for k in range(1, 6):
+        a = math.radians(-90 + 18 * k)
+        guard.append((0, GUARD_Y1 - 0.022 + math.cos(a) * 0.022, GUARD_Z + 0.022 + math.sin(a) * 0.022))
+    guard.append((0, GUARD_Y1, -0.006))
+    grip_parts.append(tube("Guard", guard, 0.005, m=M["dark"], segs=8))
+    grip_parts.append(sphere("GuardSpur", 0.0062, (0, GUARD_Y0, GUARD_Z + 0.004), m=M["pink"], segs=10, rings=6))
     z_line = RAIL_TOP + SIGHT_HEIGHT
     hx, hy, hz = HUB
 
@@ -256,6 +269,13 @@ def build_big_wheel():
             zb = bot_a[1] + (bot_b[1] - bot_a[1]) * t
             web.append((x, y, zt if k % 2 == 0 else zb))
         shell.append(tube(f"StockWeb{sx}", web, 0.0028, m=cream, segs=6))
+    # The sign on the left flank above the wheel: cream plate, pink letters, a bulb at each end.
+    sign_y = 0.045
+    shell.append(box("SignPlate", (0.004, 0.118, 0.022), (-0.0372, sign_y, 0.05), bevel=0.0015, m=cream))
+    shell.append(box("SignRim", (0.003, 0.124, 0.027), (-0.0362, sign_y, 0.05), bevel=0.0012, m=M["pink"]))
+    shell.append(text("SignText", "BIG WHEEL", 0.0135, 0.0016, (-0.0397, sign_y, 0.0455), rot=(0.0, 0.0, math.radians(-90)), m=M["shell"]))
+    for k, y in enumerate((sign_y - 0.066, sign_y + 0.066)):
+        shell.append(sphere(f"SignBulb{k}", 0.0034, (-0.039, y, 0.05), m=bulb_m, segs=8, rings=5))
     shell.append(xcyl("StockTieTop", 0.0026, 0.034, (0, -0.235, 0.051), m=steel, segs=8))
     shell.append(xcyl("StockTieBot", 0.0026, 0.034, (0, -0.235, -0.02), m=steel, segs=8))
     # Little lit bulbs along the top of the left flank (the marquee) and screws.
@@ -303,21 +323,25 @@ def build_big_wheel():
         groups[f"Rider{i}"] = (riders[i][0], riders[i][1], f"Car{i}")
 
     # The firing hand: a pistol grip hold, the palm high in the web under the
-    # tang, three fingers round the front strap, the index finger out along
-    # the trigger guard to the trigger; the forearm runs back and down to the
+    # tang, three fingers round the front strap, the index finger curled
+    # in front of the trigger; the forearm runs back and down to the
     # right elbow.
     gx = (1.0, 0.0, 0.0)
     gy = (0.0, math.cos(th), math.sin(th))
     g_axis = (0.0, -math.sin(th), math.cos(th))
-    grip_sdf = box_sdf(GRIP_LOC, gx, gy, (GRIP_SIZE[0] / 2, GRIP_SIZE[1] / 2, GRIP_SIZE[2] / 2), corner=0.022)
-    centre_r = tuple(Vector(GRIP_LOC) + Vector(g_axis) * 0.02)
-    hand_r = grip_hand("R", centre_r, g_axis, R_FOREARM, M, [grip_sdf], scale=HAND_SCALE, squeeze=0.25,
-                       finger_flex={"Index": R_INDEX_FLEX}, thumb_len=0.85)
+    # (the handle's sides stand out by the panel studs)
+    grip_sdf = box_sdf(GRIP_LOC, gx, gy, (GRIP_SIZE[0] / 2 + 0.004, GRIP_SIZE[1] / 2, GRIP_SIZE[2] / 2), corner=0.016)
+    trigger_sdf = capsule_sdf((0, y_trig, -0.017), (0, y_trig + 0.006, -0.047), 0.007)
+    guard_sdf = capsule_sdf((0, GUARD_Y0, GUARD_Z), (0, GUARD_Y1 - 0.02, GUARD_Z), 0.005)
+    body_sdf = box_sdf((0, 0.0, 0.03), (1, 0, 0), (0, 1, 0), (0.036, 0.15, 0.042), corner=0.01)
+    centre_r = tuple(Vector(GRIP_LOC) + Vector(g_axis) * R_HAND_UP)
+    hand_r = grip_hand("R", centre_r, g_axis, R_FOREARM, M, [grip_sdf], scale=HAND_SCALE, squeeze=0.25, roll=R_ROLL, thumb_len=0.85,
+                       extra_obstacles=[trigger_sdf, guard_sdf, body_sdf])
     # The support hand round the vertical foregrip, thumb on top of the
     # fingers; the forearm runs back, left and down to the left elbow.
     fore_sdf = cylinder_sdf(FORE, (0, 0, 1), FORE_R)
     centre_l = (FORE[0], FORE[1], FORE[2] + 0.004)
-    hand_l = grip_hand("L", centre_l, (0.0, 0.12, 1.0), L_FOREARM, M, [fore_sdf], scale=HAND_SCALE, squeeze=0.25, thumb_len=0.85)
+    hand_l = grip_hand("L", centre_l, (0.0, 0.12, 1.0), L_FOREARM, M, [fore_sdf], scale=HAND_SCALE, squeeze=0.25, roll=L_ROLL, thumb_len=0.85)
 
     empties = {
         "Muzzle": ((0, MUZZLE_Y + 0.008, BORE_Z), None),
@@ -334,9 +358,17 @@ def build_big_wheel():
 
 
 ## The forearms' directions (wrist to elbow, weapon space) and the trigger finger's flex.
-R_FOREARM = (0.22, -0.7, -0.62)
-L_FOREARM = (-0.38, -0.42, -0.78)
-R_INDEX_FLEX = (12.0, 22.0, 14.0)
+R_FOREARM = (0.2, -0.85, -0.45)
+L_FOREARM = (-0.3, -0.6, -0.7)
+## The firing hand: how far up the grip (from its centre) it holds, and how
+## far its palm turns round the grip; the support hand's turn on the foregrip.
+R_HAND_UP = 0.025
+R_ROLL = 25.0
+L_ROLL = -25.0
+## The trigger guard's spur: its rear end and front (y) and its bar's height.
+GUARD_Y0 = 0.04
+GUARD_Y1 = 0.1
+GUARD_Z = -0.06
 
 if __name__ == "__main__":
     build_big_wheel()
