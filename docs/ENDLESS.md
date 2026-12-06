@@ -156,7 +156,8 @@ route away is brought, once, to a near entrance out of sight. A surge is telegra
 ahead with a siren, a marker on its entrance and "SURGE INCOMING — PRECINCT 9, BEHIND YOU".
 
 **Scaling** (`EndlessRules`, all tunable in `data/endless/endless_city.tres`), before the
-difficulty's own multipliers (update 10 values):
+difficulty's own multipliers (update 10 values; the difficulty's Endless rows,
+`Difficulty.ENDLESS_TABLE`, were raised at every tier in update 27: see docs/ROUNDS.md):
 
 | | wave 1 | wave 5 | wave 10 | wave 15 | wave 20 | wave 30 | wave 40 | cap |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

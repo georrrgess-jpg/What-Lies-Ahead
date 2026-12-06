@@ -272,6 +272,29 @@ damage 155%, pace up to 1.55; Hard health 122%) is harder at every tier too.
 `Difficulty.effects(id)` returns the headline changes as short lines for a
 menu; `Difficulty.color(id)` is the tier's accent.
 
+**Update 27: Endless and worlds 5-15 raised.** `ENDLESS_TABLE` now sets a full row for every
+tier (Casual and Standard used the level rows before), all harder than the level rows:
+
+| Endless | Casual | Standard | Hard | Last Ride |
+|---|---|---|---|---|
+| Enemy health | 90% (was 80%) | 120% (108%) | 136% (122%) | 168% (150%) |
+| Alpha health | 80% (70%) | 115% (105%) | 125% (112%) | 140% (125%) |
+| Enemy damage | 72% (60%) | 122% (110%) | 132% (120%) | 170% (155%) |
+| Enemy speed | 98% (95%) | 105% (103%) | 110% (108%) | 115% (112%) |
+| Crowd cap | 90% (80%) | 114% (106%) | 120% (112%) | 130% (122%) |
+| Spawn interval | 110% (120%) | 90% (95%) | 86% (90%) | 80% (85%) |
+| Special cooldowns | 130% (145%) | 85% (92%) | 76% (82%) | 66% (72%) |
+| Pace max | 1.1 (1.0) | 1.45 (1.4) | 1.48 (1.4) | 1.6 (1.55) |
+| Relief per wave | 4 s (6 s) | 1.5 s (2.5 s) | 0.5 s (1 s) | none |
+| Health at a wave clear | +12 (+20) | - | - | - |
+
+Worlds 5-15 multiply the tier's row by `LEVEL_TABLE` (every tier), climbing world by world
+from Summit Lodge (health x1.10, alphas x1.08, damage x1.08, speed x1.02, crowd x1.06,
+interval x0.96, specials x0.95) to Toy Shop (health x1.25, alphas x1.18, damage x1.18, speed
+x1.05, crowd x1.14, interval x0.90, specials x0.88), so the classic worlds lead into the
+Nightmare Midway. Worlds 1-4 and 16-20 are unchanged. Rewards are unchanged.
+
+
 ## Wave grade
 
 Each wave is graded at its clear from the health it cost (overshield hits do

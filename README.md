@@ -110,6 +110,11 @@ fullscreen.
   20% harder-hitting and faster, bigger hordes that never let up, frequent specials, no
   healing, no relief and no checkpoints, so a fallen run is over; **double XP and
   Arcade Tokens**). The score is never scaled.
+  Since update 27, worlds 5–15 add their own threat on top of the tier, climbing world by
+  world (Summit Lodge: zombies 10% tougher and 8% harder-hitting; Toy Shop: 25% tougher, 18%
+  harder-hitting, 14% bigger crowds, faster spawns and specials), and **Endless** is harder
+  at every difficulty, Casual included (Standard: zombies 20% tougher, 22% harder-hitting,
+  14% bigger crowds; Last Ride: 68% tougher, 70% harder-hitting). See docs/ROUNDS.md.
 - **Rounds with a purpose.** Each wave has a kind and a name on its banner: standard,
   rush, siege (heavies first), ambush (every entrance at once), ranged, a **bounty**
   (a golden runner that flees with a ticket prize), a world **twist** (Jackpot double
