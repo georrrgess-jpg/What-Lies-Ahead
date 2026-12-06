@@ -29,6 +29,10 @@ extends EnemyBehaviour
 
 ## Fraction of the Throw clip at which the arms come forward.
 const RELEASE_FRACTION := 15.0 / 28.0
+## The right forearm bone, as the glTF import may name it.
+const HAND_BONES: Array[String] = ["ForeArm.R", "ForeArm_R"]
+## From the forearm bone's head to just past the hand, along the bone.
+const HAND_REACH := 0.46
 
 var _cool := 2.0
 var _winding := 0.0
@@ -106,13 +110,36 @@ func _begin(z: Zombie) -> void:
 		_anim.speed_scale = clip.length * RELEASE_FRACTION / windup
 	Sfx.play_at(windup_sound, z.global_position + Vector3.UP * 1.7, 0.0, randf_range(0.92, 1.08))
 	_held = SpeedwayJunk.make_model(_kind)
+	_mount_held(z)
+
+
+## Puts the held junk in the right hand (at the end of the forearm bone), so
+## the wind-up reads as "about to throw"; above the head if the rig has no such bone.
+func _mount_held(z: Zombie) -> void:
+	var skeletons := z.find_children("*", "Skeleton3D", true, false)
+	if not skeletons.is_empty():
+		var skeleton := skeletons[0] as Skeleton3D
+		for bone_name in HAND_BONES:
+			var bone := skeleton.find_bone(bone_name)
+			if bone < 0:
+				continue
+			var holder := BoneAttachment3D.new()
+			holder.bone_name = bone_name
+			skeleton.add_child(holder)
+			holder.add_child(_held)
+			_held.position = Vector3(0.0, HAND_REACH, 0.0)
+			return
 	z.add_child(_held)
 	_held.position = Vector3(0, 2.2 * z.data.body_scale, -0.1)
 
 
 func _drop_held() -> void:
 	if is_instance_valid(_held):
-		_held.queue_free()
+		var holder := _held.get_parent()
+		if holder is BoneAttachment3D:
+			holder.queue_free()
+		else:
+			_held.queue_free()
 	_held = null
 
 
