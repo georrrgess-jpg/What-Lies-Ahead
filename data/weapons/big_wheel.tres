@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/requirement.gd" id="2"]
+[ext_resource type="PackedScene" path="res://art/models/big_wheel.glb" id="3"]
+[ext_resource type="Script" path="res://scripts/weapons/reloads/big_wheel_reload.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/weapons/views/big_wheel_view.gd" id="5"]
+
+[sub_resource type="Resource" id="unlock"]
+script = ExtResource("2")
+kind = 2
+target = &"grand_ring"
+
+[resource]
+script = ExtResource("1")
+id = &"big_wheel"
+sort_order = 120
+category = "Burst Rifle"
+slot_class = "primary"
+display_name = "Big Wheel"
+role = "Three-round burst rifle with a Ferris wheel for a magazine: every shot turns the wheel one car, and the 18 cars are your 18 rounds (count the lit riders). One burst drops a tourist out to 35 m and it stays accurate when aimed; hold the trigger for a burst about every 0.4 s. The reload swaps the whole wheel and spins it up."
+unlock = SubResource("unlock")
+magazine_size = 18
+reserve_start = 108
+reserve_max = 216
+reload_time = 1.9
+emergency_recharge_interval = 0.6
+automatic = true
+fire_interval = 0.24
+burst_count = 3
+burst_interval = 0.065
+damage = 44.0
+pellets = 1
+spread_degrees = 0.28
+spread_bloom = 0.32
+spread_bloom_max = 1.8
+spread_recovery = 7.0
+max_range = 80.0
+falloff_start = 35.0
+falloff_end = 70.0
+falloff_min_scale = 0.7
+headshot_multiplier = 1.6
+knockback = 0.8
+ads_fov_scale = 0.74
+ads_time = 0.16
+ads_spread_scale = 0.3
+ads_depth = 0.08
+first_shot_accurate = true
+reticle_style = "cross"
+recoil_kick = 0.5
+recoil_yaw = 0.2
+view_kick = 0.03
+shake = 0.06
+tracer_color = Color(1, 0.48, 0.86, 1)
+tracer_width = 0.05
+viewmodel = ExtResource("3")
+view_position = Vector3(0.2, -0.2, -0.66)
+view_rotation_degrees = Vector3(0, 4, -3)
+reload_script = ExtResource("4")
+view_script = ExtResource("5")
+fire_sound = &"bw_fire"
+reload_sound = &"bw_reload"
+empty_sound = &"empty_click"
+equip_sound = &"bw_equip"
+move_speed_scale = 0.97
+equip_time = 0.34
+fire_pitch_variance = 0.04
+rank_xp = PackedInt32Array(600, 1500, 3000, 5000, 7500)
