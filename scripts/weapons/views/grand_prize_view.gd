@@ -61,6 +61,9 @@ var _slide: Node3D
 var _trigger: Node3D
 var _ribbon: Node3D
 var _muzzle: Node3D
+## Holds the extra flash beside the model (not in it: the sight fit measures
+## the model's outline, and the upward jet would block the iron sights).
+var _flash_root: Node3D
 var _flashes: Array[MeshInstance3D] = []
 var _flash_t := 0.0
 var _since_shot := 10.0
@@ -83,7 +86,7 @@ func setup(v: WeaponView) -> void:
 	_ribbon = v.part("Ribbon")
 	_muzzle = v.model.find_child("Muzzle", true, false) as Node3D
 	if _muzzle:
-		_build_flash()
+		_build_flash(v)
 
 
 func fired(v: WeaponView) -> void:
@@ -97,6 +100,7 @@ func fired(v: WeaponView) -> void:
 		f.scale = Vector3.ONE * randf_range(0.85, 1.15) * lerpf(0.5, 1.0, amount)
 	if not _flashes.is_empty():
 		_flashes[0].rotate_object_local(Vector3.BACK, randf() * TAU)
+		_flash_root.global_transform = _muzzle.global_transform
 	v.spark_burst(_model_point(v, "Muzzle"), Vector3(0, 0.15, -1), FLAME, 10, 2.4, 0.16, 0.01)
 	v.spark_burst(_model_point(v, "VentPoint"), Vector3(0, 1, -0.2), FLAME, 6, 1.6, 0.14, 0.008)
 	v.spark_burst(_model_point(v, "EjectPoint"), Vector3(1, 0.8, 0.3), BRASS, 2, 1.2, 0.35, 0.007)
@@ -113,6 +117,8 @@ func update(v: WeaponView, delta: float) -> void:
 	if _flash_t <= 0.0:
 		for f in _flashes:
 			f.visible = false
+	elif _flash_root:
+		_flash_root.global_transform = _muzzle.global_transform
 	_swing_ribbon(v, delta)
 	if v.is_reloading():
 		_bucked = false
@@ -182,9 +188,14 @@ func _model_point(v: WeaponView, empty_name: String) -> Vector3:
 	return v.model.global_transform.affine_inverse() * n.global_position
 
 
-## The extra flash on the Muzzle: a fireball facing the camera and three jets
-## out of the compensator's ports (up, left, right), additive and unshaded.
-func _build_flash() -> void:
+## The extra flash at the Muzzle: a fireball facing the camera and three jets
+## out of the compensator's ports (up, left, right), additive and unshaded. It
+## lives beside the model and goes when the model does.
+func _build_flash(v: WeaponView) -> void:
+	_flash_root = Node3D.new()
+	_flash_root.name = "GrandPrizeFlash"
+	v.model.get_parent().add_child(_flash_root)
+	v.model.tree_exiting.connect(_flash_root.queue_free)
 	var grad := Gradient.new()
 	grad.set_color(0, Color(1.0, 0.97, 0.85, 1.0))
 	grad.set_color(1, Color(1.0, 0.55, 0.1, 0.0))
@@ -220,7 +231,7 @@ func _quad(m: Material, size: Vector2, at: Vector3) -> MeshInstance3D:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = at
 	mi.visible = false
-	_muzzle.add_child(mi)
+	_flash_root.add_child(mi)
 	return mi
 
 
