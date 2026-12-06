@@ -29,6 +29,8 @@ const LIGHT_RANGE := 8.0
 const LIGHT_ENERGY := 3.6
 ## The light while it flies (a moving glow, smaller).
 const FLIGHT_RANGE := 5.0
+## The landed flare's flame quads (m): width and height.
+const FLAME_SIZE := Vector2(0.26, 0.55)
 const TRAIL := 7
 const TRAIL_LENGTH := 1.1
 const CORE := Color(1.0, 0.93, 0.85)
@@ -66,6 +68,8 @@ var _halo: MeshInstance3D
 var _stick: MeshInstance3D
 ## The glow on the floor round a landed flare: it marks where the fire catches.
 var _pool: MeshInstance3D
+## The flame sputtering off a landed flare's burning end: two crossed flame quads.
+var _fire: Node3D
 var _trail: MultiMeshInstance3D
 var _light: OmniLight3D
 var _last := Vector3.ZERO
@@ -286,6 +290,13 @@ func _land(at: Vector3, normal: Vector3) -> void:
 	_head.position = Vector3(0.075, 0.012, 0.0)
 	_pool = _mesh(_pool_mesh, _pool_mat, self)
 	_pool.position = Vector3(0.0, 0.01, 0.0)
+	_fire = Node3D.new()
+	_fire.top_level = true
+	add_child(_fire)
+	for k in 2:
+		var q := FlareFunBurn.flame_quad(k)
+		q.rotation.y = k * PI * 0.5
+		_fire.add_child(q)
 	_light.omni_range = LIGHT_RANGE
 	_light.position = Vector3(0.0, 0.5, 0.0)
 	_tick = 0.0
@@ -303,13 +314,16 @@ func _burn_on_ground(delta: float) -> void:
 	_halo.scale = Vector3.ONE * weapon.projectile_size * 2.4 * (0.9 + 0.2 * flick) * fade
 	_core.scale = Vector3.ONE * weapon.projectile_size * 0.7 * maxf(0.2, fade)
 	_pool.scale = Vector3.ONE * (0.92 + 0.08 * flick) * maxf(0.05, fade)
+	# The flame sputters: it licks up, gutters and catches again.
+	var gutter := 0.55 + 0.45 * absf(sin(_age * 5.3) * sin(_age * 2.9 + 1.0))
+	var size := maxf(0.02, fade) * (0.75 + 0.25 * flick) * gutter
+	_fire.global_transform = Transform3D(Basis(Vector3.UP, _age * 0.7).scaled(Vector3(FLAME_SIZE.x, FLAME_SIZE.y, FLAME_SIZE.x) * size), _head.global_position)
 	var tip := _head.global_position
 	_spit -= delta
 	if _spit <= 0.0 and fade > 0.3:
 		_spit = 0.06
 		var up := Vector3(randf_range(-0.4, 0.4), 1.0, randf_range(-0.4, 0.4)).normalized()
 		WeaponFx.burst(get_parent(), tip, up, SPARKS, 2, 2.4, 0.42, 0.03, 45.0, Vector3(0, -5.0, 0))
-		WeaponFx.burst(get_parent(), tip, Vector3.UP, FlareFunBurn.FLAMES, 2, 1.0, 0.35, 0.06, 20.0, Vector3(0, 1.5, 0))
 	_puff -= delta
 	if _puff <= 0.0 and fade > 0.5:
 		_puff = 0.45
