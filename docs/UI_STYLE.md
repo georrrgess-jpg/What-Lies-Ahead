@@ -139,7 +139,32 @@ row.add_child(UiKit.chip("AUTO · RANK 3"))            # pointed chip (28 px on 
 row.add_child(UiKit.chip("NEW", UiKit.PINK, 18, false))   # pill
 ```
 
-The shell draws the page's marquee; pages do not add their own.
+The marquee is for signs inside a page (a dialog, a showroom). The shell draws each
+page's title as a **title plate** instead (below); pages do not add their own.
+
+### Sections, title plates, key hints
+
+Every section of the menu has one accent, one icon and one line saying what it is for,
+in `scripts/ui/menu_sections.gd` (`MenuSections`). The home screen's navigation rows,
+the top bar's underline and every page's title plate read them from there, so a section
+looks the same wherever it appears (a page not listed takes its `UiExtension.accent`).
+
+```gdscript
+var plate := PageTitle.make("arsenal", "ARSENAL")    # medallion icon, caption, title, accent rule
+plate.flash()                                         # entrance: medallion pops, rule draws across
+var pause := PageTitle.custom(icon, accent, "WORLD 2  ·  NEON ROOFTOPS", "PAUSED", 64)
+row.add_child(NavHint.make(NavHint.BACK))             # ESC, or B while a pad is in use
+```
+
+`NavHint` keycaps (`BACK`, `PREV` / `NEXT` for the sections, `PAUSE`) swap between the
+keyboard's and the pad's glyph as the player switches device (the shell notes the device
+from every input event). `HeaderBand` is the dark band behind a header row, with a
+hairline in the section's accent.
+
+Rows never overflow: when a page's header extras crowd the row (the Shop's eleven tabs,
+a narrow window) the shell folds the title plate (`plate.fold(PageTitle.Fold.NO_CAPTION)`,
+then the ESC key, then `Fold.TITLE_ONLY`), and the top bar drops the game's name, then
+its Q / E keys. A new page needs nothing for this.
 
 ### Item cards
 
@@ -256,7 +281,7 @@ use `UiKit.scroll()` so focus scrolls lists. In the menu, Esc / BACK goes back, 
 ## A page in the shell
 
 Register the page with a `UiExtension` resource in `data/ui/` (kind `MENU_PAGE`): its
-`title` is the tab and the marquee, `order` places the tab (Arsenal 40, Locker 50, Shop
+`title` is the tab and the title plate, `order` places the tab (Arsenal 40, Locker 50, Shop
 55, Career 60), and the shell opens it by `id`.
 
 ```gdscript
@@ -264,9 +289,9 @@ class_name ShopPage
 extends MenuPage
 
 func uses_shell_header() -> bool:
-	return true                      # the shell draws BACK + the marquee; I draw content
+	return true                      # the shell draws BACK + the title plate; I draw content
 
-func header_extra() -> Control:      # optional: right of the marquee (tabs, plates, counters)
+func header_extra() -> Control:      # optional: right of the title (tabs, plates, counters)
 	return _tabs
 
 func _ready() -> void:
@@ -293,8 +318,8 @@ func first_focus() -> Control:
 | The shell draws | The page draws |
 | --- | --- |
 | The live world behind (or the page's `backdrop()`, a full-screen Control such as the Arsenal's dusk) | Its content, in the rectangle it is given |
-| Top bar: home, tabs, level and title, Arcade Tokens, settings, quit | Extra header controls through `header_extra()` |
-| Header row: BACK sign, marquee with the page title | Sub-views and their back step (`handle_back()`) |
+| Top bar: home, tabs between the Q / E hints (an underline in the open section's accent), level and title, Arcade Tokens, settings, quit | Extra header controls through `header_extra()` |
+| Header row on a `HeaderBand`: BACK sign with its key hint, the page's title plate (`PageTitle`) | Sub-views and their back step (`handle_back()`) |
 | Page transition, Esc / BACK, Q / E, initial focus, toasts | Its own stagger-in on `refresh()` |
 
 At 1920x1080 the content rectangle is 1824 x 840 (taller on 16:10). A page that needs the

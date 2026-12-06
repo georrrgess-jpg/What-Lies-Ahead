@@ -50,7 +50,14 @@ func _init() -> void:
 	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_col.add_child(UiKit.spacer(UiKit.GAP_XS))
 	back.pressed.connect(func(): back_pressed.emit())
-	_col.add_child(back)
+	var back_row := HBoxContainer.new()
+	back_row.add_theme_constant_override("separation", UiKit.GAP_S)
+	back_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back_row.add_child(back)
+	var hint := NavHint.make(NavHint.BACK)
+	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	back_row.add_child(hint)
+	_col.add_child(back_row)
 
 
 func _add_tab(slot: int, group: ButtonGroup) -> void:
