@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="LevelData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/level_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/levels/demolition_derby_waves.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"demolition_derby"
+display_name = "Demolition Derby"
+blurb = "Hold the infield of a ruined night speedway: crews sprint out of the pits, grease monkeys hurl junk from the grandstand, and the Derby King circles in his kart. The tunnel under the track is the fast way across."
+scene_path = "res://scenes/levels/demolition_derby.tscn"
+wave_set = ExtResource("2")
+requires_level = &""
+sort_order = 10
+music = &"speedway_derby_loop"
+music_final = &"speedway_derby_final"
+ambience = &"speedway_ambience"
+music_volume_db = -7.0
+ambience_volume_db = -10.0
+accent_color = Color(1, 0.62, 0.15, 1)
+menu_camera_from = Vector3(36, 15, 16)
+menu_camera_to = Vector3(-10, 1, -14)
+heal_item_name = "Pit-lane energy drink"
+loading_tips = PackedStringArray("Pit Crew drop into a sprinter's crouch before they dash. Step aside while they crouch and the dash sails past.", "Pit Crew run in packs and every mate nearby makes the pack faster. Break a pack up before it reaches you.", "Grease Monkeys stop and rear back before they throw. Tyres lob toward where you are going; spanners fly flat and fast. A headshot mid-throw knocks the junk out of their hands.", "The tunnel under the track joins the pits to the infield bowl. The bridge over the pits sees the whole straight.", "The Derby King's headlights flare before every ram. Step off the lit lane, then shoot him while he stalls.", "Between waves, the pit-lane cart sells energy drinks and ammo. Follow the beacon.")
