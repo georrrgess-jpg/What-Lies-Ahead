@@ -1,28 +1,38 @@
 class_name CosmeticIcon
 extends Control
-## Flat, drawn icons for cosmetics that have no thumbnail: energy cells, kill
-## effects, tracers and sights (Locker and Shop cards). Animated cells and
-## rainbow tracers cycle their colours; everything else draws once.
+## Drawn icons for cosmetics that have no thumbnail: energy cells, kill
+## effects, tracers and sights (Locker and Shop cards, reward chips). Each is a
+## glossy illustration (IconPaint) in two passes: the body on this control and
+## its light (glows, flares, beams) on a child drawn on top with additive
+## blending. The picture gets richer with rarity: Common clean, Rare a lit
+## stage, Epic moving with light rays, Legendary with gold rays and orbiting
+## sparkles. Only Epic and above move, and nothing moves with Reduce motion.
 
 const CELL_ICON_SHADER := "res://art/shaders/cell_icon.gdshader"
-## Kill effects and tracers drawn as one picture of their main prop or pattern.
-const PROP_EFFECTS := ["balloon", "disco", "jackpot", "voxel", "ghost", "snow_globe", "black_hole", "tickets", "pinata"]
-## The update-13 kill effects (drawn by _draw_party_effect).
-const PARTY_EFFECTS := ["party_popper", "popcorn", "scuffle", "brain_freeze", "strike", "ko", "balloon_lift", "thunder", "rainbow", "ufo"]
-## The update-24 kill effects (drawn by _draw_u24_effect).
-const U24_EFFECTS := ["magic_trick", "gumballs", "fireflies", "card_burst", "ring_toss", "soda_fizz"]
 const PATTERN_TRACERS :=["ribbon", "morse", "heartbeat", "fence", "bubbles", "neon", "tickets", "chevrons", "candy"]
+## Icon units per short side of the control (IconPaint.unit = short side / this).
+const UNITS_PER_SIDE := 2.95
 
 var item: CosmeticItem
 var _time := 0.0
 ## A cell with a moving pattern (params.fx) draws its body with a shader.
 var _cell_body: ColorRect
+## The additive light pass, drawn over the body.
+var _light: Control
+var _paint := IconPaint.new()
 
 
 func _init(it: CosmeticItem = null) -> void:
 	item = it
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_process(item != null and (item.params.has("animate") or String(item.params.get("style", "")) == "rainbow"))
+	_light = Control.new()
+	_light.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_light.material = add
+	_light.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_light.draw.connect(_draw_pass.bind(true))
+	set_process(alive())
 	if item and item.slot == &"weapon_cell" and item.params.has("fx"):
 		_cell_body = ColorRect.new()
 		_cell_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -32,21 +42,79 @@ func _init(it: CosmeticItem = null) -> void:
 		m.set_shader_parameter("color_b", WeaponCosmetics.cell_glow_color(item.color(1, Color.WHITE)))
 		_cell_body.material = m
 		add_child(_cell_body)
+	add_child(_light)
+
+
+## True when this icon moves: Epic and above (it stops while Reduce motion is on).
+func alive() -> bool:
+	return item != null and tier() >= 2
+
+
+## How rich the picture is: 0 Common, 1 Rare, 2 Epic, 3 Legendary and above.
+func tier() -> int:
+	if item == null:
+		return 0
+	match item.rarity:
+		CosmeticItem.Rarity.COMMON: return 0
+		CosmeticItem.Rarity.RARE: return 1
+		CosmeticItem.Rarity.EPIC: return 2
+	return 3
 
 
 func _process(delta: float) -> void:
+	if not is_visible_in_tree() or Settings.reduce_motion():
+		return
 	_time += delta
 	queue_redraw()
+	_light.queue_redraw()
 
 
 func _draw() -> void:
+	_draw_pass(false)
+
+
+## One pass of the picture: the body (`is_light` false) or the light.
+func _draw_pass(is_light: bool) -> void:
 	if item == null:
 		return
+	var p := _paint
+	p.begin(_light if is_light else self, is_light, size * 0.5, minf(size.x, size.y) / UNITS_PER_SIDE)
+	p.tier = tier()
+	p.t = _time if p.tier >= 2 and not Settings.reduce_motion() else 0.0
+	if not is_light:
+		_light.queue_redraw()
+	_stage(p)
 	match item.slot:
-		&"weapon_cell": _draw_cell()
-		&"kill_effect": _draw_kill_effect()
-		&"tracer": _draw_tracer()
-		&"weapon_sight": _draw_sight()
+		&"weapon_cell":
+			if not is_light:
+				_draw_cell()
+		&"kill_effect":
+			var effect := KillEffects.effect_of(item)
+			KillEffectArt.draw(p, effect, KillEffects.colors_for(item, effect))
+		&"tracer":
+			if not is_light:
+				_draw_tracer()
+		&"weapon_sight":
+			if not is_light:
+				_draw_sight()
+
+
+## The rarity stage behind the picture: a lit backdrop from Rare, slow light
+## rays from Epic, gold rays and orbiting sparkles from Legendary.
+func _stage(p: IconPaint) -> void:
+	if p.tier < 1:
+		return
+	var rc := CosmeticItem.rarity_color(item.rarity)
+	p.bloom(Vector2.ZERO, 1.75, rc, 0.22 + 0.06 * p.tier)
+	if p.tier >= 2:
+		p.back_rays(Vector2.ZERO, 1.9, Color(rc.lerp(Color.WHITE, 0.3), 0.16), 12, p.t * 0.15, 0.09)
+	if p.tier >= 3:
+		var gold := Color(1.0, 0.84, 0.4)
+		p.back_rays(Vector2.ZERO, 2.1, Color(gold, 0.2), 8, -p.t * 0.1 + 0.2, 0.05)
+		for i in 4:
+			var a := TAU * i / 4.0 + 0.6 + p.t * 0.35
+			var tw := 1.0 if p.t == 0.0 else 0.4 + 0.6 * absf(sin(p.t * 1.7 + i * 1.3))
+			p.flare(Vector2(cos(a) * 1.5, sin(a) * 1.15), 0.2, gold.lerp(Color.WHITE, 0.4), 0.0, tw * 0.9)
 
 
 func _draw_cell() -> void:
@@ -77,46 +145,6 @@ func _draw_cell() -> void:
 	for k in 2:
 		var y := body.position.y + h * (0.33 + k * 0.33)
 		draw_line(Vector2(body.position.x + 3, y), Vector2(body.end.x - 3, y), Color(UiKit.INK, 0.8), 5.0)
-
-
-func _draw_kill_effect() -> void:
-	var effect := KillEffects.effect_of(item)
-	var cols := KillEffects.colors_for(item, effect)
-	if effect == "confetti":
-		cols = [Color(1.0, 0.85, 0.25), Color(1.0, 0.45, 0.8), Color(0.3, 0.95, 1.0)]
-	var mid := size * 0.5
-	var r := minf(size.x, size.y) * 0.32
-	if effect in PROP_EFFECTS:
-		_draw_prop_effect(effect, cols, mid, r)
-		return
-	if effect in PARTY_EFFECTS:
-		_draw_party_effect(effect, cols, mid, r)
-		return
-	if effect in U24_EFFECTS:
-		_draw_u24_effect(effect, cols, mid, r)
-		return
-	draw_circle(mid, r * 0.35, Color(cols[0], 0.35))
-	draw_circle(mid, r * 0.18, Color(1, 1, 1, 0.8))
-	if effect == "neon_ring":
-		for k in 2:
-			draw_arc(mid, r * (0.65 + k * 0.4), 0.0, TAU, 40, cols[k % cols.size()], 5.0, true)
-	for i in 10:
-		var a := TAU * i / 10.0 + 0.3
-		var d := r * (0.85 + 0.35 * float(i % 2))
-		var p := mid + Vector2(cos(a), sin(a)) * d
-		var c: Color = cols[i % cols.size()]
-		var s := r * 0.2
-		match effect:
-			"pixel": draw_rect(Rect2((p / 8.0).round() * 8.0 - Vector2(s, s) * 0.5, Vector2(s, s)), c)
-			"bubbles": draw_arc(p, s * 0.8, 0.0, TAU, 20, c, 3.0, true)
-			"snow": _snowflake(p, s * 0.9, c)
-			"starburst", "firework": _star(p, s * (1.0 if effect == "starburst" else 0.6), c)
-			"coins":
-				draw_circle(p, s * 0.8, c.darkened(0.25))
-				draw_circle(p, s * 0.6, c)
-			"hearts": _heart(p, s * 0.9, c)
-			"neon_ring": draw_line(p, p + Vector2(cos(a), sin(a)) * s * 1.6, c, 4.0)
-			_: _confetti_piece(p, s, c, a)
 
 
 func _draw_tracer() -> void:
@@ -221,202 +249,6 @@ func _confetti_piece(p: Vector2, s: float, c: Color, a: float) -> void:
 	var d := Vector2(cos(a), sin(a))
 	var n := Vector2(-d.y, d.x)
 	draw_colored_polygon(PackedVector2Array([p - d * s - n * s * 0.4, p + d * s - n * s * 0.4, p + d * s + n * s * 0.4, p - d * s + n * s * 0.4]), c)
-
-
-## The newer kill effects: their main prop in the middle, a few bits round it.
-func _draw_prop_effect(effect: String, cols: Array, mid: Vector2, r: float) -> void:
-	var c0: Color = cols[0]
-	var c1: Color = cols[1 % cols.size()]
-	for i in 8:
-		var a := TAU * i / 8.0 + 0.4
-		var p := mid + Vector2(cos(a), sin(a)) * r * 1.15
-		var c: Color = cols[i % cols.size()]
-		match effect:
-			"snow_globe": _snowflake(p, r * 0.12, c)
-			"black_hole": _star(mid + Vector2(cos(a + 0.6), sin(a + 0.6) * 0.5) * r * (0.9 + 0.08 * i), r * 0.09, c)
-			"voxel": draw_rect(Rect2(((mid + Vector2(cos(a), sin(a)) * r * 0.95) / 6.0).round() * 6.0, Vector2(r * 0.14, r * 0.14)), c)
-			"jackpot", "ghost": pass
-			_: _confetti_piece(p, r * 0.13, c, a)
-	match effect:
-		"balloon":
-			var w := r * 0.2
-			for seg in [[Vector2(-0.6, 0.1), Vector2(0.3, 0.1)], [Vector2(0.35, 0.05), Vector2(0.5, -0.45)], [Vector2(0.5, -0.5), Vector2(0.95, -0.5)],
-					[Vector2(0.3, 0.2), Vector2(0.35, 0.75)], [Vector2(-0.55, 0.2), Vector2(-0.6, 0.75)], [Vector2(-0.65, 0.0), Vector2(-0.85, -0.45)]]:
-				var a2: Vector2 = mid + seg[0] * r
-				var b2: Vector2 = mid + seg[1] * r
-				draw_line(a2, b2, c0, w * 2.0)
-				draw_circle(a2, w, c0)
-				draw_circle(b2, w, c0)
-			draw_circle(mid + Vector2(-0.88, -0.5) * r, w * 1.2, c0)
-			draw_circle(mid + Vector2(-0.3, -0.02) * r, w * 0.45, Color(1, 1, 1, 0.6))
-		"disco":
-			for k in 5:
-				var a3 := 0.5 + k * 0.55
-				var tip := mid + Vector2(cos(a3), sin(a3)) * r * 1.5
-				draw_colored_polygon(PackedVector2Array([mid, tip + Vector2(sin(a3), -cos(a3)) * r * 0.2, tip - Vector2(sin(a3), -cos(a3)) * r * 0.2]), Color(cols[k % cols.size()], 0.55))
-			draw_circle(mid, r * 0.6, Color(0.62, 0.65, 0.75))
-			for k in 5:
-				var yy := mid.y - r * 0.6 + r * 0.24 * (k + 0.5)
-				var half := sqrt(maxf(0.0, r * r * 0.36 - (yy - mid.y) * (yy - mid.y)))
-				draw_line(Vector2(mid.x - half, yy), Vector2(mid.x + half, yy), Color(0.4, 0.42, 0.55), 2.0)
-			for k in 4:
-				draw_line(Vector2(mid.x - r * 0.6 + r * 0.3 * (k + 0.5) * 0.8 + r * 0.06, mid.y - r * 0.55), Vector2(mid.x - r * 0.6 + r * 0.3 * (k + 0.5) * 0.8 + r * 0.06, mid.y + r * 0.55), Color(0.4, 0.42, 0.55), 2.0)
-			draw_circle(mid + Vector2(-0.22, -0.25) * r, r * 0.13, Color.WHITE)
-		"jackpot":
-			var font := ThemeDB.fallback_font
-			var fs := int(r * 1.2)
-			var at := mid + Vector2(-r * 1.05, r * 0.42)
-			draw_string_outline(font, at, "777", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(r * 0.25), c0)
-			draw_string(font, at, "777", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.95, 0.15, 0.25))
-			for k in 7:
-				for row in [-1.0, 1.0]:
-					draw_circle(mid + Vector2(-r * 1.2 + k * r * 0.4, row * r * 0.85), r * 0.08, c0 if k % 2 == 0 else Color.WHITE)
-		"voxel":
-			for y in 7:
-				for x in 3 if y > 1 else 2:
-					var cell := Rect2(mid + Vector2((x - (1.5 if y > 1 else 1.0)) * r * 0.24, (y - 3.5) * r * 0.24), Vector2(r * 0.2, r * 0.2))
-					draw_rect(cell, Color(cols[(x + y) % cols.size()], 1.0 - y * 0.08))
-		"ghost":
-			var pts := PackedVector2Array()
-			for i in 13:
-				var a4 := PI + PI * i / 12.0
-				pts.append(mid + Vector2(cos(a4), sin(a4)) * r * 0.62 + Vector2(0, -r * 0.1))
-			for i in 7:
-				var x := r * 0.62 - r * 1.24 * i / 6.0
-				pts.append(mid + Vector2(x, r * (0.7 if i % 2 == 0 else 0.5)))
-			draw_colored_polygon(pts, c0)
-			draw_polyline(pts + PackedVector2Array([pts[0]]), Color(UiKit.INK, 0.6), 2.0, true)
-			for side in [-1.0, 1.0]:
-				draw_circle(mid + Vector2(side * r * 0.22, -r * 0.15), r * 0.1, UiKit.INK)
-				draw_circle(mid + Vector2(side * r * 0.38, r * 0.05), r * 0.08, Color(1.0, 0.55, 0.7, 0.8))
-		"snow_globe":
-			draw_rect(Rect2(mid + Vector2(-r * 0.6, r * 0.55), Vector2(r * 1.2, r * 0.35)), Color(1.0, 0.75, 0.3))
-			draw_rect(Rect2(mid + Vector2(-r * 0.62, r * 0.68), Vector2(r * 1.24, r * 0.08)), Color(0.9, 0.2, 0.32))
-			draw_circle(mid, r * 0.7, Color(c1, 0.25))
-			draw_colored_polygon(PackedVector2Array([mid + Vector2(0, -r * 0.35), mid + Vector2(r * 0.3, r * 0.45), mid + Vector2(-r * 0.3, r * 0.45)]), Color(0.2, 0.7, 0.42))
-			draw_arc(mid, r * 0.7, 0.0, TAU, 40, Color(1, 1, 1, 0.85), 3.0, true)
-			draw_arc(mid, r * 0.55, -2.5, -1.7, 12, Color(1, 1, 1, 0.9), 3.0, true)
-		"black_hole":
-			draw_set_transform(mid, -0.3, Vector2(1.0, 0.42))
-			draw_arc(Vector2.ZERO, r * 0.95, 0.0, TAU, 48, c0, 6.0, true)
-			draw_arc(Vector2.ZERO, r * 0.75, 0.0, TAU, 48, c1, 4.0, true)
-			draw_set_transform(Vector2.ZERO)
-			draw_circle(mid, r * 0.42, Color(0.03, 0.0, 0.06))
-			draw_arc(mid, r * 0.44, 0.0, TAU, 32, Color(c0, 0.8), 2.0, true)
-		"tickets":
-			for k in 3:
-				_ticket(mid + Vector2((k - 1) * r * 0.6, (k - 1) * -r * 0.25), r * 0.85, -0.4 + k * 0.4, cols[k % cols.size()])
-		"pinata":
-			for k in 3:
-				var a5 := -0.5 + k * 1.0
-				var p2 := mid + Vector2(cos(a5 * 2.0), sin(a5 * 2.0)) * r * 0.35
-				var c: Color = cols[k % cols.size()]
-				draw_colored_polygon(PackedVector2Array([p2 + Vector2(-r * 0.2, 0), p2 + Vector2(-r * 0.45, -r * 0.15), p2 + Vector2(-r * 0.45, r * 0.15)]), c.lightened(0.2))
-				draw_colored_polygon(PackedVector2Array([p2 + Vector2(r * 0.2, 0), p2 + Vector2(r * 0.45, -r * 0.15), p2 + Vector2(r * 0.45, r * 0.15)]), c.lightened(0.2))
-				draw_circle(p2, r * 0.24, c)
-
-
-## The update-13 kill effects: their main prop, drawn flat.
-func _draw_party_effect(effect: String, cols: Array, mid: Vector2, r: float) -> void:
-	var c0: Color = cols[0]
-	var c1: Color = cols[1 % cols.size()]
-	match effect:
-		"party_popper":
-			for i in 7:
-				var a := -2.3 + i * 0.22
-				var d := Vector2(cos(a), sin(a))
-				draw_line(mid + Vector2(-r * 0.35, r * 0.35) + d * r * 0.5, mid + Vector2(-r * 0.35, r * 0.35) + d * r * 1.35, cols[i % cols.size()], 4.0)
-				_confetti_piece(mid + Vector2(-r * 0.35, r * 0.35) + d * r * 1.5, r * 0.1, cols[(i + 1) % cols.size()], a)
-			var cone := PackedVector2Array([mid + Vector2(-r * 0.9, r * 0.9), mid + Vector2(-r * 0.62, r * 0.02), mid + Vector2(r * 0.02, r * 0.62)])
-			draw_colored_polygon(cone, c0)
-			draw_line(cone[0].lerp(cone[1], 0.5), cone[0].lerp(cone[2], 0.5), c1, r * 0.12)
-			draw_line(cone[1], cone[2], Color(1.0, 0.78, 0.25), r * 0.1)
-		"popcorn":
-			for k in 5:
-				var p := mid + Vector2(cos(k * 1.3) * r * 0.62, sin(k * 1.3) * r * 0.5)
-				for j in 4:
-					draw_circle(p + Vector2(cos(j * 1.6), sin(j * 1.6)) * r * 0.13, r * 0.17, cols[j % cols.size()])
-				draw_circle(p + Vector2(0, r * 0.1), r * 0.08, Color(1.0, 0.8, 0.3))
-		"scuffle":
-			for k in 9:
-				var a := TAU * k / 9.0
-				draw_circle(mid + Vector2(cos(a), sin(a) * 0.7) * r * 0.55, r * 0.36, cols[k % 3])
-			draw_circle(mid, r * 0.5, c0)
-			for k in 5:
-				var a := -0.4 + k * 0.7
-				_star(mid + Vector2(cos(a), sin(a)) * r * 1.12, r * 0.16, cols[3 % cols.size()])
-		"brain_freeze":
-			for k in 8:
-				var a := TAU * k / 8.0 + 0.3
-				var p := mid + Vector2(cos(a), sin(a)) * r * 1.15
-				draw_colored_polygon(PackedVector2Array([p, p + Vector2(cos(a + 1.9), sin(a + 1.9)) * r * 0.1,
-					p + Vector2(cos(a), sin(a)) * r * 0.3]), c1)
-			var box := Rect2(mid - Vector2(r, r) * 0.72, Vector2(r, r) * 1.44)
-			draw_rect(box, Color(c0, 0.45))
-			draw_rect(box, Color.WHITE, false, 4.0)
-			draw_line(box.position + Vector2(r * 0.25, r * 0.95), box.position + Vector2(r * 0.7, r * 0.3), Color(1, 1, 1, 0.8), 5.0)
-		"strike":
-			_star(mid + Vector2(0, -r * 0.2), r * 1.0, Color(c0, 0.45))
-			for k in 3:
-				_pin(mid + Vector2((k - 1) * r * 0.62, r * 0.1 + absf(k - 1) * r * 0.1), r * 1.5, (k - 1) * 0.4)
-		"ko":
-			var font := ThemeDB.fallback_font
-			var fs := int(r * 1.05)
-			var at := mid + Vector2(-r * 1.2, r * 0.38)
-			draw_string_outline(font, at + Vector2(3, 3), "K.O.!", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(r * 0.3), Color(0.3, 0.06, 0.32))
-			draw_string_outline(font, at, "K.O.!", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(r * 0.18), c1)
-			draw_string(font, at, "K.O.!", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c0)
-		"balloon_lift":
-			var hand := mid + Vector2(0, r * 0.45)
-			for k in 3:
-				var b := mid + Vector2((k - 1) * r * 0.5, -r * (0.55 + 0.15 * float(k == 1)))
-				draw_line(hand, b, Color(1, 1, 1, 0.8), 2.0)
-				draw_set_transform(b, 0.0, Vector2(1.0, 1.2))
-				draw_circle(Vector2.ZERO, r * 0.3, cols[k % cols.size()])
-				draw_circle(Vector2(-r * 0.1, -r * 0.1), r * 0.07, Color(1, 1, 1, 0.6))
-				draw_set_transform(Vector2.ZERO)
-			draw_circle(hand + Vector2(0, r * 0.2), r * 0.22, Color(0.5, 0.85, 0.4))
-			for side in [-1.0, 1.0]:
-				draw_circle(hand + Vector2(side * r * 0.09, r * 0.18), r * 0.06, Color.WHITE)
-		"thunder":
-			var bolt := PackedVector2Array([Vector2(0.15, -1.05), Vector2(-0.35, 0.05), Vector2(0.0, 0.05), Vector2(-0.2, 1.05),
-				Vector2(0.4, -0.15), Vector2(0.05, -0.15), Vector2(0.35, -1.05)])
-			for i in bolt.size():
-				bolt[i] = mid + bolt[i] * r
-			draw_colored_polygon(bolt, c0)
-			draw_polyline(bolt + PackedVector2Array([bolt[0]]), c1, 4.0, true)
-		"rainbow":
-			for k in cols.size():
-				draw_arc(mid + Vector2(0, r * 0.4), r * (1.05 - k * 0.12), PI, TAU, 32, cols[k], r * 0.13, true)
-			for side in [-1.0, 1.0]:
-				for j in 3:
-					draw_circle(mid + Vector2(side * r * (0.75 + j * 0.15), r * (0.45 - (j % 2) * 0.1)), r * 0.2, Color.WHITE)
-		"ufo":
-			draw_colored_polygon(PackedVector2Array([mid + Vector2(-r * 0.3, -r * 0.1), mid + Vector2(r * 0.3, -r * 0.1),
-				mid + Vector2(r * 0.75, r * 1.1), mid + Vector2(-r * 0.75, r * 1.1)]), Color(c0, 0.4))
-			draw_circle(mid + Vector2(0, -r * 0.35), r * 0.35, Color(0.6, 0.92, 1.0))
-			draw_set_transform(mid + Vector2(0, -r * 0.2), 0.0, Vector2(1.0, 0.3))
-			draw_circle(Vector2.ZERO, r * 0.95, Color(0.85, 0.88, 0.95))
-			draw_set_transform(Vector2.ZERO)
-			for k in 5:
-				draw_circle(mid + Vector2((k - 2) * r * 0.36, -r * 0.18), r * 0.07, cols[k % cols.size()])
-
-
-func _pin(p: Vector2, h: float, angle: float) -> void:
-	draw_set_transform(p, angle)
-	draw_circle(Vector2(0, h * 0.18), h * 0.2, Color(0.98, 0.97, 0.95))
-	draw_rect(Rect2(-h * 0.08, -h * 0.25, h * 0.16, h * 0.4), Color(0.98, 0.97, 0.95))
-	draw_circle(Vector2(0, -h * 0.3), h * 0.12, Color(0.98, 0.97, 0.95))
-	draw_rect(Rect2(-h * 0.085, -h * 0.13, h * 0.17, h * 0.05), Color(0.92, 0.12, 0.2))
-	draw_set_transform(Vector2.ZERO)
-
-
-func _ticket(p: Vector2, w: float, angle: float, c: Color) -> void:
-	draw_set_transform(p, angle)
-	draw_rect(Rect2(-w * 0.5, -w * 0.25, w, w * 0.5), c)
-	draw_rect(Rect2(-w * 0.36, -w * 0.15, w * 0.72, w * 0.3), c.darkened(0.25), false, 2.0)
-	_star(Vector2.ZERO, w * 0.12, Color(1, 1, 1, 0.9))
-	draw_set_transform(Vector2.ZERO)
 
 
 ## The pattern tracers and the bubble stream.
@@ -569,57 +401,3 @@ func _draw_u24_tracer(style: String, c0: Color, c1: Color, y: float, x0: float, 
 		_:
 			return false
 	return true
-
-
-## One picture of an update-24 kill effect's main prop.
-func _draw_u24_effect(effect: String, cols: Array, mid: Vector2, r: float) -> void:
-	var c0: Color = cols[0]
-	var c1: Color = cols[1 % cols.size()]
-	match effect:
-		"magic_trick":
-			var felt := Color(0.16, 0.13, 0.22)
-			for i in 6:
-				var a := -PI * 0.5 + (i - 2.5) * 0.4
-				_star(mid + Vector2(cos(a), sin(a)) * r * 0.95, r * 0.16, c0 if i % 2 == 0 else c1)
-			draw_rect(Rect2(mid + Vector2(-r * 0.36, -r * 0.2), Vector2(r * 0.72, r * 0.72)), felt)
-			draw_rect(Rect2(mid + Vector2(-r * 0.37, r * 0.3), Vector2(r * 0.74, r * 0.14)), Color(0.9, 0.15, 0.25))
-			draw_rect(Rect2(mid + Vector2(-r * 0.62, r * 0.5), Vector2(r * 1.24, r * 0.12)), felt)
-		"gumballs":
-			for i in 7:
-				var a := TAU * i / 7.0 + 0.4
-				var p := mid + Vector2(cos(a), sin(a)) * r * (0.35 + 0.45 * float(i % 2))
-				var c: Color = cols[i % cols.size()]
-				draw_circle(p, r * 0.22, c)
-				draw_circle(p + Vector2(-r * 0.07, -r * 0.07), r * 0.06, Color(1, 1, 1, 0.8))
-		"fireflies":
-			for i in 9:
-				var a := TAU * i / 9.0 + float(i) * 0.7
-				var p := mid + Vector2(cos(a), sin(a)) * r * (0.2 + 0.1 * float(i % 4)) * 3.0
-				draw_circle(p, r * 0.2, Color(c0, 0.22))
-				draw_circle(p, r * 0.08, c1.lerp(Color.WHITE, 0.4))
-		"card_burst":
-			for i in 5:
-				var a := (i - 2) * 0.35
-				var xf := Transform2D(a, mid + Vector2(0.0, r * 0.4))
-				draw_set_transform_matrix(xf)
-				draw_rect(Rect2(Vector2(-r * 0.3, -r * 1.15), Vector2(r * 0.6, r * 0.86)), Color.WHITE)
-				draw_rect(Rect2(Vector2(-r * 0.3, -r * 1.15), Vector2(r * 0.6, r * 0.86)), Color(0.12, 0.08, 0.18), false, 2.0)
-				var pip := Vector2(0.0, -r * 0.72)
-				var ink := c1 if i % 2 == 0 else Color(0.12, 0.08, 0.18)
-				draw_colored_polygon(PackedVector2Array([pip + Vector2(0, -r * 0.14), pip + Vector2(r * 0.1, 0), pip + Vector2(0, r * 0.14), pip + Vector2(-r * 0.1, 0)]), ink)
-			draw_set_transform_matrix(Transform2D.IDENTITY)
-		"ring_toss":
-			for i in 5:
-				var a := TAU * i / 5.0 - PI * 0.5
-				var p := mid + Vector2(cos(a), sin(a)) * r * 0.62
-				var c: Color = cols[i % cols.size()]
-				draw_set_transform(p, 0.0, Vector2(1.0, 0.45))
-				draw_arc(Vector2.ZERO, r * 0.32, 0.0, TAU, 28, c, r * 0.1, true)
-			draw_set_transform_matrix(Transform2D.IDENTITY)
-		"soda_fizz":
-			for i in 10:
-				var p := mid + Vector2(sin(i * 2.1) * r * 0.35, -r * 0.9 + i * r * 0.17)
-				draw_arc(p, r * (0.06 + 0.03 * float(i % 3)), 0.0, TAU, 16, c1, 2.0, true)
-			draw_rect(Rect2(mid + Vector2(-r * 0.28, r * 0.3), Vector2(r * 0.56, r * 0.65)), c0)
-			draw_rect(Rect2(mid + Vector2(-r * 0.28, r * 0.48), Vector2(r * 0.56, r * 0.14)), c1)
-			draw_circle(mid + Vector2(0.0, r * 0.2), r * 0.3, Color(1.0, 0.97, 0.9))
