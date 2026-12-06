@@ -77,7 +77,7 @@ func _ready() -> void:
 	we.environment = env
 	add_child(we)
 	# Key (warm, high front left), fill (cool, low right), top, and the rim
-	# from behind (coloured per item in _start_next()).
+	# from behind, last (coloured per item in _start_next()).
 	for spec in [[Vector3(-35, 35, 0), 1.45, Color(1.0, 0.94, 0.86)], [Vector3(-5, -50, 0), 0.55, Color(0.62, 0.8, 1.0)],
 			[Vector3(-85, 0, 0), 0.35, Color(1.0, 1.0, 1.0)], [Vector3(-20, 160, 0), 2.2, Color.WHITE]]:
 		var l := DirectionalLight3D.new()
