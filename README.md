@@ -2,12 +2,12 @@
 
 A single-player, first-person arcade zombie survival game made with Godot 4.
 
-Fifteen worlds, each one level: hold the ground around a loadout station through six or
-seven waves (rushes, sieges, ambushes, bounties, a twist and a named alpha boss at the
+Twenty worlds, each one level: hold the ground around a loadout station through six to
+nine waves (rushes, sieges, ambushes, bounties, a twist and a named alpha boss at the
 end), spend tickets between waves, then follow the exit lights to the portal and step
 through. Clearing a level unlocks the next world. The zombies hoard the arcade's **Arcade Tokens**;
 pop one and you bank its token, and Tokens buy the best skins, sights, cells, gloves and more in
-the **Shop**. New players start in **Boot Camp**, a short, skippable tutorial.
+the **Shop**. Worlds 16–20 are the **Nightmare Midway**, the hardest levels in the game. New players start in **Boot Camp**, a short, skippable tutorial.
 **Endless** mode (open from player level 1) is a run that never stops, in a burnt-out
 city you buy your way through gate by gate (see [Endless](#endless-ashfall-city)) and, once you
 reach wave 30, **Starlot Studios**, a haunted movie backlot (see [Starlot Studios](#endless-starlot-studios)).
@@ -29,6 +29,11 @@ reach wave 30, **Starlot Studios**, a haunted movie backlot (see [Starlot Studio
 | 13 | Pirate Cove | Skull Harbor | Pirate harbour ride in a cliff-ringed cove at sunset: the boardable galleon Barnacle Queen, the Kraken Swing, stilt huts and a waterfall | Deckhand, Powder Monkey |
 | 14 | Castle Kingdom | Royal Faire | A storybook faire on a spring morning before a toy castle: moat and drawbridge, wall-walks, jousting list, market and a dragon bouncy castle | Armored Knight, Jester |
 | 15 | Toybox Town | Toy Shop | A giant toy shop at midnight, seen at toy size: letter-block towers, a two-storey dollhouse and a toy train looping overhead | Wind-up Soldier, Plush Brute |
+| 16 | Big Top | The Grand Ring | A storm-lashed circus at night: a striped big top with three rings, bleachers up to galleries, rigging bridges over the floor, the animal-wagon yard and the sideshow alley | Stilt Walker, Cannon Clown (alpha: the Strongman) |
+| 17 | Clockwork Tower | The Gearworks | Inside a carnival clock tower at night: turning gear floors, pendulum bridges, a gallery loop and a balcony under the moonlit clock face | Tin Automaton, Cuckoo (alpha: the Timekeeper) |
+| 18 | Glasshouse | Night Conservatory | A Victorian conservatory at night: a domed palm rotunda with an iron gallery, palm-house wings with catwalks, a lily house with a bridge over the pond, flytraps, moonlight and fog | Thorn Shambler, Spore Bloat (alpha: the Venus Queen) |
+| 19 | The Undercroft | Bone Catacombs | Catacombs beneath the fairground: a skull-lined ossuary hall with galleries, a collapsed crypt, a glowing mushroom cavern and an underground canal, on three levels | Mushroom Creeper, Bone Knight (alpha: the Ossuary Lord) |
+| 20 | Thunder Speedway | Demolition Derby | A ruined night speedway under floodlights: banked turn, pit garages with a roof deck and bridge, grandstands, burning wrecks and a tunnel under the track | Pit Crew, Grease Monkey (alpha: the Derby King, who rams in a kart, then fights on foot) |
 
 ![Reference art (left) and the game (right)](references/comparison.png)
 
@@ -78,6 +83,7 @@ The Windows build is unsigned, so SmartScreen may ask for confirmation.
 | Reload | R |
 | Switch weapon | 1 / 2, or the mouse wheel |
 | Start the next wave early | F |
+| Throw (throwables) | G: hold to wind up with an arc preview, release to throw; tap to throw at once (pad LB). At the open loadout station G and LB keep their station jobs |
 | At the loadout station: energy top-up / snack heal | E / Q |
 | At the loadout station: overshield / damage boost | G / B |
 | At the loadout station: swap the held weapon | Z / X (or ← / →) |
@@ -97,7 +103,7 @@ fullscreen.
 ## How a run works
 
 - **Preparation → Wave → Break → … → Extraction**, with **Defeat** reachable from any wave.
-  Prize Pier has 6 waves, the other worlds 7; a run takes about 6–9 minutes.
+  Prize Pier has 6 waves, worlds 2–15 have 7 and the Nightmare Midway (worlds 16–20) 9; a run takes about 6–12 minutes.
 - **Difficulty** (chosen on the Play page): **Casual** (weaker, slower enemies, health
   back at every wave clear, 80% rewards), **Standard**, **Hard** (more, faster and
   angrier, 130% rewards) or **Last Ride** (opens at player level 20: zombies 30% tougher,
@@ -315,6 +321,26 @@ beam, projectile and splash, pierce, chain, chill/shock and heat), implemented o
 Popper's ricochet rounds (`RicochetRound`), the Riptide's reel (`HarpoonLine`), the Toxic Ripsaw's chain saw on
 the `melee` action (`WeaponMode.melee`, damage through `WeaponController.melee_hit`), the Shutterbug's
 flash cone (`Dazzle`) and the Balloon Darter's balloons (`BalloonBunch`).
+
+## Throwables
+
+A fourth loadout slot, thrown with **G** (pad **LB**). Hold to wind up: the off hand draws the item
+back over the shoulder and a dotted arc with a landing ring shows where it will land; release to
+throw with a full follow-through while the weapon dips and comes back. A quick tap throws at once.
+Each item has two charges a run, refilled at the loadout station.
+
+| Throwable | Effect | Unlock |
+| --- | --- | --- |
+| Cherry Bomb | Frag: blast and knockback; cookable | Starter |
+| Taffy Snare | A sticky taffy puddle that roots and slows zombies | 1,500 Arcade Tokens |
+| Pinwheel Flash | A spinning firework that stuns and marks zombies through walls | 2,500 Arcade Tokens |
+| Decoy Duck | A squeaky wind-up duck that draws zombies, then pops | 3,500 Arcade Tokens |
+
+Pick and buy them in the Arsenal's **THROWABLES** category. They are data (`ThrowableData` in
+`data/throwables/`, code in `scripts/throwables/`). Every item has its own grip, and
+`tools/throw_grip_audit.gd` (`python3 tools/dev/check.py throwables`) checks the hand in each key pose
+(held, wind-up, release): the forearm runs back toward the elbow, fingers and thumb touch the
+item without cutting into it, the palm faces it and the joints stay within human limits.
 
 ## Progression, Arcade Tokens and the Shop
 

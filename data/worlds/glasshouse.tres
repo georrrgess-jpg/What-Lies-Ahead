@@ -8,7 +8,7 @@
 [sub_resource type="Resource" id="unlock"]
 script = ExtResource("4")
 kind = 2
-target = &"toy_shop"
+target = &"gearworks"
 amount = 0
 
 [resource]
