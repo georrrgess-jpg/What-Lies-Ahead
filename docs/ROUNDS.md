@@ -294,6 +294,20 @@ interval x0.96, specials x0.95) to Toy Shop (health x1.25, alphas x1.18, damage 
 x1.05, crowd x1.14, interval x0.90, specials x0.88), so the classic worlds lead into the
 Nightmare Midway. Worlds 1-4 and 16-20 are unchanged. Rewards are unchanged.
 
+Measured with the bot (level-40 profile, one run each; single runs swing by about ±30 health):
+
+| Run | Before | After |
+|---|---|---|
+| Summit Lodge, Standard, Ion Carbine | clear, 37 health left | clear, 0 left at the lowest |
+| Midnight Mall, Standard, Ion Carbine | fell on wave 7 | fell on wave 7 |
+| Lava Lagoon, Standard, Ion Carbine | fell on wave 6 | fell on wave 3; a second run on wave 7 |
+| Toy Shop, Standard, Ion Carbine | clear, 19 left | fell on wave 5 |
+| Toy Shop / Lava Lagoon, Standard, Ringmaster | - | clear, 26 / 45 at the lowest |
+| Toy Shop, Casual, Ion Carbine | - | clear, 88 left |
+| Ashfall City, Standard (aim error 2.5) | wave 22 (time limit) | wave 16 |
+| Ashfall City, Hard | wave 15 | wave 10 |
+| Ashfall City, Last Ride / Casual | - | wave 10 / 22 (time limit) |
+
 
 ## Wave grade
 
