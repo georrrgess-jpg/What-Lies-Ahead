@@ -1,13 +1,24 @@
 class_name CosmeticThumbs
 extends SubViewport
-## Bakes small 3D thumbnails for Locker cards (operators, weapon skins,
-## charms, decals, gloves) in an offscreen viewport, one per frame, and keeps
-## them for the session. Add one to the tree, then:
+## Bakes 3D thumbnails for Locker cards (operators, weapon skins, charms,
+## decals, gloves) in an offscreen viewport, one per frame, and keeps them for
+## the session. Add one to the tree, then:
 ##
 ##   thumbs.request(item, func(tex: Texture2D): rect.texture = tex)
+##
+## Each is lit like a product shot: a warm key, a cool fill and a rim light in
+## the item's rarity colour from behind, at a 3/4 hero angle. The item is
+## framed to fill BAND, a wide band across the middle of the square picture,
+## so a card that shows the picture cropped to its own wide art area
+## (STRETCH_KEEP_ASPECT_COVERED) shows the item filling it.
 
-const SIZE := 192
-## Oldest thumbnails are dropped beyond this many (each is about 150 KB).
+const SIZE := 256
+## The part of the picture the item is fitted into (fractions of its width
+## and height, centred): the shape of a card's art area.
+const BAND := Vector2(0.84, 0.58)
+## A mesh with more triangle corners than this is framed by its box instead.
+const MAX_POINTS := 60000
+## Oldest thumbnails are dropped beyond this many (each is about 260 KB).
 const MAX_CACHED := 160
 const BAKED_SLOTS := [&"avatar", &"weapon_finish", &"weapon_charm", &"weapon_decal", &"gloves", &"weapon_sight"]
 
@@ -18,6 +29,8 @@ var _job: Array = []
 var _frames := 0
 var _stage: Node3D
 var _camera: Camera3D
+## The rim light behind the item, in its rarity colour.
+var _rim: DirectionalLight3D
 
 
 static func can_bake(item: CosmeticItem) -> bool:
@@ -50,19 +63,23 @@ func _ready() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0, 0, 0, 0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.8, 0.72, 0.95)
-	env.ambient_light_energy = 0.8
+	env.ambient_light_color = Color(0.72, 0.68, 0.9)
+	env.ambient_light_energy = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 6.0
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
-	for spec in [[Vector3(-30, 30, 0), 1.3, Color(1.0, 0.93, 0.85)], [Vector3(-15, 165, 0), 1.0, Color(0.5, 0.9, 1.0)],
-			[Vector3(-10, -140, 0), 0.7, Color(1.0, 0.5, 0.8)]]:
+	# Key (warm, high front left), fill (cool, low right), top, and the rim
+	# from behind (coloured per item in _start_next()).
+	for spec in [[Vector3(-35, 35, 0), 1.45, Color(1.0, 0.94, 0.86)], [Vector3(-5, -50, 0), 0.55, Color(0.62, 0.8, 1.0)],
+			[Vector3(-85, 0, 0), 0.35, Color(1.0, 1.0, 1.0)], [Vector3(-20, 160, 0), 2.2, Color.WHITE]]:
 		var l := DirectionalLight3D.new()
 		l.rotation_degrees = spec[0]
 		l.light_energy = spec[1]
 		l.light_color = spec[2]
 		add_child(l)
+		_rim = l
 	_camera = Camera3D.new()
 	_camera.fov = 30.0
 	add_child(_camera)
@@ -137,6 +154,8 @@ func _start_next() -> void:
 		if _stage == null:
 			continue
 		add_child(_stage)
+		_rim.light_color = CosmeticItem.rarity_color(item.rarity).lerp(Color.WHITE, 0.25 if item.rarity != CosmeticItem.Rarity.COMMON else 0.6)
+		_rim.light_energy = 1.4 if item.rarity == CosmeticItem.Rarity.COMMON else 2.4
 		_frame(_stage, item)
 		render_target_update_mode = SubViewport.UPDATE_ONCE
 		_job = job
@@ -230,30 +249,64 @@ func _weapon(loadout: Dictionary, arms_only: bool, weapon: WeaponData = null) ->
 	return model
 
 
-## Points the camera at the visible geometry of `root`, filling the frame.
+## Points the camera at the visible geometry of `root` from a little above,
+## so that it fills BAND of the picture: every point of every mesh is
+## projected, the aim is moved to the middle of the projection, and the
+## camera steps back until the nearest corners fit too.
 func _frame(root: Node3D, item: CosmeticItem) -> void:
-	var box := AABB()
-	var first := true
+	var corners := PackedVector3Array()
 	for node in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		if mi.mesh == null or not mi.is_visible_in_tree():
 			continue
-		var b := mi.global_transform * mi.mesh.get_aabb()
-		box = b if first else box.merge(b)
-		first = false
+		# The mesh's own points (a turned box's corners would overstate it).
+		var faces := mi.mesh.get_faces()
+		if faces.size() > MAX_POINTS:
+			_add_corners(corners, mi.global_transform * mi.mesh.get_aabb())
+			continue
+		var xf := mi.global_transform
+		for i in range(0, faces.size(), 3):
+			corners.append(xf * faces[i])
 	if item.slot == &"avatar":
 		# Head and shoulders.
-		box = AABB(Vector3(-0.45, 1.15, -0.4), Vector3(0.9, 0.95, 0.8))
+		corners.clear()
+		_add_corners(corners, AABB(Vector3(-0.38, 1.26, -0.3), Vector3(0.76, 0.8, 0.6)))
 	elif item.slot == &"gloves":
 		# The hand and cuff (the forearm runs on off-screen).
 		var arm := root.find_child("ArmR", true, false) as Node3D
 		var hand := arm.global_position if arm else Vector3.ZERO
-		box = AABB(hand + Vector3(-0.2, -0.2, -0.17), Vector3(0.34, 0.34, 0.34))
-	var centre := box.get_center()
-	var radius := maxf(box.size.x, maxf(box.size.y, box.size.z)) * 0.5
-	var dist := radius / tan(deg_to_rad(_camera.fov * 0.5)) * (1.05 if item.slot == &"avatar" else 1.15)
-	if item.slot == &"weapon_finish" and box.size.y >= box.size.x * 0.9:
-		# A weapon as tall as it is long (a pistol) has its near side closer to
-		# the camera than its outline suggests: step back so nothing is cropped.
-		dist += box.size.z * 0.5
-	_camera.look_at_from_position(centre + Vector3(0, radius * 0.15, dist), centre)
+		corners.clear()
+		_add_corners(corners, AABB(hand + Vector3(-0.18, -0.18, -0.15), Vector3(0.3, 0.3, 0.3)))
+	if corners.is_empty():
+		return
+	var back := Vector3(0, 0.22 if item.slot != &"avatar" else 0.08, 1).normalized()
+	var basis := Basis.looking_at(-back)
+	var right := basis.x
+	var up := basis.y
+	var centre := Vector3.ZERO
+	for p in corners:
+		centre += p
+	centre /= corners.size()
+	# Aim at the middle of the outline as seen from the camera.
+	var lo := Vector2(INF, INF)
+	var hi := -lo
+	for p in corners:
+		var v := Vector2((p - centre).dot(right), (p - centre).dot(up))
+		lo = lo.min(v)
+		hi = hi.max(v)
+	var mid := (lo + hi) * 0.5
+	centre += right * mid.x + up * mid.y
+	var tan_y := tan(deg_to_rad(_camera.fov * 0.5)) * BAND.y
+	var tan_x := tan(deg_to_rad(_camera.fov * 0.5)) * BAND.x
+	var dist := 0.0
+	for p in corners:
+		var l := p - centre
+		var z := l.dot(back)
+		dist = maxf(dist, z + absf(l.dot(right)) / tan_x)
+		dist = maxf(dist, z + absf(l.dot(up)) / tan_y)
+	_camera.look_at_from_position(centre + back * dist, centre)
+
+
+static func _add_corners(out: PackedVector3Array, box: AABB) -> void:
+	for i in 8:
+		out.append(box.get_endpoint(i))

@@ -57,6 +57,8 @@ var _status: HBoxContainer
 var _tag: KitChip
 var _new: KitChip
 var _rarity: ColorRect
+## The rarity art behind a cosmetic's picture (set_item_rarity()).
+var _frame: RarityFrame
 var _lifted := false
 var _inset := INSET
 
@@ -251,14 +253,26 @@ func set_rarity(color: Color) -> void:
 	_rarity.color = color
 
 
-## The line under the picture for a cosmetic's rarity: its colour, and for a
-## Mythic item the animated red-gold flow (MythicFx) on a thicker line and
-## on the title.
+## A cosmetic's rarity on the card: the rarity art behind the picture
+## (RarityFrame: backdrop, motif, edge, aura, gem and pips), a thin divider in
+## the rarity colour under the picture, and for a Mythic item the animated
+## red-gold flow (MythicFx) on the divider and the title.
 func set_item_rarity(item: CosmeticItem) -> void:
-	set_rarity(CosmeticItem.rarity_color(item.rarity))
+	set_rarity(Color(CosmeticItem.rarity_color(item.rarity), 0.7))
 	MythicFx.dress(_rarity, item)
 	MythicFx.dress(_title, item)
-	_rarity.custom_minimum_size.y = 6 if MythicFx.is_mythic(item) else 4
+	_rarity.custom_minimum_size.y = 3 if MythicFx.is_mythic(item) else 2
+	if _frame == null:
+		_frame = RarityFrame.attach(self)
+		_holder.item_rect_changed.connect(_place_frame_art)
+		_col.item_rect_changed.connect(_place_frame_art)
+	_frame.show_rarity(item)
+	_place_frame_art()
+
+
+## Tells the rarity frame where the picture is (its glow and gem follow it).
+func _place_frame_art() -> void:
+	_frame.art_rect = Rect2(_col.position + _holder.position, _holder.size)
 
 
 ## Cards narrower than NARROW_WIDTH trim the column's inset so names and the
