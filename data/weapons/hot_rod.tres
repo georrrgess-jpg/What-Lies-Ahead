@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/requirement.gd" id="2"]
+[ext_resource type="PackedScene" path="res://art/models/hot_rod.glb" id="3"]
+[ext_resource type="Script" path="res://scripts/weapons/reloads/hot_rod_reload.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/weapons/views/hot_rod_view.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/weapons/modes/hot_rod_mode.gd" id="6"]
+
+[sub_resource type="Resource" id="unlock"]
+script = ExtResource("2")
+kind = 2
+target = &"gearworks"
+
+[resource]
+script = ExtResource("1")
+id = &"hot_rod"
+sort_order = 119
+category = "Lever Rifle"
+display_name = "Hot Rod"
+role = "Lever-action: every heavy round drops a regular zombie to the body and punches on into the one behind; a headshot fells most of the big ones. Work the lever between shots; rounds go in one at a time through the side gate, so topping up is quicker than loading from empty."
+unlock = SubResource("unlock")
+slot_class = "primary"
+magazine_size = 7
+reserve_start = 35
+reserve_max = 56
+reload_time = 3.16
+emergency_recharge_interval = 6.0
+automatic = false
+fire_interval = 0.55
+damage = 180.0
+pellets = 1
+spread_degrees = 0.0
+spread_bloom = 0.0
+spread_bloom_max = 0.0
+max_range = 90.0
+falloff_start = 50.0
+falloff_end = 90.0
+falloff_min_scale = 0.75
+headshot_multiplier = 2.0
+knockback = 5.0
+ads_fov_scale = 0.62
+ads_time = 0.2
+ads_spread_scale = 0.0
+ads_depth = 0.1
+first_shot_accurate = true
+reticle_style = "chevron"
+recoil_kick = 5.0
+recoil_yaw = 0.5
+view_kick = 0.16
+shake = 0.32
+tracer_color = Color(1, 0.52, 0.12, 1)
+tracer_width = 0.06
+view_position = Vector3(0.21, -0.22, -0.47)
+view_rotation_degrees = Vector3(0, 0, -3)
+reload_script = ExtResource("4")
+view_script = ExtResource("5")
+fire_sound = &"hr_fire"
+reload_sound = &"hr_reload"
+empty_sound = &"empty_click"
+fire_pitch_variance = 0.04
+move_speed_scale = 0.92
+equip_time = 0.5
+equip_sound = &"hr_equip"
+pierce = 1
+pierce_falloff = 0.7
+tracer_style = &"rail"
+impact_style = &"spark"
+viewmodel = ExtResource("3")
+mode_script = ExtResource("6")
+rank_xp = PackedInt32Array(600, 1500, 3000, 5000, 7500)
