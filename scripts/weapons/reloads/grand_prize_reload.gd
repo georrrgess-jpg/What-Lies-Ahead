@@ -71,7 +71,7 @@ func _hand(v: WeaponView, d: float) -> void:
 	var rig := HandRig.of(v.model)
 	var keys: Array = [[0.1, Vector3(-0.04, -0.04, 0.03), Vector3(0, 0, -8)], [0.26, Vector3(-0.12, -0.12, 0.08), Vector3(-8, 0, -16)],
 		[0.38, Vector3(-0.1, -0.1, 0.06), Vector3(-6, 0, -12)], [0.56, Vector3(-0.1, -0.085, 0.06), Vector3(-6, 0, -12)],
-		[0.64, Vector3(-0.01, -0.16, 0.03), Vector3(-2, 0, -4)], [0.7, Vector3(0.0, -0.06, 0.02), Vector3.ZERO],
+		[0.64, Vector3(-0.03, -0.17, 0.03), Vector3(-2, 0, -4)], [0.7, Vector3(-0.01, -0.08, 0.02), Vector3.ZERO],
 		[0.8, Vector3(-0.03, -0.05, 0.03), Vector3(0, 0, -6)], [0.94, Vector3.ZERO, Vector3.ZERO]]
 	v.track("ArmL", d, keys)
 	if rig:
