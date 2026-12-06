@@ -24,7 +24,7 @@ const CATCH_SOUND := &"ff_ignite"
 const FLAME_EVERY := 0.12
 
 ## The flame drawn over a burning zombie: one additive billboard, sized to the body.
-const FLAME_SIZE := Vector2(0.75, 1.5)
+const FLAME_SIZE := Vector2(0.95, 1.75)
 const FLAME_COLOR := Color(1.0, 0.45, 0.16)
 ## How far in front of the body's centre (toward the camera) the flame is drawn (m).
 const FLAME_FRONT := 0.32
@@ -87,15 +87,15 @@ func _show_flame() -> void:
 		_flame_mesh = QuadMesh.new()
 		_flame_mesh.size = Vector2.ONE
 		var g := Gradient.new()
-		g.set_color(0, Color(1.0, 0.95, 0.7, 0.9))
+		g.set_color(0, Color(1.0, 0.95, 0.7, 0.95))
 		g.set_color(1, Color(1.0, 0.3, 0.1, 0.0))
-		g.add_point(0.45, Color(1.0, 0.6, 0.2, 0.5))
+		g.add_point(0.4, Color(1.0, 0.6, 0.2, 0.55))
 		var tex := GradientTexture2D.new()
 		tex.gradient = g
 		tex.fill = GradientTexture2D.FILL_RADIAL
-		# Hot at the bottom middle, fading out toward the top and the sides.
-		tex.fill_from = Vector2(0.5, 0.62)
-		tex.fill_to = Vector2(0.5, 0.0)
+		# An oval glow, hottest a little below its middle, gone before the quad's edges.
+		tex.fill_from = Vector2(0.5, 0.56)
+		tex.fill_to = Vector2(0.5, 0.1)
 		tex.width = 32
 		tex.height = 64
 		_flame_mat = StandardMaterial3D.new()
