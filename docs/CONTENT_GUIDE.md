@@ -34,7 +34,8 @@ on"), `TOTAL_KILLS`, `BEST_SCORE`, `GRANTED`, `CHALLENGE`, plus `all_of` to chai
 
 `Profile.section("my_system")` returns a dictionary saved with the profile
 (JSON types only). Call `Profile.save_profile()` after changes. Existing
-sections: `cosmetics` (equipped, seen), `progression` (xp), `unlocks` (granted).
+sections: `cosmetics` (equipped, seen), `progression` (xp), `unlocks` (granted),
+`tallies` (the kill tally of Legendary and Mythic cosmetics, by item id: `KillTally`).
 
 ## Events
 
@@ -78,6 +79,20 @@ pause menu (`result["abandoned"] == true`). `result` is `RunDirector.result()`.
   `weapon_kit.py` `GLOVE_KITS`: Gauntlet, Fingerless, Tape, Mitten, Circuit, Wraps, Fins, Studs,
   Crystal, Claws, Bell, Frill); a gloves item or operator shows them with `params.kit` (a name or
   a list) and bares the finger tips with `params.fingerless` (`params.skin` colour).
+* **The Rarity Code** (`scripts/cosmetics/rarity_code.gd`, `docs/ECONOMY.md`): a rarity
+  says what the item does. Common PAINT is still and plain; Rare PATTERN is still, with a
+  pattern or a special material (chrome, pearl, glitter); Epic ALIVE moves; Legendary
+  REACTIVE moves, reacts to kills and keeps a tally; Mastery EARNED is never sold; Mythic is
+  above all. The description says what moves. Ways to make an item move:
+  a finish with a moving shader (any shader that reads `TIME`), or `params.sheen` (a colour:
+  a band of light travels along the weapon) with `params.sheen_text` (what it looks like,
+  for the signboard); a cell with `params.animate` or `params.fx`; a charm with
+  `params.twirl` (degrees a second) or a spin; a sight with `params.reticle_motion`
+  (`breathe`, `turn`, `glint`); a decal with `params.foil` or the `art/shaders/decal_glint.gdshader`
+  shader; gloves and operators with `params.flow` (a speed) and `params.flow_color`.
+  Legendary items react on their own (`RarityReaction`); a finish shader with a `pulse`
+  uniform can react itself with `params.pulse`. `python3 tools/dev/check.py rarity` audits
+  every item against the code: new content must keep it at 0 violations.
 
 ## UI extensions (`data/ui/*.tres`, type `UiExtension`)
 

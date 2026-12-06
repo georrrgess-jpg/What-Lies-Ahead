@@ -168,7 +168,7 @@ func _process(delta: float) -> void:
 		var m: ShaderMaterial = s[0]
 		var k := 1.0 - maxf(float(s[2]), 0.0) / SWEEP_TIME
 		m.set_shader_parameter("sweep", k * 1.25 - 0.1)
-		m.set_shader_parameter("flash", clampf(1.0 - k * SWEEP_TIME / FLASH_TIME, 0.0, 1.0) * 0.9)
+		m.set_shader_parameter("flash", clampf(1.0 - k * SWEEP_TIME / FLASH_TIME, 0.0, 1.0) * 0.6)
 		m.set_shader_parameter("strength", 1.6 * (1.0 - k * k))
 		m.set_shader_parameter("sweep_from", xf * (s[3] as Vector3))
 		m.set_shader_parameter("sweep_to", xf * (s[4] as Vector3))
@@ -226,28 +226,22 @@ func _update_plate() -> void:
 
 func _make_plate() -> Label3D:
 	var model := get_parent() as Node3D
-	var box := AABB()
-	var first := true
-	for mi in model.find_children("*", "MeshInstance3D", true, false):
-		var m := mi as MeshInstance3D
-		if m.mesh == null or String(m.name).begins_with("Arm") or not m.is_visible_in_tree():
-			continue
-		var part := WeaponCosmetics.to_model(model, m) * m.mesh.get_aabb()
-		box = part if first else box.merge(part)
-		first = false
+	# Just above the weapon's body (the Shell), towards the muzzle.
+	var shell := model.find_child("Shell", true, false) as MeshInstance3D
+	var box := WeaponCosmetics.to_model(model, shell) * shell.mesh.get_aabb() if shell else AABB(Vector3.ZERO, Vector3.ONE * 0.1)
 	var l := Label3D.new()
 	l.name = "TallyPlate"
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
 	l.fixed_size = true
-	l.pixel_size = 0.0011
-	l.font_size = 30
-	l.outline_size = 10
+	l.pixel_size = 0.0045
+	l.font_size = 40
+	l.outline_size = 14
 	l.font = UiKit.display_font()
 	l.modulate = Color("ffd36b")
 	l.outline_modulate = Color(0.16, 0.06, 0.0)
 	l.render_priority = 10
-	l.position = Vector3(box.get_center().x, box.end.y + box.size.y * 0.25, box.get_center().z)
+	l.position = Vector3(box.get_center().x, box.end.y + box.size.y * 0.15, box.get_center().z - box.size.z * 0.15)
 	model.add_child(l)
 	return l
 

@@ -47,7 +47,8 @@ extends Node
 ##   --wear=<id>[,<id>]   grant and wear cosmetics for the run (weapon slots on every
 ##                        weapon they fit); the result adds a TALLY line for the worn
 ##                        Legendary and Mythic items, and with --snap the stills
-##                        _kill (a Legendary's kill reaction) and _inspect (its tally)
+##                        _kill_<frames> (a Legendary's kill reaction, 1 to 60 frames
+##                        after the third kill) and _inspect (its tally, after wave 1)
 ##
 ## The bot plays through the real input pipeline (InputEventAction), so the
 ## same code paths run as for a human player.
@@ -82,6 +83,8 @@ var snap_until := ""
 ## Cosmetics worn for the run (--wear).
 var wear: Array[CosmeticItem] = []
 var _kills_seen := 0
+## Stills being framed at once (drawing stays on until the last is saved).
+var _drawing := 0
 var _snaps := {}
 var _damage_by := {}
 var _snap_hold := 0
@@ -371,13 +374,13 @@ func _watch_rounds() -> void:
 		_damage_by.clear()
 		_snap("clear", 40)
 		if not wear.is_empty() and snap_prefix != "" and not _snaps.has("inspect"):
-			_player.view.inspect()
-			_snap("inspect", 40))
+			_snap_inspect())
 	if not wear.is_empty():
 		Events.enemy_killed.connect(func(_z: Node, _w: StringName, _h: bool, _p: int):
 			_kills_seen += 1
 			if _kills_seen == 3:
-				_snap("kill", 3))
+				for f in [1, 6, 12, 20, 60]:
+					_snap("kill_%02d" % f, f))
 	_player.damaged.connect(_on_player_damaged)
 	_player.shield_hit.connect(_on_player_damaged)
 
@@ -427,7 +430,9 @@ func _snap(event: String, frames: int, subject: Node3D = null) -> void:
 	_snaps[event] = true
 	for i in frames:
 		await get_tree().process_frame
-	# Drawing is off between stills (see _ready): turn it on for this one.
+	# Drawing is off between stills (see _ready): turn it on for this one
+	# (and keep it on while another still is still being framed).
+	_drawing += 1
 	RenderingServer.render_loop_enabled = true
 	_snap_hold = SNAP_FRAMES + 2
 	for i in SNAP_FRAMES:
@@ -438,7 +443,8 @@ func _snap(event: String, frames: int, subject: Node3D = null) -> void:
 	var path := "%s_%s.png" % [snap_prefix, event]
 	var err := get_viewport().get_texture().get_image().save_png(path)
 	print("[dev] SNAP %s error=%d" % [path, err])
-	RenderingServer.render_loop_enabled = false
+	_drawing -= 1
+	RenderingServer.render_loop_enabled = _drawing > 0
 	if snap_until != "" and event.begins_with(snap_until):
 		_quit(0)
 
@@ -1025,3 +1031,22 @@ func _wear(ids: PackedStringArray) -> void:
 					Cosmetics.equip(it.slot, it, w.id)
 		else:
 			Cosmetics.equip(it.slot, it)
+
+
+## With --wear and --snap: inspects the weapon once it can (after a reload)
+## and saves the still of the tally plate.
+func _snap_inspect() -> void:
+	_snaps["inspect"] = false
+	# The bot stands still for it (an inspect gives way to sprinting and firing).
+	for i in 400:
+		_snap_hold = 4
+		_stop_moving()
+		for action in ["fire", "aim", "sprint"]:
+			_release(action)
+		if _player.view.is_inspecting() and _player.view.inspect_weight() > 0.9:
+			break
+		if not _player.view.is_inspecting():
+			_player.view.inspect()
+		await get_tree().physics_frame
+	_snaps.erase("inspect")
+	_snap("inspect", 1)

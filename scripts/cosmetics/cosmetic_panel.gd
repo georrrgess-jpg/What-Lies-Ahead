@@ -205,7 +205,7 @@ func show_item(it: CosmeticItem, weapon_id: StringName = &"") -> void:
 	_rarity.set_color(CosmeticItem.rarity_color(it.rarity))
 	MythicFx.dress(_rarity, it)
 	_category.text = _category_text(it)
-	_does.text = RarityCode.does_line(it, KillTally.kills(it) if RarityCode.keeps_tally(it) else -1)
+	_does.text = RarityCode.does_line(it, KillTally.kills(it) if RarityCode.keeps_tally(it) and Cosmetics.is_owned_anywhere(it) else -1)
 	_does.add_theme_color_override("font_color", CosmeticItem.rarity_color(it.rarity).lerp(UiKit.CREAM, 0.3))
 	_description.text = it.description
 	refresh()

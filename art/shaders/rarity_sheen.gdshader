@@ -54,7 +54,7 @@ void fragment() {
 		float f = mod(x, cell);
 		light = (1.0 - smoothstep(0.0, width, abs(f - 0.5))) * (0.6 + 0.6 * fres);
 	}
-	light = light * strength + flash * (0.25 + 0.75 * fres);
+	light = light * strength + flash * (0.08 + 0.92 * fres);
 	ALBEDO = color * light;
 	ALPHA = 1.0;
 }

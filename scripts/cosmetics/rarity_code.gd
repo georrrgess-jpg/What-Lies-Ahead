@@ -134,7 +134,8 @@ static func word(r: int) -> String:
 
 ## "EPIC · ALIVE".
 static func chip_text(r: int) -> String:
-	return "%s  ·  %s" % [CosmeticItem.rarity_name(r).to_upper(), word(r)]
+	var rarity_name := CosmeticItem.rarity_name(r).to_upper()
+	return rarity_name if word(r) == rarity_name else "%s  ·  %s" % [rarity_name, word(r)]
 
 
 ## What moves on `it`, as a short phrase ("the floss swirls"), or "" when it is still.

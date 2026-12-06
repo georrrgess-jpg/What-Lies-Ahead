@@ -65,3 +65,27 @@ static func reaction_material() -> ShaderMaterial:
 static func hold_still(still: bool) -> void:
 	for key in _passes:
 		(_passes[key] as ShaderMaterial).set_shader_parameter("still", 1.0 if still else 0.0)
+
+
+const TITLE_SHADER := "res://art/shaders/ui_title_shimmer.gdshader"
+static var _title_materials := {}
+
+
+## Gives a title's lettering (`label`) its rarity treatment: Epic shimmers,
+## Legendary is gold foil that shimmers; other rarities (and Mythic, which
+## MythicFx dresses) are left as they are.
+static func dress_title(label: CanvasItem, title: CosmeticItem) -> void:
+	var r := int(title.rarity) if title else -1
+	if r != CosmeticItem.Rarity.EPIC and r != CosmeticItem.Rarity.LEGENDARY:
+		for m in _title_materials.values():
+			if label.material == m:
+				label.material = null
+		return
+	if not _title_materials.has(r):
+		var m := ShaderMaterial.new()
+		m.shader = load(TITLE_SHADER)
+		m.set_shader_parameter("foil", 1.0 if r == CosmeticItem.Rarity.LEGENDARY else 0.0)
+		_title_materials[r] = m
+	var mat: ShaderMaterial = _title_materials[r]
+	mat.set_shader_parameter("still", 1.0 if Settings.reduce_motion() else 0.0)
+	label.material = mat
