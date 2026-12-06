@@ -147,11 +147,13 @@ func _process(_delta: float) -> void:
 	_stage = null
 	_deliver(_job)
 	_job = []
+	# Start the next bake now rather than next frame: two frames a thumbnail.
+	_start_next()
 
 
 func _start_next() -> void:
 	while not _queue.is_empty():
-		var job: Array = _queue.pop_front()
+		var job: Array = _queue.pop_at(_next_index())
 		var item: CosmeticItem = job[0]
 		if _cache.has(job[3]):
 			_deliver(job)
@@ -168,6 +170,33 @@ func _start_next() -> void:
 		_frames = 0
 		return
 	set_process(false)
+
+
+## The queued job to bake next: the first whose picture is on screen now
+## (a long tray asks for its cards top to bottom, but the player may be
+## looking at the bottom of it), else the oldest.
+func _next_index() -> int:
+	for i in _queue.size():
+		var target := (_queue[i][1] as Callable).get_object() as Control
+		if target and _on_screen(target):
+			return i
+	return 0
+
+
+## Whether `c` is drawn and at least partly inside its scroll boxes and the window.
+static func _on_screen(c: Control) -> bool:
+	if not c.is_visible_in_tree():
+		return false
+	var rect := c.get_global_rect()
+	var view := c.get_viewport_rect()
+	if not view.intersects(rect):
+		return false
+	var parent := c.get_parent()
+	while parent:
+		if parent is Control and (parent as Control).clip_contents and not (parent as Control).get_global_rect().intersects(rect):
+			return false
+		parent = parent.get_parent()
+	return true
 
 
 func _deliver(job: Array) -> void:
