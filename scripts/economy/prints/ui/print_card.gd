@@ -45,6 +45,11 @@ func show_print(p: Dictionary, shown_on: WeaponData, thumbs: CosmeticThumbs) -> 
 	var fin := PrizePrints.finish_of(p)
 	set_title(fin.display_name.to_upper() if fin else "?")
 	set_rarity(PrintLook.rarity_color(p))
+	if fin:
+		set_rarity_frame(fin)
+		# The favourite heart sits at the bottom right.
+		_frame.gem_left = true
+	fill_with_thumbnail(CosmeticThumbs.BAND)
 	var serial := int(p.get("serial", 0))
 	set_tag(PrintLook.serial_text(serial), UiKit.AMBER if PrintLook.serial_tag(serial) != "" else UiKit.CYAN)
 	set_image(CosmeticThumbs.cached_print(p, shown_on))

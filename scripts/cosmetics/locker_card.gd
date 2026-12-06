@@ -105,6 +105,7 @@ func _show_art(thumbs: CosmeticThumbs) -> void:
 	_title.visible = item.slot != &"title"
 	_picture.texture = null
 	_picture.visible = CosmeticThumbs.can_bake(item)
+	fill_with_thumbnail(CosmeticThumbs.band(item))
 	if _picture.visible:
 		_picture.texture = CosmeticThumbs.cached(item, weapon)
 		if _picture.texture == null and thumbs:
@@ -160,12 +161,7 @@ func _title_art() -> Control:
 	for word in text.split(" "):
 		longest = maxi(longest, word.length())
 	var font_size := 30 if longest <= 8 and text.length() < 12 else (25 if longest <= 10 else 21)
-	var label := UiKit.sign_label(text, font_size, CosmeticItem.rarity_color(item.rarity).lerp(Color.WHITE, 0.35))
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	label.add_theme_constant_override("line_spacing", -8)
-	label.custom_minimum_size = Vector2(custom_minimum_size.x - 28, 0)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	MythicFx.dress(label, item)
-	plate.add_child(label)
+	if item.rarity != CosmeticItem.Rarity.COMMON:
+		font_size -= 3
+	plate.add_child(TitlePlaque.make(item, font_size, custom_minimum_size.x - 28))
 	return plate
