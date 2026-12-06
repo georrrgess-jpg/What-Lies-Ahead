@@ -49,6 +49,11 @@ FRAME_BOTTOM = -0.03
 GRIP_LOC = (0.0, -0.036, -0.116)
 GRIP_TILT = -15.0
 GRIP_SIZE = (0.064, 0.09, 0.19)
+## A short trigger guard: it brings the trigger back within the index finger's reach.
+GUARD_LEN = 0.06
+## The guard's bow: its bottom (where it ends, under the trigger's toe) and radius.
+GUARD_Z = FRAME_BOTTOM - 0.047
+GUARD_R = 0.028
 ## The marquee bulbs on each flank of the barrel.
 BULBS = 4
 BULB_Z = 0.052
@@ -64,9 +69,13 @@ TILT_R = 15.0
 TILT_L = 15.0
 ## The right index finger: its knuckle's fixed flex (the other joints close onto the trigger).
 INDEX_FLEX = (18.0, None, None)
+## The right thumb: laid forward along the frame's right side, under the slide
+## (the grip is too broad for it to reach round to the left), held straight.
+THUMB_FLEX_R = (0.0, 5.0, 5.0)
+THUMB_DIR_R = (0.3, 0.95, -0.03)
 SQUEEZE = 0.12
 ## Where each hand closes on the grip, up its axis from the grip's middle (right, left).
-GRIP_AT = (0.034, 0.008)
+GRIP_AT = (0.042, 0.012)
 
 
 def palette():
@@ -237,6 +246,22 @@ def rosette(M, gold):
     return parts
 
 
+def spur_guard(G, M, gold):
+    """The trigger guard: an open bow round the front of the trigger, hung from
+    the frame and ending under the trigger's toe in a gold ball (no strap back
+    to the grip: the middle finger wraps the grip just under the trigger)."""
+    y_trig = G["trigger"][0]
+    y1 = y_trig + GUARD_LEN * 0.6
+    r = GUARD_R
+    pts = []
+    for k in range(6):
+        a = math.radians(-90 + 18 * k)
+        pts.append((0, y1 - r + math.cos(a) * r, GUARD_Z + r + math.sin(a) * r))
+    pts.append((0, y1, FRAME_BOTTOM + 0.006))
+    return [tube("Guard", pts, 0.0065, m=M["dark"], segs=10),
+            sphere("GuardSpur", 0.0078, pts[0], m=gold, segs=12, rings=8)]
+
+
 def hands(G, M):
     """Both hands on the grip, human sized: the right hand closed round the grip
     with its index finger on the trigger, the left wrapped over its fingers."""
@@ -251,7 +276,7 @@ def hands(G, M):
     body = box_sdf((0.0, 0.07, (FRAME_BOTTOM + BODY_Z[0]) / 2), (1, 0, 0), (0, 1, 0), (0.025, 0.18, (BODY_Z[0] - FRAME_BOTTOM) / 2), corner=0.006)
     c_r = loc + up * GRIP_AT[0]
     right = grip_hand("R", tuple(c_r), tuple(up), FOREARM_R, M, [grip_box], scale=HAND_SCALE, squeeze=SQUEEZE, roll=ROLL_R, tilt=TILT_R,
-                      extra_obstacles=[trigger, body], finger_flex={"Index": INDEX_FLEX})
+                      extra_obstacles=[trigger, body], finger_flex={"Index": INDEX_FLEX}, thumb_flex=THUMB_FLEX_R, thumb_dir=THUMB_DIR_R)
     # The left hand closes round the grip with the right hand's fingers on its front and left side.
     pad = HAND_SCALE * 2 * FINGER_R
     over = box_sdf(tuple(loc + fwd * (pad * 0.5) + Vector((-pad * 0.3, 0, 0))), (1, 0, 0), tuple(fwd),
@@ -270,9 +295,10 @@ def build_grand_prize():
     ruby = mat("Ruby", "#ff2a4a", rough=0.15, emit=0.8)
     red = M["trim"]
 
-    grip_parts, G = grip("", GRIP_LOC, M, tilt=GRIP_TILT, size=GRIP_SIZE, body_bottom=FRAME_BOTTOM, panel="trim")
+    grip_parts, G = grip("", GRIP_LOC, M, tilt=GRIP_TILT, size=GRIP_SIZE, body_bottom=FRAME_BOTTOM, guard_len=GUARD_LEN, panel="trim")
     trig = [p for p in grip_parts if p.name in ("Trigger", "TriggerToe")]
-    grip_parts = [p for p in grip_parts if p not in trig and "GripCapLight" not in p.name]
+    grip_parts = [p for p in grip_parts if p not in trig and "GripCapLight" not in p.name and p.name != "Guard"]
+    grip_parts += spur_guard(G, M, gold)
     for p in trig:
         p.data.materials[0] = M["steel"]
         p.name = "Gold" + p.name     # the export node takes the name "Trigger"
