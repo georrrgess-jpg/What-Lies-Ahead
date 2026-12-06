@@ -6,7 +6,10 @@ extends Control
 ## also shows the view through its lens in a window), gloves are
 ## held in first person, kill effects pop a dummy zombie, tracers are fired
 ## across the stage, and banners and titles are shown on the player card.
-## The glow behind takes the colour of the item's rarity.
+## The backdrop wears the item's rarity like its card does (RarityFrame's
+## motifs, drawn big): a slate spot for Common, pinstripes for Rare, sparkles
+## for Epic, a turning gold sunburst and foil sweep for Legendary, circuit
+## chevrons for Mastery, and the red-gold flow with embers for Mythic.
 ##
 ##   var case := CosmeticShowcase.new()
 ##   case.show_item(item, weapon)       # weapon: what weapon cosmetics are shown on
@@ -19,20 +22,18 @@ const OPERATOR_ZOOM := 1.3
 var item: CosmeticItem
 var _case: Control
 var _glow: ColorRect
-var _glow_tween: Tween
 var _operator: OperatorPreview
 var _stage: LockerStage
 var _card_view: VBoxContainer
 var _banner: BannerView
-var _title: Label
+## Holds the title's plaque (TitlePlaque, rebuilt per title).
+var _title: CenterContainer
 var _card: PlayerCard
 var _hint: Label
 var _stamp: KitChip
 var _flash: ColorRect
 var _lens: KitPanel
 var _lens_view: SightPreview
-
-static var _spot_shader: Shader
 
 
 func _init() -> void:
@@ -46,7 +47,9 @@ func _init() -> void:
 	_case.mouse_filter = Control.MOUSE_FILTER_PASS
 	frame.add_child(_case)
 	_glow = ColorRect.new()
-	_glow.material = _spot_material()
+	# Showcase mode, the glow centred a little below the middle (RarityFrame).
+	_glow.color = Color(0.0, 0.6, 0.5, 1.0)
+	_glow.material = RarityFrame.material_for(CosmeticItem.Rarity.COMMON)
 	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_case.add_child(_glow)
@@ -78,11 +81,8 @@ func _build_card_view() -> void:
 	_banner.custom_minimum_size = Vector2(520, 150)
 	_banner.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_card_view.add_child(_banner)
-	_title = UiKit.arcade_label("", 56)
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_title.custom_minimum_size = Vector2(560, 0)
-	_title.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_title = CenterContainer.new()
+	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card_view.add_child(_title)
 	var caption := UiKit.label("ON YOUR PLAYER CARD", UiKit.SIZE_SMALL, UiKit.MUTED, true)
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -180,24 +180,14 @@ func _show_on_card(it: CosmeticItem) -> void:
 	if it.slot == &"banner":
 		_banner.set_banner(it)
 	else:
-		_title.text = it.display_name.to_upper()
-		_title.add_theme_color_override("font_color", CosmeticItem.rarity_color(it.rarity).lerp(Color.WHITE, 0.35))
-		MythicFx.dress(_title, it)
+		for old in _title.get_children():
+			old.queue_free()
+		_title.add_child(TitlePlaque.make(it, 48, 520.0))
 
 
-## The glow behind takes the item's rarity colour; a Mythic item's glow
-## breathes between red and gold.
+## The backdrop takes the item's rarity (its colour and motif).
 func _tint_glow(it: CosmeticItem) -> void:
-	var m := _glow.material as ShaderMaterial
-	if _glow_tween:
-		_glow_tween.kill()
-		_glow_tween = null
-	var base := CosmeticItem.rarity_color(it.rarity)
-	m.set_shader_parameter("tint", base)
-	if MythicFx.is_mythic(it):
-		_glow_tween = create_tween().set_loops()
-		_glow_tween.tween_property(m, "shader_parameter/tint", MythicFx.GOLD, 1.1).set_trans(Tween.TRANS_SINE)
-		_glow_tween.tween_property(m, "shader_parameter/tint", base, 1.1).set_trans(Tween.TRANS_SINE)
+	_glow.material = RarityFrame.material_for(it.rarity)
 
 
 ## The purchase moment: the case flashes, Sparks burst out of it and a stamp
@@ -222,22 +212,3 @@ func _fit_operator() -> void:
 	var extra := _case.size.y * (OPERATOR_ZOOM - 1.0) * 0.5
 	_operator.position = Vector2(0.0, -extra)
 	_operator.size = Vector2(_case.size.x, _case.size.y + extra * 2.0)
-
-
-func _spot_material() -> ShaderMaterial:
-	if _spot_shader == null:
-		_spot_shader = Shader.new()
-		_spot_shader.code = """shader_type canvas_item;
-uniform vec4 tint : source_color = vec4(0.42, 0.2, 0.72, 1.0);
-void fragment() {
-	vec2 d = (UV - vec2(0.5, 0.6)) * vec2(1.0, 1.25);
-	float g = smoothstep(0.78, 0.0, length(d));
-	vec3 glow = mix(vec3(0.42, 0.2, 0.72), tint.rgb, 0.55);
-	COLOR = vec4(mix(vec3(0.07, 0.05, 0.17), glow * 0.9, g * g), 1.0);
-	float rays = 0.5 + 0.5 * sin(atan(d.y, d.x) * 14.0 + TIME * 0.2);
-	COLOR.rgb += glow * rays * g * 0.22;
-	COLOR.rgb *= 1.0 - 0.35 * smoothstep(0.35, 0.75, abs(UV.y - 0.5) * 1.5);
-}"""
-	var m := ShaderMaterial.new()
-	m.shader = _spot_shader
-	return m

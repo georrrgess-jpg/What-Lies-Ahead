@@ -262,12 +262,23 @@ func set_item_rarity(item: CosmeticItem) -> void:
 	MythicFx.dress(_rarity, item)
 	MythicFx.dress(_title, item)
 	_rarity.custom_minimum_size.y = 3 if MythicFx.is_mythic(item) else 2
+	set_rarity_frame(item)
+
+
+## Only the rarity art behind the picture (RarityFrame), for `item`'s rarity.
+func set_rarity_frame(item: CosmeticItem) -> void:
 	if _frame == null:
 		_frame = RarityFrame.attach(self)
 		_holder.item_rect_changed.connect(_place_frame_art)
 		_col.item_rect_changed.connect(_place_frame_art)
 	_frame.show_rarity(item)
 	_place_frame_art()
+
+
+## A cosmetic thumbnail (CosmeticThumbs frames the item in a wide band of a
+## square picture) is cropped to fill the art area instead of fitted in it.
+func fill_with_thumbnail() -> void:
+	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 
 
 ## Tells the rarity frame where the picture is (its glow and gem follow it).

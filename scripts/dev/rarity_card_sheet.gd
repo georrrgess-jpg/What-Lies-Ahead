@@ -8,7 +8,9 @@ extends RefCounted
 ##
 ## Saves <shot>_1.png, <shot>_2.png and <shot>_3.png (four slots each); the
 ## first card of each sheet has keyboard focus (the hover look). The baked
-## thumbnails are saved in <shot>_thumbs/.
+## thumbnails are saved in <shot>_thumbs/. With --shot-cards=pages it instead
+## saves the pages that show cosmetic cards outside the Locker and Shop:
+## <shot>_prizes_collection.png, <shot>_prizes_counter.png, <shot>_career.png.
 
 const SLOTS := [
 	[&"weapon_finish", &"avatar", &"weapon_charm", &"title"],
@@ -17,8 +19,11 @@ const SLOTS := [
 ]
 
 
-func run(shot: Node, _menu: Node) -> void:
+func run(shot: Node, menu: Node) -> void:
 	var tree := shot.get_tree()
+	if String(shot.args.get("cards", "")) == "pages":
+		await _pages(shot, menu)
+		return
 	var layer := CanvasLayer.new()
 	layer.layer = 100
 	tree.root.add_child(layer)
@@ -79,3 +84,24 @@ func _pick(slot: StringName, r: int, page: int) -> CosmeticItem:
 	if found.is_empty():
 		return null
 	return found[-1] if page == 2 and slot == &"weapon_finish" else found[0]
+
+
+## The Prizes collection and counter, and the Career page, one still each.
+func _pages(shot: Node, menu: Node) -> void:
+	var tree := shot.get_tree()
+	var base := String(shot.path).get_basename()
+	for view: StringName in [&"collection", &"counter"]:
+		menu._show("prizes", false)
+		menu.page("prizes").show_view(view)
+		await _still(shot, "%s_prizes_%s.png" % [base, view])
+	menu._show("career", false)
+	await _still(shot, "%s_career.png" % base)
+	await tree.process_frame
+
+
+func _still(shot: Node, path: String) -> void:
+	var tree := shot.get_tree()
+	for i in 150:
+		await tree.process_frame
+	shot.get_viewport().get_texture().get_image().save_png(path)
+	print("[cards] saved " + path)

@@ -5,6 +5,7 @@ extends Control
 ##   banner         animated banner (art/shaders/mastery_banner.gdshader)
 ##   weapon_cell    glowing energy orb      title   name plate
 ##   other slots    rarity gem               stamp   Pier Pass stamp (no item)
+## Everything but a swatch sits on its rarity's art (RarityFrame).
 ## Locked rewards are shown greyed out with a padlock; `equipped` adds a ring.
 ## A Mythic reward wears an animated red-gold frame (MythicFx).
 
@@ -36,6 +37,16 @@ static func stamp(text: String, is_locked := false, min_size := Vector2(96, 96))
 
 
 func _ready() -> void:
+	if item and not (item.slot == &"weapon_finish" or item.slot == &"banner"):
+		# The item's rarity art behind the gem, orb or plate (RarityFrame).
+		var back := Control.new()
+		back.show_behind_parent = true
+		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		back.material = RarityFrame.material_for(item.rarity)
+		back.modulate.a = 0.45 if locked else 1.0
+		back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		back.draw.connect(func(): back.draw_rect(Rect2(Vector2.ZERO, back.size), Color(0.0, 0.5, 0.0, 1.0)))
+		add_child(back)
 	if item and (item.slot == &"weapon_finish" or item.slot == &"banner"):
 		_rect = ColorRect.new()
 		_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -45,7 +45,10 @@ var art_rect := Rect2():
 		queue_redraw()
 		_place_gem()
 ## The gem goes at the bottom left of the picture instead of the bottom right.
-var gem_left := false
+var gem_left := false:
+	set(v):
+		gem_left = v
+		_place_gem()
 var _item: CosmeticItem
 var _aura: Control
 var _gem: RarityGem

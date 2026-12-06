@@ -105,8 +105,7 @@ func _show_art(thumbs: CosmeticThumbs) -> void:
 	_title.visible = item.slot != &"title"
 	_picture.texture = null
 	_picture.visible = CosmeticThumbs.can_bake(item)
-	# Thumbnails frame the item in a wide band: crop to the art area.
-	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	fill_with_thumbnail()
 	if _picture.visible:
 		_picture.texture = CosmeticThumbs.cached(item, weapon)
 		if _picture.texture == null and thumbs:

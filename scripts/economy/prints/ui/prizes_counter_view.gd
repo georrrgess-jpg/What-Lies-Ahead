@@ -85,6 +85,8 @@ func _offer(fid: StringName, weapon: WeaponData) -> Control:
 	card.toggle_mode = false
 	card.set_rarity(rarity_col)
 	card.set_tag(CosmeticItem.rarity_name(fin.rarity).to_upper(), rarity_col)
+	card.set_rarity_frame(fin)
+	card.fill_with_thumbnail()
 	var held := PrizePrints.prints_of(fid).size()
 	card.set_status("%d held" % held if held > 0 else "not in your collection", UiKit.MUTED)
 	_page.thumbs.request(fin, func(tex: Texture2D): card.set_image(tex), weapon)

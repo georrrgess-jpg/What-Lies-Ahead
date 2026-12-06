@@ -296,8 +296,11 @@ func _frame(root: Node3D, item: CosmeticItem) -> void:
 		hi = hi.max(v)
 	var mid := (lo + hi) * 0.5
 	centre += right * mid.x + up * mid.y
-	var tan_y := tan(deg_to_rad(_camera.fov * 0.5)) * BAND.y
-	var tan_x := tan(deg_to_rad(_camera.fov * 0.5)) * BAND.x
+	# A head and shoulders may fill the band's full height (its box has room
+	# above the hat already).
+	var band := BAND * (Vector2(1.0, 1.22) if item.slot == &"avatar" else Vector2.ONE)
+	var tan_y := tan(deg_to_rad(_camera.fov * 0.5)) * band.y
+	var tan_x := tan(deg_to_rad(_camera.fov * 0.5)) * band.x
 	var dist := 0.0
 	for p in corners:
 		var l := p - centre

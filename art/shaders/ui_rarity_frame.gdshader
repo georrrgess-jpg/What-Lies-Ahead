@@ -199,7 +199,7 @@ void fragment() {
 			}
 			if (rarity == 3) {
 				vec2 q = sz * 0.5 - abs(p - sz * 0.5);
-				float f = filigree(q);
+				float f = filigree(q / clamp(min(sz.x, sz.y) / 150.0, 0.45, 1.0));
 				vec3 fc = mix(GOLD_LIGHT, GOLD, smoothstep(0.0, 1.0, UV.y));
 				col = mix(col, fc, f * 0.95);
 			}
