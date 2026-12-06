@@ -25,12 +25,21 @@ const CONTROLS := [
 	["Aim down sights", ["aim"]],
 	["Inspect weapon", ["inspect"]],
 	["Reload", ["reload"]],
-	["Quick melee / throw", ["melee", "throw"]],
+	["Quick melee", ["melee"]],
+	["Throw", ["throw"]],
 	["Primary / secondary / melee", ["weapon_1", "weapon_2", "weapon_3"]],
 	["Use the station, portals", ["interact"]],
 	["Start the next wave early", ["start_wave"]],
 	["Pause", ["pause"]],
 ]
+
+## Pad button and axis names for the controls reference.
+const PAD_BUTTONS := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
+	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB", JOY_BUTTON_LEFT_STICK: "L3",
+	JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_START: "START", JOY_BUTTON_BACK: "BACK",
+	JOY_BUTTON_DPAD_UP: "D-UP", JOY_BUTTON_DPAD_DOWN: "D-DOWN", JOY_BUTTON_DPAD_LEFT: "D-LEFT", JOY_BUTTON_DPAD_RIGHT: "D-RIGHT"}
+const PAD_AXES := {JOY_AXIS_LEFT_X: "LS", JOY_AXIS_LEFT_Y: "LS", JOY_AXIS_RIGHT_X: "RS", JOY_AXIS_RIGHT_Y: "RS",
+	JOY_AXIS_TRIGGER_LEFT: "LT", JOY_AXIS_TRIGGER_RIGHT: "RT"}
 
 ## Title row with the BACK button.
 var header: Control
@@ -194,27 +203,34 @@ func _choice(key: String, text: String, options: Array) -> void:
 	_rows[key] = {"buttons": buttons}
 
 
-## The controls reference: every action with the keys bound to it, read from
-## the input map so it always shows the real bindings.
+## The controls reference: every action with the keys bound to it and, after
+## them, its pad button, read from the input map so it always shows the real
+## bindings.
 static func controls_reference() -> Control:
 	# Actions registered at runtime by the player, so their keys show here too.
-	Player.ensure_dash_action()
-	WeaponController.ensure_melee_action()
+	GamepadInput.ensure()
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", UiKit.GAP_S)
+	col.add_theme_constant_override("separation", UiKit.GAP_XS)
 	col.add_child(UiKit.section("CONTROLS"))
 	for entry in CONTROLS:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", UiKit.GAP_S)
-		var l := UiKit.label(entry[0], 24, UiKit.CREAM)
+		var l := UiKit.label(entry[0], 22, UiKit.CREAM)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(l)
+		var pad := ""
 		for action in entry[1]:
 			var key := _key_name(action)
 			if key != "":
-				row.add_child(UiKit.key_glyph(key))
+				row.add_child(UiKit.key_glyph(key, 36))
+			if pad == "":
+				pad = _pad_name(action)
+		if pad != "":
+			var cap := UiKit.key_glyph(pad, 30)
+			cap.modulate = Color(UiKit.CYAN, 0.9)
+			row.add_child(cap)
 		col.add_child(row)
-	col.add_child(UiKit.label("Mouse wheel switches weapons too.", UiKit.SIZE_SMALL, UiKit.MUTED))
+	col.add_child(UiKit.label("Pad buttons in blue. Mouse wheel switches weapons too.", UiKit.SIZE_SMALL, UiKit.MUTED))
 	return col
 
 
@@ -233,6 +249,18 @@ static func _key_name(action: String) -> String:
 					return "LMB"
 				MOUSE_BUTTON_RIGHT:
 					return "RMB"
+	return ""
+
+
+## Short name of the pad button or stick bound to `action` ("" if none).
+static func _pad_name(action: String) -> String:
+	if not InputMap.has_action(action):
+		return ""
+	for event in InputMap.action_get_events(action):
+		if event is InputEventJoypadButton:
+			return PAD_BUTTONS.get((event as InputEventJoypadButton).button_index, "")
+		if event is InputEventJoypadMotion:
+			return PAD_AXES.get((event as InputEventJoypadMotion).axis, "")
 	return ""
 
 
