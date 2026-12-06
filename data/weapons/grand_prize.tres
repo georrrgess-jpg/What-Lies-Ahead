@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/requirement.gd" id="2"]
+[ext_resource type="PackedScene" path="res://art/models/grand_prize.glb" id="3"]
+[ext_resource type="Script" path="res://scripts/weapons/reloads/grand_prize_reload.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/weapons/views/grand_prize_view.gd" id="5"]
+
+[sub_resource type="Resource" id="unlock"]
+script = ExtResource("2")
+kind = 2
+target = &"demolition_derby"
+
+[resource]
+script = ExtResource("1")
+id = &"grand_prize"
+sort_order = 135
+category = "Hand Cannon"
+slot_class = "secondary"
+display_name = "Grand Prize"
+role = "The prize at the very top of the prize wall: a gold-plated .50 hand cannon, held in both hands. Every round drops a shambler where it stands, puts a brute on its heels and takes a big bite out of anything bigger. Seven rounds, a heavy kick that throws the muzzle high and a slow raise and reload are all it asks in return. Won by clearing Demolition Derby."
+unlock = SubResource("unlock")
+magazine_size = 7
+reserve_start = 42
+reserve_max = 70
+reload_time = 2.5
+emergency_recharge_interval = 1.1
+automatic = false
+fire_interval = 0.3
+damage = 120.0
+pellets = 1
+spread_degrees = 0.3
+spread_bloom = 1.4
+spread_bloom_max = 3.2
+spread_recovery = 7.0
+max_range = 75.0
+falloff_start = 25.0
+falloff_end = 60.0
+falloff_min_scale = 0.7
+headshot_multiplier = 1.8
+heavy_damage_scale = 1.3
+boss_damage_scale = 0.85
+knockback = 4.2
+ads_fov_scale = 0.78
+ads_time = 0.22
+ads_spread_scale = 0.3
+ads_depth = 0.1
+first_shot_accurate = true
+reticle_style = "bracket"
+recoil_kick = 4.2
+recoil_yaw = 0.8
+view_kick = 0.11
+shake = 0.34
+tracer_color = Color(1, 0.78, 0.26, 1)
+tracer_width = 0.09
+viewmodel = ExtResource("3")
+view_position = Vector3(0.2, -0.2, -0.52)
+view_rotation_degrees = Vector3(0, 0, -2)
+reload_script = ExtResource("4")
+view_script = ExtResource("5")
+fire_sound = &"gp_fire"
+reload_sound = &"gp_reload"
+empty_sound = &"empty_click"
+equip_sound = &"gp_equip"
+fire_pitch_variance = 0.04
+move_speed_scale = 0.95
+equip_time = 0.45
+rank_xp = PackedInt32Array(600, 1500, 3000, 5000, 7500)
