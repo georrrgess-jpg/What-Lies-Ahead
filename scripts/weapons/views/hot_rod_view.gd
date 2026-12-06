@@ -32,6 +32,13 @@ const CYCLE_START := 0.12
 const OPEN_TIME := 0.14
 const OPEN_HOLD := 0.04
 const CLOSE_TIME := 0.12
+## While the lever is worked the rifle is canted (degrees: muzzle up, turn,
+## top away to the right) and lifted (model units), so the loop and the hand
+## riding it swing up into view; how fast it eases in after the shot and out after the throw.
+const CYCLE_TILT := Vector3(7.0, 4.0, -20.0)
+const CYCLE_LIFT := Vector3(-0.01, 0.05, 0.0)
+const TILT_IN := 0.12
+const TILT_OUT := 0.16
 ## Where in the throw the case leaves the port, its throw (model units/s), spin and life.
 const EJECT_AT := 0.75
 const CASE_VELOCITY := Vector3(0.55, 1.3, 0.4)
@@ -174,11 +181,21 @@ func update(v: WeaponView, delta: float) -> void:
 			_ejected = true
 			eject(v)
 	pose_action(v, k)
+	_pose_tilt(v)
 	var fall := clampf(_since_shot / FALL_TIME, 0.0, 1.0) if _down else 0.0
 	_pose_hammer(v, k, fall)
 	if _trigger:
 		var pull := sin(clampf(_since_shot / 0.1, 0.0, 1.0) * PI) if _since_shot >= 0.0 else 0.0
 		_trigger.transform = v.rest_transform("Trigger") * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(TRIGGER_PULL * pull)), Vector3.ZERO)
+
+
+## Cants and lifts the rifle while the lever is worked (rest otherwise).
+func _pose_tilt(v: WeaponView) -> void:
+	var shut := CYCLE_START + OPEN_TIME + OPEN_HOLD + CLOSE_TIME
+	var e := 0.0
+	if _cycle and _since_shot > 0.0:
+		e = smoothstep(0.0, CYCLE_START + TILT_IN, _since_shot) * (1.0 - smoothstep(shut - 0.04, shut + TILT_OUT, _since_shot))
+	v.model.transform = v.rest_transform("Root") * Transform3D(Basis.from_euler(CYCLE_TILT * (e * PI / 180.0)), CYCLE_LIFT * e)
 
 
 ## How far the lever is thrown (0 shut, 1 open) `t` seconds after the shot.

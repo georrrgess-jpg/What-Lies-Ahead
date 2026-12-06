@@ -20,7 +20,7 @@ scripts/weapons/views/hot_rod_view.gd and scripts/weapons/reloads/hot_rod_reload
   Hammer     on its pin behind the receiver (cocked at rest, falls on a shot)
   Bolt       slides back out of the receiver when the lever opens
   Trigger    the trigger
-  Gate       the loading gate on the right flank, hinged at its front edge
+  Gate       the loading gate on the left flank under the stacks, hinged at its front edge
   Needle     the tach gauge's needle (turns about the gauge's axis, local X)
   Casing     the spent case thrown out of the top (hidden at rest)
   LoadRound  the round the left hand thumbs into the gate (hidden at rest)
@@ -74,9 +74,10 @@ STACK_Y = (0.047, 0.07, 0.093)
 ## The tach gauge on the left flank: centre (y, z) and radius.
 GAUGE = (0.004, 0.012)
 GAUGE_R = 0.0125
-## Hammer pin, the gate (right flank: back, front, centre height) and the round.
+## Hammer pin, the gate (left flank, under the stacks, where the left hand
+## reaches it: back, front, centre height) and the round.
 HAMMER_PIN = (0.0, -0.036, 0.008)
-GATE_Y0, GATE_Y1, GATE_Z = 0.042, 0.088, 0.004
+GATE_Y0, GATE_Y1, GATE_Z = 0.042, 0.088, -0.012
 ROUND_R, ROUND_LEN = 0.0055, 0.052
 
 
@@ -181,12 +182,12 @@ def receiver(M, flame_core):
 
 def stock(M, flame_core):
     """The candy-red stock: a low tang behind the receiver (the hammer rides
-    in it), a comb under the eye and a chrome butt plate."""
+    in it), a comb under the eye and a cream butt pad (a whitewall)."""
     outline = [(REC_Y0 + 0.002, REC_ZB + 0.002), (-0.075, -0.04), (-0.165, -0.1), (-0.165, 0.02), (-0.1, 0.023),
                (-0.075, 0.006), (REC_Y0 + 0.002, 0.004)]
     parts = [
         side_profile("Stock", outline, 0.044, (0, 0, 0), M["shell"], bevel=0.008),
-        side_profile("ButtPlate", [(-0.165, -0.102), (-0.173, -0.102), (-0.173, 0.022), (-0.165, 0.022)], 0.046, (0, 0, 0), M["steel"], bevel=0.004),
+        side_profile("ButtPlate", [(-0.165, -0.102), (-0.173, -0.102), (-0.173, 0.022), (-0.165, 0.022)], 0.046, (0, 0, 0), M["pink"], bevel=0.004),
         # The tang: a chrome strap along the stock's top behind the receiver.
         box("Tang", (0.016, 0.05, 0.003), (0, -0.054, 0.0055), bevel=0.001, m=M["steel"]),
     ]
@@ -363,12 +364,12 @@ def trigger(M):
 
 
 def gate(M):
-    """The loading gate: a chrome plate on the right flank hinged at its front."""
+    """The loading gate: a chrome plate on the left flank hinged at its front."""
     gy = (GATE_Y0 + GATE_Y1) / 2
-    x = REC_HW + 0.0012
+    x = -REC_HW - 0.0012
     return [
-        box("GatePlate", (0.0028, GATE_Y1 - GATE_Y0, 0.022), (x, gy, GATE_Z), bevel=0.001, m=M["steel"]),
-        box("GateLip", (0.0034, 0.008, 0.014), (x + 0.0005, GATE_Y0 + 0.004, GATE_Z), bevel=0.0012, m=M["steel"]),
+        box("GatePlate", (0.0028, GATE_Y1 - GATE_Y0, 0.018), (x, gy, GATE_Z), bevel=0.001, m=M["steel"]),
+        box("GateLip", (0.0034, 0.008, 0.012), (x - 0.0005, GATE_Y0 + 0.004, GATE_Z), bevel=0.0012, m=M["steel"]),
     ]
 
 
@@ -405,7 +406,7 @@ def build_hot_rod():
 
     gx, gy = GAUGE
     casing_c = (0.0, 0.045, 0.04)
-    load_c = (REC_HW + 0.012, GATE_Y0 - ROUND_LEN / 2 - 0.004, GATE_Z)
+    load_c = (-REC_HW - 0.012, GATE_Y0 - ROUND_LEN / 2 - 0.004, GATE_Z)
     decal = [side_emblem("Emblem", star_outline(0.011, 0.0048), -0.0228, -0.125, -0.038, M["decal"], depth=0.003)]
     groups = {
         "Shell": (shell, (0, 0, 0), None),
@@ -417,7 +418,7 @@ def build_hot_rod():
         "Hammer": (hammer(M), HAMMER_PIN, None),
         "Bolt": (bolt(M), (0, 0.0, 0.041), None),
         "Trigger": (trigger(M), (0, 0.012, REC_ZB), None),
-        "Gate": (gate(M), (REC_HW + 0.0012, GATE_Y1, GATE_Z), None),
+        "Gate": (gate(M), (-REC_HW - 0.0012, GATE_Y1, GATE_Z), None),
         "Casing": (round_parts("Casing", M, brass, casing_c, with_bullet=False), casing_c, None),
         "LoadRound": (round_parts("LoadRound", M, brass, load_c), load_c, None),
         "Decal": (decal, (0, 0, 0), None),
@@ -428,7 +429,7 @@ def build_hot_rod():
         "SightMount": ((0, 0.05, RAIL_TOP), None),
         "EjectPoint": ((0, 0.045, RAIL_TOP + 0.004), None),
         "VentPoint": (throats[1], None),
-        "GateMouth": ((REC_HW + 0.004, GATE_Y0 + 0.002, GATE_Z), None),
+        "GateMouth": ((-REC_HW - 0.004, GATE_Y0 + 0.002, GATE_Z), None),
         "CharmPoint": (charm_point, None),
     }
     for k, t in enumerate(throats):

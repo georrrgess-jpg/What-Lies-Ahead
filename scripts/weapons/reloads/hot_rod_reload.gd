@@ -1,33 +1,37 @@
 extends RefCounted
-## Hot Rod "side gate": the rifle rolls over to bring its loading gate (right
-## flank) up to the eye, the left hand lets go of the forend, drops under and
-## comes back pinching a round; it thumbs it nose first into the gate (the
-## gate swings in, a spring click) and dips for the next, one per missing
-## round (HotRodMode: a partial reload is shorter). Then the hand goes back
-## to the forend, the rifle rolls level, and if the chamber ran dry the lever
+## Hot Rod "side gate": the rifle is canted to bring its loading gate (left
+## flank, under the stacks) round to the eye, the left hand lets go of the
+## forend, drops under and comes back pinching a round; it thumbs it nose
+## first into the gate (the gate swings in, a spring click) and dips for the
+## next, one per missing round (HotRodMode: a partial reload is shorter).
+## Then the hand goes back to the forend, the rifle rolls level, and if the chamber ran dry the lever
 ## is thrown once to chamber a round.
 ##
-## The hand is placed from the round: the round (LoadRound) rides in the
-## palm between thumb and index finger, and the arm is solved so the round
-## follows its path into the gate.
+## The hand is placed from the round: the round (LoadRound) rides between
+## thumb and index finger (PINCH), and the arm is placed so the round follows
+## its path into the gate.
 
-## The rifle rolled over (model root): lift of the muzzle, turn, roll top to
-## the left (degrees) and a shift (model units).
-const ROLL := Vector3(10.0, 12.0, 62.0)
-const SHIFT := Vector3(-0.07, 0.06, 0.03)
+## The rifle canted (model root): lift of the muzzle, turn in, roll top away
+## to the right (degrees, turning the left flank up) and a shift up and in (model units).
+const ROLL := Vector3(10.0, 8.0, -30.0)
+const SHIFT := Vector3(-0.04, 0.06, -0.03)
 ## A round's path, relative to the gate mouth (model space): where it waits
 ## low, where it lines up behind the gate, and how far it is pushed in.
-const LOW := Vector3(0.07, -0.08, 0.1)
-const LINE_UP := Vector3(0.012, -0.004, 0.05)
-const PUSH := Vector3(-0.012, 0.0, -0.05)
+const LOW := Vector3(-0.035, -0.06, 0.03)
+const LINE_UP := Vector3(-0.016, -0.004, 0.03)
+const PUSH := Vector3(0.02, 0.0, -0.06)
 ## Within a round (0-1): lining up, pushed home, back down.
 const AIM_END := 0.42
 const PUSH_END := 0.66
 ## The gate swings in as the round passes (degrees about its hinge).
-const GATE_DEG := -30.0
-## The round between the left thumb and index finger (palm space), and its turn (degrees).
-const PINCH := Vector3(0.012, -0.03, -0.075)
-const PINCH_TURN := Vector3(0.0, 0.0, 0.0)
+const GATE_DEG := 30.0
+## The loading hand (model space): where its fingers point (forward, up and
+## in, so the forearm runs back, down and out to the left towards the elbow)
+## and where the back of the hand faces (out to the left: the palm towards the gate).
+const FINGERS := Vector3(0.25, 0.55, -0.8)
+const BACK := Vector3(-0.9, 0.3, 0.0)
+## The round between the thumb and index fingertips (palm space).
+const PINCH := Vector3(0.02, -0.02, -0.08)
 ## The dry chamber's throw: when it starts after the roll back begins, and how long it takes.
 const THROW_AT := 0.1
 const THROW_TIME := 0.3
@@ -141,8 +145,11 @@ func _left_hand(t: float, close_at: float) -> void:
 	_round.visible = show
 	if _gate:
 		_gate.transform = _v.rest_transform("Gate") * Transform3D(Basis(Vector3.UP, deg_to_rad(GATE_DEG * gate)), Vector3.ZERO)
-	# The round lies along the gate (model -Z), between thumb and index finger.
-	var pinch := Transform3D(Basis.from_euler(PINCH_TURN * (PI / 180.0)), PINCH)
-	var carry := Transform3D(_mouth.basis, at) * pinch.affine_inverse() * _palm.transform.affine_inverse()
+	# The round lies along the gate (model -Z), pinched at PINCH: the palm is
+	# placed so that point is on the round's path.
+	var palm_rest := _v.rest_transform("ArmL") * _palm.transform
+	var turn := Basis.looking_at(FINGERS, BACK) * Basis.from_scale(palm_rest.basis.get_scale())
+	var carry := Transform3D(turn, at - turn * PINCH) * _palm.transform.affine_inverse()
 	_arm.transform = _v.rest_transform("ArmL").interpolate_with(carry, hold)
-	_round.transform = _arm.transform * _palm.transform * pinch
+	var tips: Vector3 = _arm.transform * _palm.transform * PINCH
+	_round.transform = Transform3D(_mouth.basis, tips)
