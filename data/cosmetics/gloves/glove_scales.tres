@@ -12,7 +12,7 @@ target = &"tidal_tunnels"
 script = ExtResource("1")
 id = &"glove_scales"
 display_name = "Mermaid Scales"
-description = "Shimmering scales from the deepest tunnel."
+description = "Shimmering scales from the deepest tunnel, with sea light rippling along them."
 slot = &"gloves"
 rarity = 2
 requirement = SubResource("req")
@@ -21,6 +21,8 @@ params = {
 "pattern": "scales",
 "pattern_on": ["Glove", "Sleeve"],
 "metallic": 0.4,
-"roughness": 0.25
+"roughness": 0.25,
+"flow": 1.0,
+"flow_color": "#b8fff0"
 }
 sort_order = 6207

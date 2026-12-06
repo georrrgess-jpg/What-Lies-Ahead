@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"sightx_arcade"
 display_name = "Arcade Cabinet"
-description = "A mini arcade cabinet with a lit marquee, a joystick and buttons, and a pixel space invader for a reticle."
+description = "A mini arcade cabinet with a lit marquee, a joystick and buttons, and a pixel space invader for a reticle that breathes in and out."
 slot = &"weapon_sight"
 rarity = 2
 price = 1500
@@ -14,6 +14,7 @@ colors = PackedColorArray(0.45, 1, 0.4, 1, 1, 0.3, 0.7, 1)
 params = {
 "optic": "Arcade",
 "reticle": "invader",
-"reticle_degrees": 1.0
+"reticle_degrees": 1.0,
+"reticle_motion": "breathe"
 }
 sort_order = 6210

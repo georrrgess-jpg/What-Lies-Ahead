@@ -162,6 +162,14 @@ def suites(args, out):
         Check("throwables: bot prize_pier", godot(["--fixed-fps", "60", "--", "--autoplay=clear", "--level=prize_pier", "--difficulty=standard", "--throws=all"]),
               _throw_bot, timeout=1500, profile="level40"),
     ]
+    wear = "fin_jackpot,cell_prism,charm_crown,sightx_gemcut,decal_holo_heart,glove_golden"
+    s["rarity"] = [
+        Check("rarity audit", godot(["--script", "res://tools/rarity_audit.gd"]),
+              has(r"\[rarity\] RESULT (\d+) items, (\d+) violations", lambda m: m.group(2) == "0"), timeout=600),
+        Check("rarity: bot prize_pier (Legendary kit)", godot(["--fixed-fps", "60", "--", "--autoplay=clear", "--level=prize_pier",
+                                                                "--difficulty=standard", "--wear=" + wear]),
+              _rarity_bot, timeout=1500, profile="level40"),
+    ]
     s["release"] = s["boot"] + s["ui"] + s["economy"] + s["sound"] + [bot("prize_pier", None, "standard", "bot prize_pier")]
     for item in args.suites:
         if item.startswith("weapon="):
@@ -210,6 +218,15 @@ def suites(args, out):
                              lambda log, p=f"{out}/shot_{lv}.png": (os.path.exists(p), p), timeout=600, info="look at it", profile="level40"))
             s[item] = lst
     return imp, s
+
+
+def _rarity_bot(log):
+    """A bot clear wearing Legendary items: a victory, and every worn item counted the kills."""
+    ok, detail = has(r"\[dev\] RESULT victory=(\w+).*?min_hp=(\d+)", lambda m: m.group(1) == "true")(log)
+    tally = re.findall(r"\[dev\] TALLY (.*)", log)
+    counts = re.findall(r"(\w+)=(\d+)", tally[-1]) if tally else []
+    counted = bool(counts) and all(int(n) > 0 for _, n in counts)
+    return ok and counted, (detail[:90] + "  tally " + (tally[-1] if tally else "missing"))[:200]
 
 
 def _throw_bot(log):

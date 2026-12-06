@@ -6,11 +6,12 @@
 script = ExtResource("1")
 id = &"charm_crown"
 display_name = "Champion's Crown"
-description = "Heavy is the gun that wears the crown."
+description = "Heavy is the gun that wears the crown. It turns slowly on its ring and jolts on every kill."
 slot = &"weapon_charm"
 rarity = 3
 price = 3000
 params = {
-"charm": "Crown"
+"charm": "Crown",
+"twirl": 40.0
 }
 sort_order = 5311

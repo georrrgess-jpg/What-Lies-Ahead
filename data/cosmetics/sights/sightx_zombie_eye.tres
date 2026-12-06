@@ -6,13 +6,14 @@
 script = ExtResource("1")
 id = &"sightx_zombie_eye"
 display_name = "Zombie Eye"
-description = "A bloodshot eyeball with green lids for a housing, and a slit pupil for a reticle."
+description = "A bloodshot eyeball with green lids for a housing, and a slit pupil for a reticle that breathes in and out."
 slot = &"weapon_sight"
 rarity = 2
 price = 2500
 colors = PackedColorArray(0.7765, 1, 0.2275, 1, 0.4784, 0.8392, 0.3608, 1)
 params = {
 "optic": "Eye",
-"reticle": "slit"
+"reticle": "slit",
+"reticle_motion": "breathe"
 }
 sort_order = 6190

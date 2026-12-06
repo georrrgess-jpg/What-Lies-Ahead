@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"op_windup"
 display_name = "Wind-Up Wally"
-description = "A tin toy from the prize shelf that wound itself up and walked off. Needs a turn of the key every wave."
+description = "A tin toy from the prize shelf that wound itself up and walked off. A tin gleam runs along its arms, and a gold shine sweeps them on every kill."
 slot = &"avatar"
 rarity = 3
 price = 10000
@@ -15,6 +15,8 @@ params = {
 "model": "res://art/models/operator_windup.glb",
 "kit": "Gauntlet",
 "metallic": 0.5,
-"roughness": 0.3
+"roughness": 0.3,
+"flow": 1.0,
+"flow_color": "#ffd56a"
 }
 sort_order = 1321

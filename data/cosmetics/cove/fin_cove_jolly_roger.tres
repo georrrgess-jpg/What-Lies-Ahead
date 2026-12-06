@@ -12,7 +12,7 @@ target = &"skull_harbor"
 script = ExtResource("1")
 id = &"fin_cove_jolly_roger"
 display_name = "Jolly Roger"
-description = "Red and cream sail stripes from the Barnacle Queen, on ship's-timber trim with brass pins."
+description = "Red and cream sail stripes from the Barnacle Queen, on ship's-timber trim with brass pins. Sunlight ripples along the stripes."
 slot = &"weapon_finish"
 rarity = 2
 requirement = SubResource("req")
@@ -26,6 +26,8 @@ params = {
 "color_d": Color(0.122, 0.659, 0.62, 1),
 "roughness": 0.55,
 "metallic": 0.0
-}
+},
+"sheen": "#fff0c8",
+"sheen_text": "sunlight ripples along the sail stripes"
 }
 sort_order = 10431

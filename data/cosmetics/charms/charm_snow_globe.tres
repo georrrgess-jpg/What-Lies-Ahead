@@ -12,11 +12,12 @@ target = &"summit_lodge"
 script = ExtResource("1")
 id = &"charm_snow_globe"
 display_name = "Snow Globe"
-description = "Shake it for a tiny blizzard over a tiny pine."
+description = "A tiny blizzard over a tiny pine, turning slowly on its ring."
 slot = &"weapon_charm"
 rarity = 2
 requirement = SubResource("req")
 params = {
-"charm": "SnowGlobe"
+"charm": "SnowGlobe",
+"twirl": 35.0
 }
 sort_order = 5208

@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"fin_glitch"
 display_name = "Corrupted"
-description = "Something went wrong with this one. That is the point."
+description = "Something went wrong with this one. That is the point: slices jump, blocks flash and scanlines roll through it."
 slot = &"weapon_finish"
 rarity = 3
 price = 3250

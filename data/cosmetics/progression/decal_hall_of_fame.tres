@@ -12,12 +12,13 @@ amount = 48
 script = ExtResource("1")
 id = &"decal_hall_of_fame"
 display_name = "Hall of Fame"
-description = "A pink star from the boardwalk walk of fame, rimmed in gold."
+description = "A pink star from the boardwalk walk of fame, rimmed in gold, a glint sweeping across it like a camera flash."
 slot = &"weapon_decal"
 rarity = 2
 requirement = SubResource("req")
 colors = PackedColorArray(1.000, 0.420, 0.720, 1, 1.000, 0.780, 0.240, 1, 0.165, 0.063, 0.255, 1)
 params = {
-"emblem": "Star"
+"emblem": "Star",
+"shader": "res://art/shaders/decal_glint.gdshader"
 }
 sort_order = 4211

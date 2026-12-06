@@ -86,6 +86,7 @@ static func apply(model: Node3D, _weapon: WeaponData, loadout: Dictionary) -> vo
 	_apply_charm(model, loadout.get("charm"))
 	_apply_cell_animation(model, cell)
 	_apply_finish_pulse(model, _weapon, finish)
+	RarityReaction.attach(model, _weapon, loadout)
 	LavaLampoonView.dress_lamp(model, cell)
 	WeaponSights.apply(model, _weapon, loadout.get("sight"))
 
@@ -153,6 +154,7 @@ static func finish_material(finish: CosmeticItem, base: StandardMaterial3D, is_t
 		s.metallic = float(finish.params.get("metallic", 0.0)) * (0.8 if is_trim else 1.0)
 		s.roughness = float(finish.params.get("roughness", 0.5))
 		out = s
+	RarityFx.dress_finish(out, finish)
 	_materials[key] = out
 	return out
 
@@ -307,6 +309,7 @@ static func arm_material(look: CosmeticItem, mat_name: String, base: StandardMat
 			s.emission = col
 			s.emission_energy_multiplier = float(p["glow"])
 		out = s
+	RarityFx.dress_arm(out, look, mat_name)
 	_materials[key] = out
 	return out
 
@@ -450,6 +453,7 @@ static func _apply_charm(model: Node3D, charm: CosmeticItem) -> void:
 	var spin_name := "Charm_" + String(charm.params.get("charm", "")) + "Spin"
 	swing.setup(mesh, model, anchor)
 	swing.add_spinner(prop_mesh(CHARMS_SCENE, spin_name), prop_transform(CHARMS_SCENE, spin_name), float(charm.params.get("spin", 0.0)))
+	swing.set_twirl(float(charm.params.get("twirl", 0.0)))
 	if anchor:
 		anchor.add_child(swing)
 	else:

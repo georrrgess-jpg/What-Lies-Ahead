@@ -56,6 +56,45 @@ not stars (wave clear, level-up, contract) add up in one "+N" above the counter.
 results screen (`data/ui/results_sparks.tres`) counts up the run's Arcade Tokens with the
 breakdown and the contracts.
 
+## The Rarity Code
+
+A rarity is a promise about what the item **does**, and its price pays for that
+(`scripts/cosmetics/rarity_code.gd`, `RarityCode`; shown on every item signboard and in the
+**Rarity Guide**, the star button or the rarity chip of the signboard in the Locker and the Shop):
+
+| Rarity | Word | What it does | Why it costs what it does |
+| --- | --- | --- | --- |
+| Common | PAINT | a clean paint job: solid colours or a simple print; still | 250, the ladder |
+| Rare | PATTERN | a printed pattern or a special material (chrome, pearl, glitter, wood); still | 750: the pattern or the material |
+| Epic | ALIVE | something on it moves: an animated pattern or a travelling sheen, a twirling charm, a pulsing cell, a moving reticle, a glinting decal, flowing gloves | 1,500 and up: the motion |
+| Legendary | REACTIVE | alive, and it answers kills made with it, and keeps a **kill tally** | 3,000 and up: the reaction and the tally |
+| Mastery | EARNED | only earned by mastering a weapon; never sold | not for sale |
+| Mythic | MYTHIC | everything above, plus the Mythic aura and red-gold flow | the rarest prizes and one showpiece |
+
+**Legendary reactions** (`RarityReaction`, added to the weapon by `WeaponCosmetics.apply`): on
+a kill with the weapon wearing it, a finish sends a gold shine from the grip to the muzzle
+with a flash (a finish with its own shader reaction, `params.pulse`, keeps that instead),
+gloves and operators get the same sweep over the hands, a cell flares white-hot, a charm
+jolts (`WeaponCharm.jolt`), a sight's reticle flashes and a decal shines. Settings
+"Reduce motion" turns the reactions off and holds the Epic sheens and the title shimmer still
+(the tally still counts).
+**The tally** (`KillTally`, `Profile.section("tallies")`, keyed by item id): every kill
+counts once for each Legendary or Mythic item worn for it (the weapon's finish, cell,
+decal, charm and sight, and the gloves, operator, kill effect, tracer, banner and title).
+It shows on the signboard ("REACTIVE: ... · 1,284 kills", owned items only) and on a gold
+plate above the weapon while it is inspected.
+
+**The audit.** `tools/rarity_audit.gd` (`python3 tools/dev/check.py rarity`) holds all 623
+cosmetics to the code and fails on any violation: a moving Common or Rare, a chrome
+Common, a plain Rare finish, a still Epic or Legendary, a description that does not say
+what moves, a Legendary with no kill reaction, a Mastery item for sale. The same suite
+clears Prize Pier on Standard with a Legendary kit worn and checks every tally counted.
+Update 26 took it from 126 violations to 0: 26 items moved up to Epic because they already
+moved (17 of them sold, now 1,500), Seafoam Chrome moved from Common to Rare (750) and
+Sunset Fade (earned, a still gradient) from Rare to Common; 18 still Epic finishes gained
+a travelling sheen (`params.sheen`), and still Epic cells, charms, decals, sights, gloves
+and operators gained motion (below), with their descriptions saying what moves.
+
 ## Spending Arcade Tokens
 
 **A weapon bought outright.** A weapon whose `WeaponData.token_price` is above 0 can be
@@ -106,7 +145,8 @@ among the picks. An item is in the shop when its
 `CosmeticItem.price` is above 0; it is owned once bought. A `requirement` on a priced
 item only gates the purchase (sights that open at a mastery rank).
 
-For sale (336 items, 497,000 Arcade Tokens, sights included and Madame Fortuna's 20,000; 269 items and
+For sale (338 items, 514,500 Arcade Tokens, sights included and Madame Fortuna's 20,000; 500,000 before the
+update 26 Rarity Code moved 17 sold items up to Epic; 269 items and
 416,250 Arcade Tokens before the update 24 gear; 239 items and
 376,500 Arcade Tokens before the update 16 skins and the two rewards the new guns moved to the Shop; 206 items
 and 315,000 Arcade Tokens before the update 13 cosmetics and the Mythic operator; 277,350 before the

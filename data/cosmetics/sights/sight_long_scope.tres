@@ -13,7 +13,7 @@ amount = 1
 script = ExtResource("1")
 id = &"sight_long_scope"
 display_name = "Lancer Scope"
-description = "A long scope made for the Rail Lancer: line up the far end of the pier."
+description = "A long scope made for the Rail Lancer, a glint running across its reticle: line up the far end of the pier."
 slot = &"weapon_sight"
 weapon_id = &"rail_lancer"
 rarity = 2
@@ -24,6 +24,7 @@ params = {
 "optic": "Scope",
 "reticle": "scope",
 "reticle_degrees": 0.5,
-"zoom": 1.9
+"zoom": 1.9,
+"reticle_motion": "glint"
 }
 sort_order = 6090

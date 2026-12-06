@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"fin_cove_doubloons"
 display_name = "Sunken Doubloons"
-description = "A reef-crusted wreck gives up its hoard: skull-stamped gold doubloons half buried in barnacles and verdigris, glinting under the green."
+description = "A reef-crusted wreck gives up its hoard: skull-stamped gold doubloons half buried in barnacles and verdigris, a gold glint running across them under the green."
 slot = &"weapon_finish"
 rarity = 2
 price = 2000
@@ -17,6 +17,8 @@ params = {
 "pattern": 3,
 "color_b": Color(0.9490, 0.7412, 0.2275, 1),
 "color_c": Color(0.2941, 0.7686, 0.6314, 1)
-}
+},
+"sheen": "#ffd56a",
+"sheen_text": "a gold glint runs across the doubloons"
 }
 sort_order = 2413

@@ -14,9 +14,9 @@ id = &"charmx_lava_lamp"
 display_name = "Lava Lamp"
 description = "A tiny lava lamp whose glowing blobs drift round and round inside the glass. Sold once you clear Lava Lagoon."
 slot = &"weapon_charm"
-rarity = 1
+rarity = 2
 requirement = SubResource("req")
-price = 750
+price = 1500
 params = {
 "charm": "LavaLamp",
 "spin": 45

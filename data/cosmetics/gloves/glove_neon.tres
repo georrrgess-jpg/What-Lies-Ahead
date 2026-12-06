@@ -12,7 +12,7 @@ target = &"neon_skyline"
 script = ExtResource("1")
 id = &"glove_neon"
 display_name = "Neon Runner"
-description = "Glowing circuit lines for fast hands in a bright city."
+description = "Glowing circuit lines for fast hands in a bright city, with neon pulses running along them."
 slot = &"gloves"
 rarity = 2
 requirement = SubResource("req")
@@ -20,6 +20,8 @@ colors = PackedColorArray(0.07843, 0.06275, 0.1647, 1, 1, 0.2471, 0.6431, 1, 1, 
 params = {
 "pattern": "neon",
 "pattern_on": ["Glove", "Sleeve"],
-"glow": 2.0
+"glow": 2.0,
+"flow": 1.0,
+"flow_color": "#ff4fd8"
 }
 sort_order = 6206

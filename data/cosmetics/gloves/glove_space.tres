@@ -12,7 +12,7 @@ target = &"launch_pad"
 script = ExtResource("1")
 id = &"glove_space"
 display_name = "Space Gauntlets"
-description = "Pressurised, insulated and covered in stars."
+description = "Pressurised, insulated and covered in stars, with starlight streaming along the sleeves."
 slot = &"gloves"
 rarity = 2
 requirement = SubResource("req")
@@ -20,6 +20,8 @@ colors = PackedColorArray(0.9569, 0.949, 0.9804, 1, 1, 0.4784, 0.1647, 1, 1, 0.4
 params = {
 "pattern": "stars",
 "pattern_on": ["Sleeve"],
-"glow": 1.2
+"glow": 1.2,
+"flow": 1.0,
+"flow_color": "#cfe0ff"
 }
 sort_order = 6208

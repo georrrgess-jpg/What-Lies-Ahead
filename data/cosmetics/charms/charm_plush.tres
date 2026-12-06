@@ -6,11 +6,12 @@
 script = ExtResource("1")
 id = &"charm_plush"
 display_name = "Plush Zombie"
-description = "The only zombie you will ever want to hug."
+description = "The only zombie you will ever want to hug. It turns slowly on its ring to keep an eye on you."
 slot = &"weapon_charm"
 rarity = 2
 price = 2500
 params = {
-"charm": "Plush"
+"charm": "Plush",
+"twirl": 40.0
 }
 sort_order = 5209

@@ -8,8 +8,8 @@ id = &"fin_glow_bones"
 display_name = "Glow Bones"
 description = "Skulls, crossbones and thigh bones painted in glow-in-the-dark green over a night-purple coat. They pulse softly, brightest where the lights are low."
 slot = &"weapon_finish"
-rarity = 1
-price = 750
+rarity = 2
+price = 1500
 colors = PackedColorArray(0.1059, 0.0706, 0.1882, 1, 0.1647, 0.1098, 0.2667, 1)
 params = {
 "shader": "res://art/shaders/finish_world.gdshader",

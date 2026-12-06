@@ -12,12 +12,12 @@ amount = 49
 script = ExtResource("1")
 id = &"cell_starlight"
 display_name = "Starlight Cell"
-description = "Pale gold glow, like the last stars before the pier lights come on."
+description = "Pale gold glow with stars twinkling in it, like the last stars before the pier lights come on."
 slot = &"weapon_cell"
 rarity = 2
 requirement = SubResource("req")
-colors = PackedColorArray(1.000, 0.900, 0.550, 1)
+colors = PackedColorArray(1.0, 0.9, 0.55, 1, 1.0, 1.0, 0.92, 1)
 params = {
-
+"fx": "sparkle"
 }
 sort_order = 56

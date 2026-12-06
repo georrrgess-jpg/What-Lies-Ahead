@@ -66,6 +66,28 @@ func _menu(menu: Node) -> void:
 		# The page's frame: its content and the header row the shell draws for it.
 		var page: Node = menu.page(id)
 		await _walk_tabs(page.get_parent() if page else null, id, {})
+	await _rarity_screens(menu)
+
+
+## The Locker's signboard showing the longest description, and the Rarity
+## Guide open over it.
+func _rarity_screens(menu: Node) -> void:
+	var locker: Node = menu.page("locker")
+	if locker == null:
+		return
+	menu._show("locker", false)
+	var longest: CosmeticItem = null
+	for it in GameData.cosmetics():
+		if longest == null or it.description.length() > longest.description.length():
+			longest = it
+	locker.select_item(longest.id)
+	await _settle()
+	await _check_all_sizes("locker signboard (%s)" % longest.id)
+	var guide := RarityGuide.open(menu, longest)
+	await _settle()
+	await _check_all_sizes("rarity guide")
+	guide._close(false)
+	await _settle()
 
 
 ## Every tab of every tab row on the page, and the rows those tabs reveal

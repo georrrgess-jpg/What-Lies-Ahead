@@ -74,6 +74,11 @@ static var _scene: PackedScene
 
 
 ## The sight a weapon wears: the equipped item, else the slot's default.
+## params.reticle_motion: how a lens moves a still reticle (an Epic sight; see
+## RarityCode.RETICLE_MOVES), the lens shader's `motion` 1, 2, 3.
+const RETICLE_MOTIONS := ["breathe", "turn", "glint"]
+
+
 static func equipped(weapon_id: StringName) -> CosmeticItem:
 	return Cosmetics.equipped_or_default(SLOT, weapon_id)
 
@@ -189,4 +194,5 @@ static func lens_material(item: CosmeticItem, lens: MeshInstance3D) -> ShaderMat
 	m.set_shader_parameter("reticle_size", tan(deg_to_rad(float(setting(item, "reticle_degrees", 1.2)))))
 	m.set_shader_parameter("preview", 1.0)
 	m.set_shader_parameter("preview_scale", float(setting(item, "preview_scale", 2.6)))
+	m.set_shader_parameter("motion", RETICLE_MOTIONS.find(String(item.params.get("reticle_motion", ""))) + 1 if item else 0)
 	return m

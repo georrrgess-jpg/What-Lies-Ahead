@@ -6,13 +6,14 @@
 script = ExtResource("1")
 id = &"sightx_royal_crown"
 display_name = "Royal Crown"
-description = "A jewelled gold crown round the glass, and a crown over the point of aim."
+description = "A jewelled gold crown round the glass, and a crown over the point of aim that breathes with a royal glow."
 slot = &"weapon_sight"
 rarity = 2
 price = 2000
 colors = PackedColorArray(1.0000, 0.8235, 0.2275, 1, 0.5412, 0.1647, 0.2902, 1)
 params = {
 "optic": "Crown",
-"reticle": "crown"
+"reticle": "crown",
+"reticle_motion": "breathe"
 }
 sort_order = 6301

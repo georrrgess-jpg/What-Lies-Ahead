@@ -6,10 +6,10 @@
 script = ExtResource("1")
 id = &"fin_marble"
 display_name = "Bubblegum Marble"
-description = "Polished stone swirled with pink and mint."
+description = "Polished stone swirled with pink and mint, the veins drifting slowly through it."
 slot = &"weapon_finish"
-rarity = 1
-price = 750
+rarity = 2
+price = 1500
 colors = PackedColorArray(0.9843, 0.949, 0.9647, 1, 1, 0.451, 0.7216, 1)
 params = {
 "shader": "res://art/shaders/skin_marble.gdshader"

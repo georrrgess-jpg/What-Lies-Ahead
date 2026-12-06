@@ -6,13 +6,14 @@
 script = ExtResource("1")
 id = &"decalx_lucky_sevens"
 display_name = "Lucky Sevens"
-description = "Three red sevens lined up under a JACKPOT sign."
+description = "Three red sevens lined up under a JACKPOT sign, on a foil sheen that slides like a slot machine's lights."
 slot = &"weapon_decal"
 rarity = 2
 price = 1500
 colors = PackedColorArray(1, 0.7608, 0.2392, 1, 1, 1, 1, 1, 0.1098, 0.0941, 0.1882, 1)
 params = {
 "emblem": "LuckySevens",
-"art": "res://art/textures/decals/decal_luckysevens.png"
+"art": "res://art/textures/decals/decal_luckysevens.png",
+"foil": true
 }
 sort_order = 4221

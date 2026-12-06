@@ -12,7 +12,7 @@ amount = 12000
 script = ExtResource("1")
 id = &"fin_abalone"
 display_name = "Abalone"
-description = "Polished paua shell: swirling blue, green and violet nacre bands that shift with the light, pearly on the trim."
+description = "Polished paua shell: swirling blue, green and violet nacre bands, pearly on the trim, with a pearly glint that runs across them."
 slot = &"weapon_finish"
 rarity = 2
 requirement = SubResource("req")
@@ -23,6 +23,8 @@ params = {
 "pattern": 4,
 "color_b": Color(0.102, 0.851, 0.6039, 1),
 "color_c": Color(0.6039, 0.302, 1, 1)
-}
+},
+"sheen": "#c8f0ff",
+"sheen_text": "a pearly glint runs across the nacre"
 }
 sort_order = 2239

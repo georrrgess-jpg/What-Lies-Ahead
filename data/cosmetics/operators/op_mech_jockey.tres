@@ -13,7 +13,7 @@ amount = 8
 script = ExtResource("1")
 id = &"op_mech_jockey"
 display_name = "Mech Jockey"
-description = "Pilot of mech unit 07, currently between mechs. The shoulder armour and the headset say otherwise."
+description = "Pilot of mech unit 07, currently between mechs. Power pulses still run along the sleeves out of habit."
 slot = &"avatar"
 rarity = 2
 requirement = SubResource("req")
@@ -21,6 +21,8 @@ colors = PackedColorArray(0.2275, 0.2275, 0.2902, 1, 0.8471, 0.3529, 0.06275, 1,
 params = {
 "model": "res://art/models/operator_mech_jockey.glb",
 "kit": "Circuit",
-"metallic": 0.3
+"metallic": 0.3,
+"flow": 1.0,
+"flow_color": "#7dfcff"
 }
 sort_order = 1221

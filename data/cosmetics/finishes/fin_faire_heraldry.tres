@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"fin_faire_heraldry"
 display_name = "Quartered Arms"
-description = "A knight's coat of arms in four quarters: golden fleurs-de-lis on royal blue, a gold keep on crimson, each quarter fillet in gold over woven damask. Gold-leaf trim."
+description = "A knight's coat of arms in four quarters: golden fleurs-de-lis on royal blue, a gold keep on crimson, over woven damask. A gold-leaf glint sweeps the quarters."
 slot = &"weapon_finish"
 rarity = 2
 price = 2000
@@ -17,6 +17,8 @@ params = {
 "pattern": 4,
 "color_b": Color(0.7059, 0.1255, 0.1843, 1),
 "color_c": Color(0.9647, 0.7843, 0.3137, 1)
-}
+},
+"sheen": "#ffd56a",
+"sheen_text": "a gold-leaf glint sweeps the quarters"
 }
 sort_order = 2414

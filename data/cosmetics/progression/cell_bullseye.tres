@@ -13,12 +13,12 @@ amount = 0
 script = ExtResource("1")
 id = &"cell_bullseye"
 display_name = "Bullseye Cell"
-description = "Hot target pink, straight off the shooting gallery."
+description = "Hot target pink that pulses like a hit marker, straight off the shooting gallery."
 slot = &"weapon_cell"
 rarity = 2
 requirement = SubResource("req")
-colors = PackedColorArray(1.000, 0.184, 0.478, 1)
+colors = PackedColorArray(1.0, 0.184, 0.478, 1, 1.0, 0.78, 0.88, 1)
 params = {
-
+"animate": "pulse"
 }
 sort_order = 205

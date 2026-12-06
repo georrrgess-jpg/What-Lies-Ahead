@@ -9,6 +9,9 @@ extends KitPanel
 ##              earn them
 ##   locked     the requirement with a progress bar (and the price that
 ##              follows, for items that are also sold)
+## Under the name, the item's rarity line says what the rarity does on this
+## item (the Rarity Code: "ALIVE: the floss swirls"; a Legendary's kill tally);
+## the rarity chip and the star button open the Rarity Guide.
 ## The panel only asks: connect equip_requested, unequip_requested,
 ## buy_requested and locker_requested. refused() answers a press that
 ## cannot do anything yet.
@@ -19,6 +22,15 @@ signal buy_requested(item: CosmeticItem)
 ## Shop mode: the player wants to see an item they own in the Locker.
 signal locker_requested(item: CosmeticItem)
 
+## Font sizes the description steps down through until it fits the room the
+## signboard has (preferring at most DESCRIPTION_LINES lines); it is never cut
+## short, so a description must fit at the smallest size (rarity_shots.gd checks).
+const DESCRIPTION_SIZES := [22, 20, 19, 18, 17, 16]
+const DESCRIPTION_LINES := 4
+## The least height the display case above the signboard keeps (Locker, Shop),
+## so the signboard has room for a long description.
+const SHOWCASE_MIN_HEIGHT := 236.0
+
 var item: CosmeticItem
 ## The Shop sells and does not equip: owned items offer a jump to the Locker.
 var shop_mode := false
@@ -26,7 +38,13 @@ var _weapon_id: StringName
 var _name: Label
 var _rarity: KitChip
 var _category: Label
+var _does: Label
+var _guide: SignButton
 var _description: Label
+var _fit_queued := false
+## The width the description was last fitted at (a change of height alone,
+## which the fitting itself causes, does not fit it again).
+var _fit_width := -1.0
 var _owned_row: HBoxContainer
 var _owned_text: Label
 var _requirement: KitPanel
@@ -59,12 +77,32 @@ func _init() -> void:
 	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	head.add_child(_name)
 	_rarity = UiKit.chip("", UiKit.CYAN, 22)
+	_rarity.mouse_filter = Control.MOUSE_FILTER_STOP
+	_rarity.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_rarity.tooltip_text = "Rarity guide"
+	_rarity.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			open_guide())
 	head.add_child(_rarity)
+	_guide = UiKit.icon_button(&"icon_star", "Rarity guide")
+	_guide.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_guide.pressed.connect(open_guide)
+	head.add_child(_guide)
 	_category = UiKit.label("", 22, UiKit.CYAN, true)
 	_category.clip_text = true
 	_category.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(_category)
-	col.add_child(UiKit.spacer(UiKit.GAP_XS))
+	_does = UiKit.label("", 22, UiKit.CREAM, true)
+	_does.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_does.add_theme_constant_override("line_spacing", -6)
+	col.add_child(_does)
+	# The description runs the full width, so the longest ones fit in a few lines.
+	_description = UiKit.body("", 240, DESCRIPTION_SIZES[0])
+	_description.add_theme_constant_override("line_spacing", -4)
+	_description.resized.connect(func():
+		if _description.size.x != _fit_width:
+			_fit_description_later())
+	col.add_child(_description)
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", UiKit.GAP_L)
@@ -73,15 +111,11 @@ func _init() -> void:
 	body.add_child(_build_actions())
 
 
-## Left half: what the item is, and where the player stands with it.
+## Left half, beside the action: where the player stands with the item.
 func _build_story() -> Control:
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", UiKit.GAP_S)
-	_description = UiKit.body("", 240, 22)
-	_description.max_lines_visible = 4
-	_description.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	col.add_child(_description)
 	col.add_child(UiKit.filler())
 	_deal = UiKit.body("", 240, UiKit.SIZE_SMALL, UiKit.PINK_LIGHT)
 	_deal.add_theme_font_override("font", UiKit.display_font())
@@ -109,11 +143,11 @@ func _build_actions() -> Control:
 	_unequip.pressed.connect(func(): unequip_requested.emit(item))
 	col.add_child(_unequip)
 	_equip = UiKit.sign_button("EQUIP", SignButton.Kind.PRIMARY, 44)
-	_equip.custom_minimum_size.y = 88
+	_equip.custom_minimum_size.y = 80
 	_equip.pressed.connect(func(): equip_requested.emit(item))
 	col.add_child(_equip)
 	_buy = UiKit.sign_button("", SignButton.Kind.GOLD, 40)
-	_buy.custom_minimum_size.y = 88
+	_buy.custom_minimum_size.y = 80
 	_buy.pressed.connect(func(): buy_requested.emit(item))
 	col.add_child(_buy)
 	_buy_price = HBoxContainer.new()
@@ -124,7 +158,7 @@ func _build_actions() -> Control:
 	_buy_price.offset_bottom = -8
 	_buy.add_child(_buy_price)
 	_locker = UiKit.sign_button("SEE IN LOCKER", SignButton.Kind.SECONDARY, 32)
-	_locker.custom_minimum_size.y = 88
+	_locker.custom_minimum_size.y = 80
 	_locker.pressed.connect(func(): locker_requested.emit(item))
 	col.add_child(_locker)
 	_equipped = UiKit.neon_panel(UiKit.CYAN)
@@ -182,12 +216,15 @@ func show_item(it: CosmeticItem, weapon_id: StringName = &"") -> void:
 	if it == null:
 		return
 	_name.text = it.display_name.to_upper()
-	_rarity.set_text(CosmeticItem.rarity_name(it.rarity).to_upper())
+	_rarity.set_text(RarityCode.chip_text(it.rarity))
 	_rarity.set_color(CosmeticItem.rarity_color(it.rarity))
 	MythicFx.dress(_rarity, it)
 	_category.text = _category_text(it)
+	_does.text = RarityCode.does_line(it, KillTally.kills(it) if RarityCode.keeps_tally(it) and Cosmetics.is_owned_anywhere(it) else -1)
+	_does.add_theme_color_override("font_color", CosmeticItem.rarity_color(it.rarity).lerp(UiKit.CREAM, 0.3))
 	_description.text = it.description
 	refresh()
+	_fit_description_later()
 
 
 ## Re-reads the item's state (after equipping, buying, a change of balance).
@@ -233,6 +270,73 @@ func refused() -> void:
 	UiSound.deny()
 	if _requirement.visible:
 		UiFx.pulse(_requirement, 1.04)
+
+
+## Opens the Rarity Guide with this item's tier lit.
+func open_guide() -> void:
+	RarityGuide.open(self, item)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PARENTED and get_parent() is Control:
+		(get_parent() as Control).resized.connect(_fit_description_later)
+
+
+func _fit_description_later() -> void:
+	if not _fit_queued:
+		_fit_queued = true
+		_fit_description.call_deferred()
+
+
+## Gives the description the largest size at which every line of it fits the
+## height the signboard may take (the box that lays it out, less its other
+## content: the display case above in the Locker and the Shop).
+func _fit_description() -> void:
+	_fit_queued = false
+	if item == null or _description.size.x <= 0.0:
+		return
+	_fit_width = _description.size.x
+	var room := _room_for_description()
+	var spacing := float(_description.get_theme_constant("line_spacing"))
+	for size in DESCRIPTION_SIZES:
+		_description.add_theme_font_size_override("font_size", size)
+		var lines := _description.get_line_count()
+		if lines <= DESCRIPTION_LINES and lines * (_description.get_line_height() + spacing) - spacing <= room:
+			return
+	# Longer than DESCRIPTION_LINES at every size: the size whose lines fit.
+	for size in DESCRIPTION_SIZES:
+		_description.add_theme_font_size_override("font_size", size)
+		if _description.get_line_count() * (_description.get_line_height() + spacing) - spacing <= room:
+			return
+
+
+## The height the description may take: what the box laying the signboard out
+## leaves it (after its other children), less the signboard's other content.
+func _room_for_description() -> float:
+	var box := get_parent() as BoxContainer
+	if box == null:
+		return INF
+	# A box anchored in a plain control grows past it when its content does:
+	# the control's height is the real limit.
+	var budget := box.size.y if box.get_parent() is Container else box.get_parent_area_size().y
+	if budget <= 0.0:
+		return INF
+	var shown := 0
+	for c in box.get_children():
+		if c is Control and (c as Control).visible:
+			shown += 1
+			if c != self:
+				budget -= (c as Control).get_combined_minimum_size().y
+	budget -= float(box.get_theme_constant("separation")) * maxi(shown - 1, 0)
+	return budget - (get_minimum_size().y - _description.get_combined_minimum_size().y)
+
+
+## Whether the whole signboard, description included, fits the box that lays
+## it out (stills check it).
+func description_fits() -> bool:
+	var room := _room_for_description()
+	var spacing := float(_description.get_theme_constant("line_spacing"))
+	return _description.get_line_count() * (_description.get_line_height() + spacing) - spacing <= room + 1.0
 
 
 ## Draws the eye to the action (after a purchase turns BUY into EQUIP).

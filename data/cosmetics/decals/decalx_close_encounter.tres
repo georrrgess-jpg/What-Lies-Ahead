@@ -6,13 +6,14 @@
 script = ExtResource("1")
 id = &"decalx_close_encounter"
 display_name = "Close Encounter"
-description = "A flying saucer beaming a startled little zombie up into a starry sky."
+description = "A flying saucer beaming a startled little zombie up into a starry sky, on a foil that slides through the rainbow."
 slot = &"weapon_decal"
 rarity = 2
 price = 1500
 colors = PackedColorArray(0.4314, 1, 0.5882, 1, 1, 1, 1, 1, 0.1098, 0.0941, 0.1882, 1)
 params = {
 "emblem": "CloseEncounter",
-"art": "res://art/textures/decals/decal_closeencounter.png"
+"art": "res://art/textures/decals/decal_closeencounter.png",
+"foil": true
 }
 sort_order = 4223

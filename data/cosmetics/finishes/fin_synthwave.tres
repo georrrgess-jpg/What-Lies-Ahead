@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"fin_synthwave"
 display_name = "Synthwave Grid"
-description = "Sunset orange grid lines on a midnight purple body."
+description = "Sunset orange grid lines on a midnight purple body, scanning past like a road at night."
 slot = &"weapon_finish"
 rarity = 2
 price = 1500

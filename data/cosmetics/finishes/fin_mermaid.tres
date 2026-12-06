@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"fin_mermaid"
 display_name = "Mermaid Scales"
-description = "Overlapping scales with pearly rims that shift from teal to violet as the weapon turns, silvery on the trim."
+description = "Overlapping scales with pearly rims, teal to violet, silvery on the trim. A pearly glint swims across them."
 slot = &"weapon_finish"
 rarity = 2
 price = 1500
@@ -17,6 +17,8 @@ params = {
 "pattern": 3,
 "color_b": Color(0.5412, 0.2392, 0.851, 1),
 "color_c": Color(0.949, 0.9255, 1, 1)
-}
+},
+"sheen": "#b8fff0",
+"sheen_text": "a pearly glint swims across the scales"
 }
 sort_order = 2238

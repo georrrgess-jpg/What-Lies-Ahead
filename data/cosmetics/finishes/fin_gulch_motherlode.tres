@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"fin_gulch_motherlode"
 display_name = "Motherlode"
-description = "Black rock cracked open on the motherlode: seams of white quartz, threads of gold, and fat nuggets that wink as you turn the weapon. Dark iron trim."
+description = "Black rock cracked open on the motherlode: seams of white quartz, threads of gold and fat nuggets, with a gold glint that runs along the seams. Dark iron trim."
 slot = &"weapon_finish"
 rarity = 2
 price = 2000
@@ -17,6 +17,8 @@ params = {
 "pattern": 1,
 "color_b": Color(0.9098, 0.8863, 0.8471, 1),
 "color_c": Color(1.0000, 0.7843, 0.2392, 1)
-}
+},
+"sheen": "#ffe08a",
+"sheen_text": "a gold glint runs along the seams"
 }
 sort_order = 2411

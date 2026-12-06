@@ -12,7 +12,7 @@ amount = 8
 script = ExtResource("1")
 id = &"fin_meteorite"
 display_name = "Meteorite"
-description = "Etched meteoric iron: bright and dark metal bands criss-crossing in the pattern only space can make."
+description = "Etched meteoric iron: bright and dark metal bands criss-crossing in the pattern only space can make, with a starlight glint running across them."
 slot = &"weapon_finish"
 rarity = 2
 requirement = SubResource("req")
@@ -23,6 +23,8 @@ params = {
 "pattern": 2,
 "color_b": Color(0.7059, 0.7216, 0.7686, 1),
 "color_c": Color(0.1647, 0.1647, 0.1882, 1)
-}
+},
+"sheen": "#e0ecff",
+"sheen_text": "a starlight glint runs across the iron"
 }
 sort_order = 2241

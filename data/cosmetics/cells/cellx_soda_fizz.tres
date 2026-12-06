@@ -8,8 +8,8 @@ id = &"cellx_soda_fizz"
 display_name = "Soda Fizz"
 description = "Cola-amber energy with white bubbles fizzing up through it."
 slot = &"weapon_cell"
-rarity = 0
-price = 250
+rarity = 2
+price = 1500
 colors = PackedColorArray(1, 0.6039, 0.1804, 1, 1, 0.9647, 0.8784, 1)
 params = {
 "fx": "bubbles"

@@ -12,7 +12,7 @@ amount = 7000
 script = ExtResource("1")
 id = &"glove_monster"
 display_name = "Monster Mitts"
-description = "Carnival monster-costume mitts: spotted green, a curved claw on every finger and a shaggy purple fur cuff."
+description = "Carnival monster-costume mitts: spotted green, a curved claw on every finger, a shaggy purple fur cuff and a slimy green shine running up them."
 slot = &"gloves"
 rarity = 2
 requirement = SubResource("req")
@@ -21,6 +21,8 @@ params = {
 "kit": "Claws",
 "pattern": "dots",
 "pattern_on": ["Glove"],
-"scale": 0.8
+"scale": 0.8,
+"flow": 1.0,
+"flow_color": "#b6ff5c"
 }
 sort_order = 6222

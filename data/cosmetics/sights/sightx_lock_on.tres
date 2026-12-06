@@ -8,8 +8,8 @@ id = &"sightx_lock_on"
 display_name = "Lock-On"
 description = "Four brackets breathe in and out round the dot, always ready to lock on."
 slot = &"weapon_sight"
-rarity = 1
-price = 1250
+rarity = 2
+price = 1500
 colors = PackedColorArray(1.0000, 0.2275, 0.2902, 1, 0.1098, 0.0941, 0.1882, 1)
 params = {
 "optic": "Holo",

@@ -132,9 +132,17 @@ func _release() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+	var pad := event as InputEventJoypadButton
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause") \
+			or (pad and pad.pressed and pad.button_index == JOY_BUTTON_B):
 		get_viewport().set_input_as_handled()
 		_close(false)
+	elif pad and pad.pressed and pad.button_index == JOY_BUTTON_A:
+		# The engine's ui_accept has no pad button: A presses the focused button.
+		var focused := get_viewport().gui_get_focus_owner() as BaseButton
+		if focused and is_ancestor_of(focused):
+			get_viewport().set_input_as_handled()
+			focused.pressed.emit()
 
 
 func _close(yes: bool) -> void:

@@ -12,7 +12,7 @@ amount = 3
 script = ExtResource("1")
 id = &"sightx_grand_tour"
 display_name = "Grand Tour"
-description = "A vintage brass scope with 1.4x zoom and an old-school post reticle."
+description = "A vintage brass scope with 1.4x zoom and an old-school post reticle that a brass glint runs across."
 slot = &"weapon_sight"
 rarity = 2
 requirement = SubResource("req")
@@ -22,6 +22,7 @@ params = {
 "ads_time": 1.12,
 "optic": "Brass",
 "reticle": "post",
-"zoom": 1.4
+"zoom": 1.4,
+"reticle_motion": "glint"
 }
 sort_order = 6170

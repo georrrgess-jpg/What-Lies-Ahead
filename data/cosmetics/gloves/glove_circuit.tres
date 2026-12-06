@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"glove_circuit"
 display_name = "Circuit Breaker"
-description = "A circuit board you can wear: glowing traces, a chip on the back of the hand, LED knuckles and a battery pack."
+description = "A circuit board you can wear: glowing traces with current running along them, a chip on the back of the hand, LED knuckles and a battery pack."
 slot = &"gloves"
 rarity = 2
 price = 1500
@@ -15,6 +15,8 @@ params = {
 "kit": "Circuit",
 "pattern": "circuit",
 "pattern_on": ["Glove", "Sleeve"],
-"glow": 1.4
+"glow": 1.4,
+"flow": 1.0,
+"flow_color": "#7dfcff"
 }
 sort_order = 6221
