@@ -4,7 +4,7 @@ hiss tearing away after it; a flare that strikes a zombie lands a smacking
 thud with a fizz; fire catching is a soft "whumph" of air with crackle; a
 flare landing burns with a sputtering sizzle that fades; the gun breaks open
 with a latch click and a hinge clack, and snaps shut with a sharp clack. The
-reload (1.45 s) breaks it open, pops the spent shell out with a hollow tock,
+reload (1.2 s) breaks it open, pops the spent shell out with a hollow tock,
 prints a hologram shell, thumbs it home, snaps the barrel shut and cocks the
 hammer. The inspect's rare flourish is a little party-horn toot. All names
 start with "ff_" (audio/mix.d/flare_fun.tres puts the shot on "weapon", the
@@ -19,7 +19,7 @@ from gen_audio import _sub_thump
 
 import _sidearm_fx as fx
 
-RELOAD = 1.45
+RELOAD = 1.2
 
 
 def _hiss_burn(d, seed, centre=3200.0, gain=1.0, sputter=0.0):

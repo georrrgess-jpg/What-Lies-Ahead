@@ -21,12 +21,12 @@ const FLOOR_DROP := 6.0
 const GROUND_TIME := 5.0
 ## Seconds over which a burnt-out flare dims and dies.
 const FADE := 0.9
-const IGNITE_RADIUS := 1.2
+const IGNITE_RADIUS := 1.5
 const TICK := 0.25
 const MAX_LIT := 3
 const LIGHT_COLOR := Color(1.0, 0.34, 0.24)
-const LIGHT_RANGE := 9.0
-const LIGHT_ENERGY := 2.4
+const LIGHT_RANGE := 8.0
+const LIGHT_ENERGY := 3.6
 ## The light while it flies (a moving glow, smaller).
 const FLIGHT_RANGE := 5.0
 const TRAIL := 7
@@ -45,6 +45,8 @@ static var _core_mat: StandardMaterial3D
 static var _halo_mat: StandardMaterial3D
 static var _trail_mat: StandardMaterial3D
 static var _stick_mat: StandardMaterial3D
+static var _pool_mesh: PlaneMesh
+static var _pool_mat: StandardMaterial3D
 
 var weapon: WeaponData
 var controller: WeaponController
@@ -62,6 +64,8 @@ var _head: Node3D
 var _core: MeshInstance3D
 var _halo: MeshInstance3D
 var _stick: MeshInstance3D
+## The glow on the floor round a landed flare: it marks where the fire catches.
+var _pool: MeshInstance3D
 var _trail: MultiMeshInstance3D
 var _light: OmniLight3D
 var _last := Vector3.ZERO
@@ -119,6 +123,25 @@ func _ready() -> void:
 		_stick_mat = StandardMaterial3D.new()
 		_stick_mat.albedo_color = Color(0.86, 0.13, 0.2)
 		_stick_mat.roughness = 0.5
+		_pool_mesh = PlaneMesh.new()
+		_pool_mesh.size = Vector2.ONE * IGNITE_RADIUS * 2.0
+		var glow := Gradient.new()
+		glow.set_color(0, Color(1, 1, 1, 0.75))
+		glow.set_color(1, Color(1, 1, 1, 0.0))
+		glow.add_point(0.55, Color(1, 1, 1, 0.22))
+		var tex := GradientTexture2D.new()
+		tex.gradient = glow
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(1.0, 0.5)
+		tex.width = 64
+		tex.height = 64
+		_pool_mat = StandardMaterial3D.new()
+		_pool_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_pool_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_pool_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_pool_mat.albedo_texture = tex
+		_pool_mat.albedo_color = Color(1.0, 0.42, 0.28)
 	_head = Node3D.new()
 	add_child(_head)
 	_core = _mesh(_ball_mesh, _core_mat, _head)
@@ -261,6 +284,8 @@ func _land(at: Vector3, normal: Vector3) -> void:
 	_stick = _mesh(_stick_mesh, _stick_mat, self)
 	_stick.rotation = Vector3(0.0, 0.0, PI * 0.5 - 0.12)
 	_head.position = Vector3(0.075, 0.012, 0.0)
+	_pool = _mesh(_pool_mesh, _pool_mat, self)
+	_pool.position = Vector3(0.0, 0.01, 0.0)
 	_light.omni_range = LIGHT_RANGE
 	_light.position = Vector3(0.0, 0.5, 0.0)
 	_tick = 0.0
@@ -277,12 +302,14 @@ func _burn_on_ground(delta: float) -> void:
 	_light.light_energy = LIGHT_ENERGY * flick * fade
 	_halo.scale = Vector3.ONE * weapon.projectile_size * 2.4 * (0.9 + 0.2 * flick) * fade
 	_core.scale = Vector3.ONE * weapon.projectile_size * 0.7 * maxf(0.2, fade)
+	_pool.scale = Vector3.ONE * (0.92 + 0.08 * flick) * maxf(0.05, fade)
 	var tip := _head.global_position
 	_spit -= delta
 	if _spit <= 0.0 and fade > 0.3:
 		_spit = 0.06
 		var up := Vector3(randf_range(-0.4, 0.4), 1.0, randf_range(-0.4, 0.4)).normalized()
 		WeaponFx.burst(get_parent(), tip, up, SPARKS, 2, 2.4, 0.42, 0.03, 45.0, Vector3(0, -5.0, 0))
+		WeaponFx.burst(get_parent(), tip, Vector3.UP, FlareFunBurn.FLAMES, 2, 1.0, 0.35, 0.06, 20.0, Vector3(0, 1.5, 0))
 	_puff -= delta
 	if _puff <= 0.0 and fade > 0.5:
 		_puff = 0.45

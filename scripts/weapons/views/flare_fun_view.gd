@@ -166,7 +166,7 @@ func inspect(v: WeaponView, t: float) -> void:
 			p.add_shake(0.05)
 		if _rare and _muzzle:
 			var at := v.model.global_transform.affine_inverse() * _muzzle.global_position
-			v.spark_burst(at, Vector3(0, 1, -0.6), CONFETTI, 28, 1.8, 0.8, 0.009)
+			v.spark_burst(at, Vector3(0, 1, -0.6), CONFETTI, 44, 2.2, 1.0, 0.016)
 			Sfx.play(&"ff_toot", -6.0)
 
 
