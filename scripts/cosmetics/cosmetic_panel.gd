@@ -27,6 +27,9 @@ signal locker_requested(item: CosmeticItem)
 ## short, so a description must fit at the smallest size (rarity_shots.gd checks).
 const DESCRIPTION_SIZES := [22, 20, 19, 18, 17, 16]
 const DESCRIPTION_LINES := 4
+## Sizes the item's name steps down through so a long name beside the rarity
+## chip still reads whole (only the last is trimmed with an ellipsis).
+const NAME_SIZES := [UiKit.SIZE_HEADING, 40, 36, 32, 28]
 ## The least height the display case above the signboard keeps (Locker, Shop),
 ## so the signboard has room for a long description.
 const SHOWCASE_MIN_HEIGHT := 236.0
@@ -295,6 +298,7 @@ func _fit_description() -> void:
 	_fit_queued = false
 	if item == null or _description.size.x <= 0.0:
 		return
+	_fit_name()
 	_fit_width = _description.size.x
 	var room := _room_for_description()
 	var spacing := float(_description.get_theme_constant("line_spacing"))
@@ -307,6 +311,15 @@ func _fit_description() -> void:
 	for size in DESCRIPTION_SIZES:
 		_description.add_theme_font_size_override("font_size", size)
 		if _description.get_line_count() * (_description.get_line_height() + spacing) - spacing <= room:
+			return
+
+
+## Gives the name the largest of NAME_SIZES at which it fits beside the chip.
+func _fit_name() -> void:
+	var font := _name.get_theme_font("font")
+	for size: int in NAME_SIZES:
+		_name.add_theme_font_size_override("font_size", size)
+		if font.get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= _name.size.x:
 			return
 
 

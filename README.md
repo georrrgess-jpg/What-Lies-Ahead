@@ -417,6 +417,23 @@ item without cutting into it, the palm faces it and the joints stay within human
   live preview; double-click to equip.
   Earned items (level track, world sets for each first clear, mastery camos, milestones)
   are never sold.
+- **The Rarity Code** (update 26): a cosmetic's rarity says what it does. **Common** is
+  paint, still and plain; **Rare** is a pattern or a special material, still; **Epic** is
+  alive: something on it moves; **Legendary** is reactive: it moves, reacts to your kills (a
+  gold sweep across a skin, a cell flare, a charm jolt, a reticle flash) and keeps a kill
+  tally, shown on the signboard and when you inspect the weapon; **Mastery** is earned and
+  never sold; **Mythic** is everything above plus an aura. The signboard names the trait
+  ("LEGENDARY · REACTIVE") and a **Rarity Guide** opens from it. 26 items that already moved
+  are now Epic (items you own stay yours), Epic titles shimmer and Legendary titles are gold
+  foil; `check.py rarity` keeps all 623 items to the code.
+- **Cosmetic card art** (update 26): every card wears its rarity: slate for Common,
+  pinstripes and a silver edge for Rare, twinkling sparkles for Epic, a gold sunburst with
+  filigree corners and a foil sweep for Legendary, circuit chevrons and the rank for
+  Mastery, red-gold flow and embers for Mythic, with a rarity glow, a gem and tier pips.
+  Thumbnails are larger and hero-lit with a rarity-coloured rim light, and the cards on
+  screen bake first. Kill effects, tracers, cells and sights are redrawn as glossy,
+  outlined illustrations (a popcorn bucket, a slot machine, a disco ball, glass-capsule
+  cells, lit sight lenses); Epic and above animate, and Reduce motion holds them still.
 - **Results screen**: score count-up with breakdown, wave grades, Arcade Tokens earned with their
   sources, mastery XP per weapon, the Career card (XP bar, level-ups, contracts, new
   rewards) and your player card; after a clear, **NEXT WORLD** goes straight on; after a
