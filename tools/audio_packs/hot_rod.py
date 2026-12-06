@@ -78,8 +78,8 @@ def hr_lever_open():
     place(out, _clack(7121, 210, 1.0), 0.0, 1.0)
     fx.place_at(out, fx.tick(7122, 1900, 0.02, 0.7), 0.025)
     place(out, filt(noise(0.05), high=1500, low=5000) * env(0.05, 0.002, 0.03) * 0.25, 0.01, 1.0)
-    place(out, _ting(2350, 0.18, 0.22), 0.07, 1.0)
-    place(out, _ting(2900, 0.12, 0.1), 0.16, 1.0)
+    place(out, _ting(2350, 0.07, 0.08), 0.07, 1.0)
+    place(out, _ting(3300, 0.05, 0.05), 0.16, 1.0)
     return filt(out, low=8000)
 
 

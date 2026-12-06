@@ -17,7 +17,7 @@ const ROLL := Vector3(10.0, 8.0, -30.0)
 const SHIFT := Vector3(-0.04, 0.06, -0.03)
 ## A round's path, relative to the gate mouth (model space): where it waits
 ## low, where it lines up behind the gate, and how far it is pushed in.
-const LOW := Vector3(-0.035, -0.06, 0.03)
+const LOW := Vector3(-0.06, -0.05, 0.03)
 const LINE_UP := Vector3(-0.016, -0.004, 0.03)
 const PUSH := Vector3(0.02, 0.0, -0.06)
 ## Within a round (0-1): lining up, pushed home, back down.
@@ -30,6 +30,9 @@ const GATE_DEG := 30.0
 ## and where the back of the hand faces (out to the left: the palm towards the gate).
 const FINGERS := Vector3(0.25, 0.55, -0.8)
 const BACK := Vector3(-0.9, 0.3, 0.0)
+## How far the hand swings out and down (model units) on its way between the
+## forend and the gate, so it clears the rifle instead of passing through it.
+const ARC := Vector3(-0.05, -0.05, 0.0)
 ## The round between the thumb and index fingertips (palm space).
 const PINCH := Vector3(0.02, -0.02, -0.08)
 ## The dry chamber's throw: when it starts after the roll back begins, and how long it takes.
@@ -150,6 +153,6 @@ func _left_hand(t: float, close_at: float) -> void:
 	var palm_rest := _v.rest_transform("ArmL") * _palm.transform
 	var turn := Basis.looking_at(FINGERS, BACK) * Basis.from_scale(palm_rest.basis.get_scale())
 	var carry := Transform3D(turn, at - turn * PINCH) * _palm.transform.affine_inverse()
-	_arm.transform = _v.rest_transform("ArmL").interpolate_with(carry, hold)
+	_arm.transform = _v.rest_transform("ArmL").interpolate_with(carry, hold).translated(ARC * (4.0 * hold * (1.0 - hold)))
 	var tips: Vector3 = _arm.transform * _palm.transform * PINCH
 	_round.transform = Transform3D(_mouth.basis, tips)

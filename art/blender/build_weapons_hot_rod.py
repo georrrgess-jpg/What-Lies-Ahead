@@ -216,7 +216,7 @@ def barrel(M):
         ycyl("TubeCap", TUBE_R + 0.0008, 0.012, TUBE_Y1 + 0.004, z=TUBE_Z, m=steel, segs=20, bevel=0.002),
         ycyl("TubeCapNose", 0.0048, 0.004, TUBE_Y1 + 0.011, z=TUBE_Z, m=steel, segs=14, bevel=0.0012),
         # The band clamping barrel and tube together.
-        box("Band", (0.027, 0.014, BARREL_Z - TUBE_Z + 0.024), (0, 0.36, (BARREL_Z + TUBE_Z) / 2), bevel=0.004, m=steel),
+        box("Band", (0.027, 0.014, BARREL_Z - TUBE_Z + 0.024), (0, 0.375, (BARREL_Z + TUBE_Z) / 2), bevel=0.004, m=steel),
     ]
     return parts
 
@@ -400,7 +400,7 @@ def build_hot_rod():
     shell += stack_parts
     bezel, face, needle = gauge(M)
     shell += bezel
-    lug, charm_point = charm_lug(-0.0135, 0.36, 0.014, M, out=-1.0)
+    lug, charm_point = charm_lug(-0.0135, 0.375, 0.014, M, out=-1.0)
     shell += lug
     sight_rear, sight_front = sights_notch(0.0, -0.016, 0.414, RAIL_TOP, BARREL_Z + BARREL_R * 0.9, Z_LINE, M, gap=0.014)
 
@@ -441,13 +441,19 @@ def build_hot_rod():
     rt, rb = Vector(REAR_TOP), Vector(REAR_BOT)
     axis = (rt - rb).normalized()
     centre = rb.lerp(rt, 0.5)
-    bar = [capsule_sdf(tuple(rb), tuple(rt), WRAP_R + 0.0012)]
-    hand_r = grip_hand("R", tuple(centre), tuple(axis), FOREARM_R, M, bar, scale=HAND_SCALE, squeeze=0.25)
+    # The handle is the wrap out to its ferrules; the receiver's underside and
+    # the stock's wrist above it are in the index finger's way.
+    bar = [capsule_sdf(tuple(rb), tuple(rt), WRAP_R + 0.0026)]
+    above = [box_sdf((0, -0.03, 0.0), (1, 0, 0), (0, 1, 0), (REC_HW + 0.002, 0.07, -REC_ZB + 0.001), corner=0.004)]
+    hand_r = grip_hand("R", tuple(centre), tuple(axis), FOREARM_R, M, bar, scale=HAND_SCALE, squeeze=0.1, extra_obstacles=above)
     # The left hand under the forend: palm on its lower left, fingers up its
     # right side, the thumb forward along its left.
     fore_c = (0.0, 0.222, (FORE_ZB + FORE_ZT) / 2)
     fore = [box_sdf(fore_c, (1, 0, 0), (0, 1, 0), (FORE_HW + 0.002, (FORE_Y1 - FORE_Y0) / 2, (FORE_ZT - FORE_ZB) / 2 + 0.002), corner=0.011)]
-    hand_l = grip_hand("L", fore_c, (0, 1, 0), FOREARM_L, M, fore, scale=HAND_SCALE, squeeze=0.15, roll=FORE_ROLL, tilt=FORE_TILT)
+    # The barrel above the forend stops the fingertips curling over its top.
+    over = [cylinder_sdf((0, 0.222, BARREL_Z), (0, 1, 0), BARREL_R + 0.0015)]
+    hand_l = grip_hand("L", fore_c, (0, 1, 0), FOREARM_L, M, fore, scale=HAND_SCALE, squeeze=0.15, roll=FORE_ROLL, tilt=FORE_TILT,
+                       extra_obstacles=over)
     add_hand(groups, empties, hand_r, "GripLever", "Lever")
     add_hand(groups, empties, hand_l, "GripFore", "Shell")
     finish("hot_rod", groups, empties)
