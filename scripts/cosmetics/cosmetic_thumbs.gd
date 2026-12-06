@@ -15,7 +15,7 @@ extends SubViewport
 const SIZE := 256
 ## The part of the picture the item is fitted into (fractions of its width
 ## and height, centred): the shape of a card's art area.
-const BAND := Vector2(0.84, 0.58)
+const BAND := Vector2(0.8, 0.58)
 ## A mesh with more triangle corners than this is framed by its box instead.
 const MAX_POINTS := 60000
 ## Oldest thumbnails are dropped beyond this many (each is about 260 KB).
