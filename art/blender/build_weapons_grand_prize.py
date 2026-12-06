@@ -72,10 +72,13 @@ INDEX_FLEX = (18.0, None, None)
 ## The right thumb: laid forward along the frame's right side, under the slide
 ## (the grip is too broad for it to reach round to the left), held straight.
 THUMB_FLEX_R = (0.0, 5.0, 5.0)
-THUMB_DIR_R = (0.3, 0.95, -0.03)
+THUMB_DIR_R = (0.3, 0.93, 0.18)
 SQUEEZE = 0.12
 ## Where each hand closes on the grip, up its axis from the grip's middle (right, left).
 GRIP_AT = (0.042, 0.012)
+## How far the grip's panels, studs and medallions stand off its core: the
+## hands close on that outline, not the bare core.
+GRIP_PAD = 0.0066
 
 
 def palette():
@@ -246,18 +249,24 @@ def rosette(M, gold):
     return parts
 
 
-def spur_guard(G, M, gold):
-    """The trigger guard: an open bow round the front of the trigger, hung from
-    the frame and ending under the trigger's toe in a gold ball (no strap back
-    to the grip: the middle finger wraps the grip just under the trigger)."""
-    y_trig = G["trigger"][0]
-    y1 = y_trig + GUARD_LEN * 0.6
+def guard_points(G):
+    """The guard bow's centre line: from its open end under the trigger's toe,
+    round the front, up to the frame."""
+    y1 = G["trigger"][0] + GUARD_LEN * 0.6
     r = GUARD_R
     pts = []
     for k in range(6):
         a = math.radians(-90 + 18 * k)
         pts.append((0, y1 - r + math.cos(a) * r, GUARD_Z + r + math.sin(a) * r))
     pts.append((0, y1, FRAME_BOTTOM + 0.006))
+    return pts
+
+
+def spur_guard(G, M, gold):
+    """The trigger guard: an open bow round the front of the trigger, hung from
+    the frame and ending under the trigger's toe in a gold ball (no strap back
+    to the grip: the middle finger wraps the grip just under the trigger)."""
+    pts = guard_points(G)
     return [tube("Guard", pts, 0.0065, m=M["dark"], segs=10),
             sphere("GuardSpur", 0.0078, pts[0], m=gold, segs=12, rings=8)]
 
@@ -270,20 +279,22 @@ def hands(G, M):
     fwd = Vector((0.0, math.cos(th), math.sin(th)))
     loc = Vector(GRIP_LOC)
     sx, sy, sz = GRIP_SIZE
-    grip_box = box_sdf(tuple(loc), (1, 0, 0), tuple(fwd), (sx / 2, sy / 2, sz / 2), corner=0.02)
+    grip_box = box_sdf(tuple(loc), (1, 0, 0), tuple(fwd), (sx / 2 + GRIP_PAD, sy / 2, sz / 2), corner=0.02)
+    pts = guard_points(G)
+    guard = [capsule_sdf(pts[k], pts[k + 1], 0.0065) for k in range(len(pts) - 1)]
     y_trig, _z_trig = G["trigger"]
     trigger = box_sdf((0.0, y_trig + 0.004, FRAME_BOTTOM - 0.02), (1, 0, 0), (0, 1, 0), (0.007, 0.007, 0.02), corner=0.004)
     body = box_sdf((0.0, 0.07, (FRAME_BOTTOM + BODY_Z[0]) / 2), (1, 0, 0), (0, 1, 0), (0.025, 0.18, (BODY_Z[0] - FRAME_BOTTOM) / 2), corner=0.006)
     c_r = loc + up * GRIP_AT[0]
     right = grip_hand("R", tuple(c_r), tuple(up), FOREARM_R, M, [grip_box], scale=HAND_SCALE, squeeze=SQUEEZE, roll=ROLL_R, tilt=TILT_R,
-                      extra_obstacles=[trigger, body], finger_flex={"Index": INDEX_FLEX}, thumb_flex=THUMB_FLEX_R, thumb_dir=THUMB_DIR_R)
+                      extra_obstacles=[trigger, body] + guard, finger_flex={"Index": INDEX_FLEX}, thumb_flex=THUMB_FLEX_R, thumb_dir=THUMB_DIR_R)
     # The left hand closes round the grip with the right hand's fingers on its front and left side.
     pad = HAND_SCALE * 2 * FINGER_R
     over = box_sdf(tuple(loc + fwd * (pad * 0.5) + Vector((-pad * 0.3, 0, 0))), (1, 0, 0), tuple(fwd),
-                   (sx / 2 + pad * 0.3, sy / 2 + pad * 0.5, sz / 2), corner=0.022)
+                   (sx / 2 + GRIP_PAD + pad * 0.3, sy / 2 + pad * 0.5, sz / 2), corner=0.022)
     c_l = loc + up * GRIP_AT[1]
     left = grip_hand("L", tuple(c_l), tuple(up), FOREARM_L, M, [over], scale=HAND_SCALE, squeeze=SQUEEZE, roll=ROLL_L, tilt=TILT_L,
-                     extra_obstacles=[body])
+                     extra_obstacles=[body] + guard)
     return right, left
 
 
