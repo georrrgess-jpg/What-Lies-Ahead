@@ -80,4 +80,4 @@ static func rarity_name(r: Rarity) -> String:
 ## The short name of what rarity `r` means (the Rarity Code: PAINT, PATTERN,
 ## ALIVE, REACTIVE, EARNED, MYTHIC), for captions and tooltips.
 static func rarity_word(r: Rarity) -> String:
-	return ["PAINT", "PATTERN", "ALIVE", "REACTIVE", "EARNED", "MYTHIC"][int(r)]
+	return RarityCode.word(r)
