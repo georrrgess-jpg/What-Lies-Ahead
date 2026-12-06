@@ -66,10 +66,20 @@ FOREARM_L = (-0.55, -0.62, -0.56)
 SUPPORT_Y = 0.118
 ## How far the left palm turns round the barrel (from where the forearm puts it) to lie under it.
 SUPPORT_ROLL = -58.0
+## The support thumb wraps the barrel's left side (thumb_wrap); this shortens it
+## so its tip stops below the rib instead of rising past the sight line.
+SUPPORT_THUMB_LEN = 0.78
 ## How far up the grip (from its centre) the right hand holds it.
 GRIP_HOLD = 0.026
 ## The trigger finger's fixed curl (degrees per joint).
 INDEX_FLEX = (22.0, 38.0, 26.0)
+## The other grip fingers and the thumb, fixed at the solver's own curl except
+## the middle finger, which the solver bends backwards at its middle joint
+## against the trigger guard.
+MIDDLE_FLEX = (30.0, 48.0, 30.0)
+RING_FLEX = (48.0, 74.0, 18.0)
+PINKY_FLEX = (37.0, 65.0, 2.0)
+GRIP_THUMB_FLEX = (48.0, 32.0, 44.0)
 
 
 def palette():
@@ -288,12 +298,14 @@ def build_flare_fun():
     frame_sdf = box_sdf((0, -0.035, (BZ + BR + FRAME_BOTTOM) / 2), (1, 0, 0), (0, 1, 0), (FRAME_W / 2 + 0.001, 0.042, (BZ + BR - FRAME_BOTTOM) / 2))
     guard_sdf = capsule_sdf((0, front_of_grip(FRAME_BOTTOM - 0.032), FRAME_BOTTOM - 0.036), (0, 0.03, FRAME_BOTTOM - 0.036), 0.006)
     hand_r = grip_hand("R", grip_point(0, 0, GRIP_HOLD), tuple(az), FOREARM_R, M, [grip_sdf], scale=HAND_SCALE, squeeze=GRIP_SQUEEZE,
-                       extra_obstacles=[frame_sdf, guard_sdf], finger_flex={"Index": INDEX_FLEX})
+                       extra_obstacles=[frame_sdf, guard_sdf], finger_flex={"Index": INDEX_FLEX, "Middle": MIDDLE_FLEX, "Ring": RING_FLEX, "Pinky": PINKY_FLEX},
+                       thumb_flex=GRIP_THUMB_FLEX)
     # The left hand under the barrel: palm up, fingers round its right side, thumb forward along its left.
     barrel_sdf = cylinder_sdf((0, 0, BZ), (0, 1, 0), BR + 0.001)
     rib_sdf = box_sdf((0, 0.1, (RIB_TOP + BZ + BR) / 2), (1, 0, 0), (0, 1, 0), (0.007, 0.09, 0.006))
     hand_l = grip_hand("L", (0, SUPPORT_Y, BZ), (0, 1, 0), FOREARM_L, M, [barrel_sdf], scale=HAND_SCALE, squeeze=0.12,
-                       extra_obstacles=[rib_sdf], roll=SUPPORT_ROLL)
+                       extra_obstacles=[rib_sdf], roll=SUPPORT_ROLL,
+                       thumb_wrap=True, thumb_len=SUPPORT_THUMB_LEN)
 
     hammer = build_hammer(M)
     groups = {

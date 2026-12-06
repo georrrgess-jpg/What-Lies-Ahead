@@ -12,7 +12,7 @@ extends FizzBurn
 ## no further, so a flare torches a small knot of zombies, not a whole wave.
 
 const FLARE_NODE := "FlareFunBurn"
-const BURN_DPS := 32.0
+const BURN_DPS := 40.0
 const BURN_TIME := 4.0
 const SPREAD_RADIUS := 1.6
 const SPREAD_TICK := 0.5
@@ -20,21 +20,32 @@ const SPREAD_SCALE := 0.6
 const SPREAD_TIME := 2.5
 const FLAMES := [Color(1.0, 0.92, 0.45), Color(1.0, 0.55, 0.12), Color(1.0, 0.25, 0.12), Color(1.0, 0.75, 0.3)]
 const CATCH_SOUND := &"ff_ignite"
-## Seconds between puffs of flame (FizzBurn's own rate is slower, for one stack).
-const FLAME_EVERY := 0.12
+## Seconds between puffs of embers (FizzBurn's own rate is slower, for one stack).
+const FLAME_EVERY := 0.15
 
-## The flame drawn over a burning zombie: one additive billboard, sized to the body.
-const FLAME_SIZE := Vector2(0.95, 1.75)
-const FLAME_COLOR := Color(1.0, 0.45, 0.16)
-## How far in front of the body's centre (toward the camera) the flame is drawn (m).
-const FLAME_FRONT := 0.32
+## The fire on a burning zombie: tongues of flame (the campfire flame shader,
+## animated on the GPU) on quads turned to the camera and drawn just in front
+## of the body, which would hide them otherwise. Each is [across, base, width,
+## height] in metres at body_scale 1: a big one from the hips up and two
+## smaller ones licking up the chest and shoulders.
+const FLAME_SHADER := preload("res://art/shaders/frost_fire.gdshader")
+const TONGUES := [[0.0, 0.1, 0.8, 1.5], [-0.2, 0.7, 0.5, 0.9], [0.21, 0.55, 0.5, 1.0]]
+## How far in front of the body's centre (toward the camera) the flames are drawn (m).
+const FLAME_FRONT := 0.3
+## How fast the tongues flare and die back.
+const FLICKER := 13.0
 
-static var _flame_mesh: QuadMesh
-static var _flame_mat: StandardMaterial3D
+## At most this many zombies show flames at once (the rest burn with embers only),
+## which keeps the additive overdraw small when a whole crowd is alight.
+const MAX_FLAMING := 8
+
+static var _flaming := 0
+static var _tongue_mesh: QuadMesh
+static var _flame_mats: Array[ShaderMaterial] = []
 
 ## True for fire lit by a flare (it spreads); false for fire it caught.
 var spreads := false
-var _flame: MeshInstance3D
+var _fire: Node3D
 var _age := 0.0
 var _weapon: WeaponData
 var _spread_clock := SPREAD_TICK
@@ -81,39 +92,49 @@ func kindle(w: WeaponData, dps: float, time: float, spreading: bool) -> void:
 	_show_flame()
 
 
-## The body's flame: made on first use, shown while the zombie burns.
+## A flame quad standing on its base, in material `i` (each flickers out of step).
+static func flame_quad(i: int) -> MeshInstance3D:
+	if _tongue_mesh == null:
+		_tongue_mesh = QuadMesh.new()
+		_tongue_mesh.size = Vector2.ONE
+		_tongue_mesh.center_offset = Vector3(0.0, 0.5, 0.0)
+		for k in 3:
+			var m := ShaderMaterial.new()
+			m.shader = FLAME_SHADER
+			m.set_shader_parameter(&"seed", 0.21 + float(k) * 0.37)
+			m.set_shader_parameter(&"strength", 1.25)
+			_flame_mats.append(m)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _tongue_mesh
+	mi.material_override = _flame_mats[i % _flame_mats.size()]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+## The body's flames: made on first use, shown while the zombie burns.
 func _show_flame() -> void:
-	if _flame_mesh == null:
-		_flame_mesh = QuadMesh.new()
-		_flame_mesh.size = Vector2.ONE
-		var g := Gradient.new()
-		g.set_color(0, Color(1.0, 0.95, 0.7, 0.95))
-		g.set_color(1, Color(1.0, 0.3, 0.1, 0.0))
-		g.add_point(0.4, Color(1.0, 0.6, 0.2, 0.55))
-		var tex := GradientTexture2D.new()
-		tex.gradient = g
-		tex.fill = GradientTexture2D.FILL_RADIAL
-		# An oval glow, hottest a little below its middle, gone before the quad's edges.
-		tex.fill_from = Vector2(0.5, 0.56)
-		tex.fill_to = Vector2(0.5, 0.1)
-		tex.width = 32
-		tex.height = 64
-		_flame_mat = StandardMaterial3D.new()
-		_flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_flame_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_flame_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		_flame_mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-		_flame_mat.billboard_keep_scale = true
-		_flame_mat.no_depth_test = false
-		_flame_mat.albedo_texture = tex
-		_flame_mat.albedo_color = FLAME_COLOR
-	if _flame == null:
-		_flame = MeshInstance3D.new()
-		_flame.mesh = _flame_mesh
-		_flame.material_override = _flame_mat
-		_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(_flame)
-	_flame.visible = true
+	if _fire and _fire.visible:
+		return
+	if _flaming >= MAX_FLAMING:
+		return
+	if _fire == null:
+		_fire = Node3D.new()
+		_fire.top_level = true
+		add_child(_fire)
+		for i in TONGUES.size():
+			_fire.add_child(flame_quad(i))
+	_fire.visible = true
+	_flaming += 1
+
+
+func _hide_flame() -> void:
+	if _fire and _fire.visible:
+		_fire.visible = false
+		_flaming -= 1
+
+
+func _exit_tree() -> void:
+	_hide_flame()
 
 
 func _physics_process(delta: float) -> void:
@@ -122,25 +143,38 @@ func _physics_process(delta: float) -> void:
 		_spit = minf(_spit, FLAME_EVERY)
 		_age += delta
 		var s := zombie.data.body_scale
-		var flick := 1.0 + 0.12 * sin(_age * 23.0) * sin(_age * 9.7)
-		# Low fire (caught from a neighbour) burns smaller.
-		var heat := clampf(_per_stack / BURN_DPS, 0.6, 1.0)
-		_flame.scale = Vector3(FLAME_SIZE.x * (2.0 - flick), FLAME_SIZE.y * flick, 1.0) * s * heat * minf(1.0, _left * 2.0)
-		# Drawn just in front of the body as the camera sees it, or the body hides it.
-		var at := zombie.global_position + Vector3.UP * (FLAME_SIZE.y * 0.5 * heat * flick + 0.15) * s
+		# Low fire (caught from a neighbour) burns smaller; it dies down at the end.
+		var heat := clampf(_per_stack / BURN_DPS, 0.6, 1.0) * clampf(_left * 2.0, 0.02, 1.0) * s
+		var at := zombie.global_position
+		var yaw := 0.0
 		var cam := get_viewport().get_camera_3d()
 		if cam:
 			var to_cam := cam.global_position - at
 			to_cam.y = 0.0
 			if to_cam.length() > 0.01:
 				at += to_cam.normalized() * FLAME_FRONT * s
-		_flame.global_position = at
+				yaw = atan2(to_cam.x, to_cam.z)
+		if _fire == null or not _fire.visible:
+			_show_flame()
+		if _fire and _fire.visible:
+			_place_flames(at, yaw, heat)
 	if stacks <= 0 or not spreads:
 		return
 	_spread_clock -= delta
 	if _spread_clock <= 0.0:
 		_spread_clock += SPREAD_TICK
 		_spread()
+
+
+## Turns the flames to the camera at `at` and lets each tongue lick up and die back.
+func _place_flames(at: Vector3, yaw: float, heat: float) -> void:
+	_fire.global_transform = Transform3D(Basis(Vector3.UP, yaw), at)
+	for i in TONGUES.size():
+		var t: Array = TONGUES[i]
+		var lick := 0.8 + 0.2 * sin(_age * FLICKER + i * 2.1) + 0.12 * sin(_age * FLICKER * 2.3 + i)
+		var q := _fire.get_child(i) as Node3D
+		q.position = Vector3(t[0], t[1], 0.0) * heat
+		q.scale = Vector3(t[2] * (1.6 - lick * 0.6), t[3] * lick, 1.0) * heat
 
 
 ## Passes the fire on to the nearest zombie close by that is not alight yet.
@@ -166,13 +200,11 @@ func _spread() -> void:
 
 func _stop() -> void:
 	super()
-	if _flame:
-		_flame.visible = false
+	_hide_flame()
 
 
-## Flames: fat tongues licking up off the body and a few embers flying.
+## Embers: a few bright flecks flying up off the flames.
 func _sparks() -> void:
 	var s := zombie.data.body_scale
-	var at := zombie.global_position + Vector3(randf_range(-0.22, 0.22) * s, randf_range(0.2, 1.4) * s, randf_range(-0.22, 0.22) * s)
-	WeaponFx.burst(zombie.get_parent(), at, Vector3.UP, FLAMES, 4, 1.3, 0.4, 0.085 * s, 25.0, Vector3(0, 2.0, 0))
-	WeaponFx.burst(zombie.get_parent(), at + Vector3.UP * 0.2 * s, Vector3.UP, FLAMES, 2, 2.6, 0.5, 0.03 * s, 50.0, Vector3(0, 1.0, 0))
+	var at := zombie.global_position + Vector3(randf_range(-0.22, 0.22) * s, randf_range(0.6, 1.6) * s, randf_range(-0.22, 0.22) * s)
+	WeaponFx.burst(zombie.get_parent(), at, Vector3.UP, FLAMES, 3, 2.6, 0.6, 0.028 * s, 45.0, Vector3(0, 1.2, 0))
