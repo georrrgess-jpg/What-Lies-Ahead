@@ -1,0 +1,148 @@
+extends RefCounted
+## Hot Rod "side gate": the rifle rolls over to bring its loading gate (right
+## flank) up to the eye, the left hand lets go of the forend, drops under and
+## comes back pinching a round; it thumbs it nose first into the gate (the
+## gate swings in, a spring click) and dips for the next, one per missing
+## round (HotRodMode: a partial reload is shorter). Then the hand goes back
+## to the forend, the rifle rolls level, and if the chamber ran dry the lever
+## is thrown once to chamber a round.
+##
+## The hand is placed from the round: the round (LoadRound) rides in the
+## palm between thumb and index finger, and the arm is solved so the round
+## follows its path into the gate.
+
+## The rifle rolled over (model root): lift of the muzzle, turn, roll top to
+## the left (degrees) and a shift (model units).
+const ROLL := Vector3(10.0, 12.0, 62.0)
+const SHIFT := Vector3(-0.07, 0.06, 0.03)
+## A round's path, relative to the gate mouth (model space): where it waits
+## low, where it lines up behind the gate, and how far it is pushed in.
+const LOW := Vector3(0.07, -0.08, 0.1)
+const LINE_UP := Vector3(0.012, -0.004, 0.05)
+const PUSH := Vector3(-0.012, 0.0, -0.05)
+## Within a round (0-1): lining up, pushed home, back down.
+const AIM_END := 0.42
+const PUSH_END := 0.66
+## The gate swings in as the round passes (degrees about its hinge).
+const GATE_DEG := -30.0
+## The round between the left thumb and index finger (palm space), and its turn (degrees).
+const PINCH := Vector3(0.012, -0.03, -0.075)
+const PINCH_TURN := Vector3(0.0, 0.0, 0.0)
+## The dry chamber's throw: when it starts after the roll back begins, and how long it takes.
+const THROW_AT := 0.1
+const THROW_TIME := 0.3
+
+var _v: WeaponView
+var _rounds := 0
+var _length := 1.0
+var _dry := false
+var _round: Node3D
+var _arm: Node3D
+var _palm: Node3D
+var _gate: Node3D
+var _mouth := Transform3D.IDENTITY
+var _rig: HandRig
+var _loaded := 0
+var _pinching := false
+var _opened := false
+var _closed := false
+
+
+func play(v: WeaponView, d: float) -> void:
+	_v = v
+	var c: WeaponController = v.player.weapons if v.player and v.player.weapons and v.player.weapons.current == v.data else null
+	_rounds = HotRodMode.rounds_to_load(v.data, c)
+	_dry = c == null or c.magazine() <= 0
+	_length = HotRodMode.load_time(v.data, _rounds) if c else d
+	_round = v.part("LoadRound")
+	_arm = v.part("ArmL")
+	_gate = v.part("Gate")
+	_palm = v.model.find_child("ArmLHand", true, false) as Node3D
+	var mouth := v.model.find_child("GateMouth", true, false) as Node3D
+	if mouth:
+		_mouth = mouth.transform
+	_rig = HandRig.of(v.model)
+	var casing := v.part("Casing")
+	if casing:
+		casing.visible = false
+	if _round:
+		_round.visible = false
+	_rig.set_pose(&"L", HandRig.Pose.OPEN, 0.08)
+	v.drive(d, _frame)
+
+
+## One frame of the reload, `k` 0-1 through it.
+func _frame(k: float) -> void:
+	var v := _v
+	if v == null or not is_instance_valid(v.model):
+		return
+	var t := k * _length
+	var close_at := _length - HotRodMode.LOAD_CLOSE
+	# The roll over and back.
+	var roll := smoothstep(0.0, HotRodMode.LOAD_OPEN * 0.85, t) * (1.0 - smoothstep(close_at + 0.05, _length - 0.05, t))
+	v.model.transform = v.rest_transform("Root") * Transform3D(Basis.from_euler(ROLL * roll * (PI / 180.0)), SHIFT * roll)
+	_left_hand(t, close_at)
+	# A dry chamber: the lever is thrown once as the rifle rolls back.
+	var throw := 0.0
+	if _dry:
+		var a := (t - close_at - THROW_AT) / THROW_TIME
+		if a > 0.0 and a < 1.0:
+			throw = sin(a * PI)
+		if a > 0.0 and not _opened:
+			_opened = true
+			Sfx.play(&"hr_lever_open", -4.0)
+		if a > 0.55 and not _closed:
+			_closed = true
+			Sfx.play(&"hr_lever_close", -3.0)
+	HotRodView.pose_action(v, throw)
+
+
+## The left hand: off the forend, a round fetched and thumbed in per missing
+## round, back on the forend.
+func _left_hand(t: float, close_at: float) -> void:
+	if _arm == null or _palm == null or _round == null:
+		return
+	var loading := t > HotRodMode.LOAD_OPEN * 0.35 and t < close_at + 0.1
+	if loading and not _pinching:
+		_pinching = true
+		_rig.set_pose(&"L", HandRig.Pose.PINCH, 0.12)
+	elif not loading and _pinching:
+		_pinching = false
+		_rig.set_pose(&"L", HandRig.Pose.GRIP, 0.16)
+	# Where the round is, and how firmly the hand follows it (0 = on the forend).
+	var low := _mouth.origin + LOW
+	var line := _mouth.origin + LINE_UP
+	var home := line + PUSH
+	var at := low
+	var hold := smoothstep(HotRodMode.LOAD_OPEN * 0.1, HotRodMode.LOAD_OPEN * 0.9, t) * (1.0 - smoothstep(close_at, close_at + 0.3, t))
+	var show := false
+	var gate := 0.0
+	if t >= HotRodMode.LOAD_OPEN and _rounds > 0 and t < close_at:
+		var i := mini(int((t - HotRodMode.LOAD_OPEN) / HotRodMode.LOAD_ROUND), _rounds - 1)
+		var u := clampf((t - HotRodMode.LOAD_OPEN - i * HotRodMode.LOAD_ROUND) / HotRodMode.LOAD_ROUND, 0.0, 1.0)
+		if u < AIM_END:
+			var a := smoothstep(0.0, AIM_END, u)
+			at = low.lerp(line, a) + Vector3(0.0, 0.015 * sin(a * PI), 0.0)
+			show = true
+		elif u < PUSH_END:
+			var a := smoothstep(AIM_END, PUSH_END, u)
+			at = line.lerp(home, a)
+			show = true
+			gate = sin(a * PI * 0.5)
+		else:
+			var a := smoothstep(PUSH_END, 1.0, u)
+			at = home.lerp(low, a)
+			gate = 1.0 - smoothstep(0.0, 0.4, a)
+			if i + 1 > _loaded:
+				_loaded = i + 1
+				Sfx.play(&"hr_shell_in", -3.0, randf_range(0.96, 1.05))
+	elif t < HotRodMode.LOAD_OPEN:
+		show = t > HotRodMode.LOAD_OPEN * 0.6 and _rounds > 0
+	_round.visible = show
+	if _gate:
+		_gate.transform = _v.rest_transform("Gate") * Transform3D(Basis(Vector3.UP, deg_to_rad(GATE_DEG * gate)), Vector3.ZERO)
+	# The round lies along the gate (model -Z), between thumb and index finger.
+	var pinch := Transform3D(Basis.from_euler(PINCH_TURN * (PI / 180.0)), PINCH)
+	var carry := Transform3D(_mouth.basis, at) * pinch.affine_inverse() * _palm.transform.affine_inverse()
+	_arm.transform = _v.rest_transform("ArmL").interpolate_with(carry, hold)
+	_round.transform = _arm.transform * _palm.transform * pinch
