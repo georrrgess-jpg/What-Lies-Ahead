@@ -161,6 +161,11 @@ keyboard's and the pad's glyph as the player switches device (the shell notes th
 from every input event). `HeaderBand` is the dark band behind a header row, with a
 hairline in the section's accent.
 
+Rows never overflow: when a page's header extras crowd the row (the Shop's eleven tabs,
+a narrow window) the shell folds the title plate (`plate.fold(PageTitle.Fold.NO_CAPTION)`,
+then the ESC key, then `Fold.TITLE_ONLY`), and the top bar drops the game's name, then
+its Q / E keys. A new page needs nothing for this.
+
 ### Item cards
 
 ```gdscript

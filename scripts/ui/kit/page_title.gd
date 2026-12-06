@@ -58,6 +58,7 @@ static func custom(icon: Control, accent_color: Color, caption: String, text: St
 	t._build(icon, caption, text, font_size)
 	# These screens have the room: the caption (a world's name) shows whole.
 	t._caption.clip_text = false
+	t._caption.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	return t
 
 

@@ -483,6 +483,7 @@ func _focus_page(node: Control) -> void:
 		focus = node.find_child("FirstFocus", true, false) as Control
 	if focus and focus.is_inside_tree():
 		focus.grab_focus()
+	_top_bar.set_down_target(focus if focus and focus.is_inside_tree() else null)
 
 
 ## A page's own backdrop replaces the live world while that page is open.

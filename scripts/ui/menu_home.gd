@@ -266,8 +266,9 @@ func _build_right() -> Control:
 	return col
 
 
-## Right from the menu column reaches the pager; the pager, the Midway cards
-## and the news run top to bottom; left from the showcase returns to PLAY.
+## Right from PLAY reaches the pager, from the navigation rows the Midway,
+## from the foot's buttons the news; the pager, the Midway cards and the
+## news run top to bottom; left from the showcase returns to PLAY.
 func _wire_focus() -> void:
 	var arrows := _hero.pager_buttons()
 	var cards := _feature.cards()
@@ -280,6 +281,32 @@ func _wire_focus() -> void:
 		c.focus_neighbor_top = c.get_path_to(arrows[1])
 	if not cards.is_empty():
 		cards[0].focus_neighbor_left = cards[0].get_path_to(_play)
+	# Right from the navigation rows reaches the Midway; from the foot's
+	# buttons, the news beside them.
+	var news: Array[Control] = []
+	for c in _news.get_children():
+		if c is Button and (c as Button).visible:
+			news.append(c)
+	var row_target: Control = cards[0] if not cards.is_empty() else (news[0] if not news.is_empty() else null)
+	# The menu column is the screen's left edge: left from it stays put.
+	_play.focus_neighbor_left = NodePath(".")
+	for row in _nav.get_children():
+		if row is MenuNavTile:
+			row.focus_neighbor_left = NodePath(".")
+			if row_target:
+				row.focus_neighbor_right = row.get_path_to(row_target)
+	if news.is_empty():
+		return
+	for b in _extras.get_children():
+		if b is Control:
+			b.focus_neighbor_right = b.get_path_to(news[-1]) if b == _extras.get_child(-1) else NodePath()
+	# The news is the right edge; the Midway sits above it.
+	for n in news:
+		n.focus_neighbor_right = NodePath(".")
+	for c in cards:
+		c.focus_neighbor_bottom = c.get_path_to(news[0])
+	var above: Control = cards[0] if not cards.is_empty() else arrows[1]
+	news[0].focus_neighbor_top = news[0].get_path_to(above)
 
 
 ## Today's featured Shop pick: its picture, the discount, name and price.

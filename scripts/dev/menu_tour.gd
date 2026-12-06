@@ -7,7 +7,8 @@ extends RefCounted
 ##       --shot-scene=menu --shot-run=res://scripts/dev/menu_tour.gd
 ##
 ## --shot-tour-pages=a,b limits it to those page ids; --shot-tour-tabs=0 skips
-## the tabs; --shot-tour-size=WxH resizes the window first.
+## the tabs; --shot-tour-size=WxH resizes the window first; --shot-tour-pad=1
+## shows the pad's key glyphs (as if a pad were in use).
 
 ## Seconds a page gets to slide in, stagger and count up before its capture.
 const SETTLE := 1.2
@@ -20,6 +21,9 @@ func run(shot: Node, menu: Node) -> void:
 		var wh := size_arg.split("x")
 		tree.root.size = Vector2i(int(wh[0]), int(wh[1]))
 		await tree.create_timer(0.3, true, false, true).timeout
+	if String(shot.args.get("tour-pad", "0")) == "1":
+		GamepadInput.in_use = true
+		NavHint.device_changed()
 	var ids: Array = ["title"] + menu._home.known_pages.filter(func(id): return id != "title")
 	var only := String(shot.args.get("tour-pages", ""))
 	if only != "":

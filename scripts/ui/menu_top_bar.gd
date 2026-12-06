@@ -153,6 +153,18 @@ func _fit_row() -> void:
 	_wordmark.visible = _wants_wordmark and room >= _wordmark.get_combined_minimum_size().x + sep
 
 
+## Down from any of the bar's buttons lands on `target` (the open page's
+## first control), not on whichever button happens to sit lowest.
+func set_down_target(target: Control) -> void:
+	var todo: Array[Node] = [_row]
+	while not todo.is_empty():
+		var node: Node = todo.pop_back()
+		todo.append_array(node.get_children())
+		var c := node as Control
+		if c and c.focus_mode == Control.FOCUS_ALL:
+			c.focus_neighbor_bottom = c.get_path_to(target) if target else NodePath()
+
+
 ## The ids of the tabs, left to right.
 func tab_ids() -> Array[StringName]:
 	return _tabs.ids()
