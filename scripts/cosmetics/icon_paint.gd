@@ -223,15 +223,26 @@ func _grad(p: PackedVector2Array, d: Vector2, span: Vector2, c0: Color, c1: Colo
 	ci.draw_polygon(p, cols)
 
 
-## `p` as polygons that triangulate: a self-crossing outline is untangled.
+## `p` as polygons that triangulate: a self-crossing outline is untangled,
+## a speck is dropped.
 static func _valid(p: PackedVector2Array) -> Array:
+	if _speck(p):
+		return []
 	if not Geometry2D.triangulate_polygon(p).is_empty():
 		return [p]
 	var out := []
 	for part in Geometry2D.offset_polygon(p, 0.01):
-		if part.size() >= 3 and not Geometry2D.triangulate_polygon(part).is_empty():
+		if part.size() >= 3 and not _speck(part) and not Geometry2D.triangulate_polygon(part).is_empty():
 			out.append(part)
 	return out
+
+
+## True for a polygon under a pixel or two across: nothing to see, and too
+## small to triangulate reliably.
+static func _speck(p: PackedVector2Array) -> bool:
+	var sx := _span(p, Vector2.RIGHT)
+	var sy := _span(p, Vector2.DOWN)
+	return sx.y - sx.x < 1.5 or sy.y - sy.x < 1.5
 
 
 ## An outline line along `pts` (closed with `closed`).
@@ -303,7 +314,7 @@ func _gloss(p: PackedVector2Array, amount: float) -> void:
 	var inner := Transform2D(0.0, Vector2(0.84, 0.84), 0.0, mid * 0.16) * p
 	var lens := ellipse(box.position + box.size * Vector2(0.38, 0.2), box.size.x * 0.52, box.size.y * 0.36, -0.25, 28)
 	for part in Geometry2D.intersect_polygons(inner, lens):
-		if part.size() < 3:
+		if part.size() < 3 or Geometry2D.triangulate_polygon(part).is_empty():
 			continue
 		_grad(part, Vector2.DOWN, _span(part, Vector2.DOWN), Color(1, 1, 1, 0.62 * amount), Color(1, 1, 1, 0.04 * amount))
 
@@ -312,6 +323,10 @@ func _gloss(p: PackedVector2Array, amount: float) -> void:
 ## bounced light.
 func ball(c: Vector2, rad: float, col: Color, gloss := 1.0, outline := 1.0, shadow := 1.0) -> void:
 	if light:
+		return
+	if rad * _k < 2.5:
+		# Too small to shade: a plain dot.
+		ci.draw_circle(px(c), maxf(rad * _k, 0.8), col.lightened(0.2), true, -1.0, true)
 		return
 	shape(circle(c, rad, 40), col, 0.0, outline, shadow)
 	var p := px(c)
@@ -382,6 +397,8 @@ func flare(c: Vector2, rad: float, col := Color.WHITE, rot := 0.0, a := 1.0) -> 
 	glow(c, rad * 0.7, col, 0.55 * a)
 	var p := px(c)
 	var s := rad * _k
+	if s < 3.0:
+		return
 	for k2 in 2:
 		var ang := rot + PI * 0.5 * k2
 		var along := Vector2(cos(ang), sin(ang))
