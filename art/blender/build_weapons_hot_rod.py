@@ -62,6 +62,13 @@ PIVOT = (0.0, 0.078, -0.03)
 REAR_TOP = (0.0, -0.03, -0.044)
 REAR_BOT = (0.0, -0.054, -0.126)
 WRAP_R = 0.0125
+## The right index finger's knuckle flex (degrees; the other joints are solved against the trigger).
+INDEX_FLEX = (35.0, None, None)
+## Where the trigger hangs from the belly (forward of the wrap, room for the index finger).
+TRIGGER_Y = 0.034
+## Where the right hand sits along the wrist, from the butt end (0) to the receiver (1): low enough that
+## the index finger clears the lever strap under the belly.
+GRIP_AT = 0.43
 LOOP_R = 0.0052
 ## Wrist to elbow for each hand (weapon space): the right one back, down and out
 ## to the right; the left one back, down and to the left, under the forend.
@@ -359,7 +366,7 @@ def bolt(M):
 
 def trigger(M):
     """The trigger blade hanging into the loop."""
-    return [tube("TriggerBlade", smooth_path([(0, 0.012, REC_ZB - 0.002), (0, 0.011, -0.05), (0, 0.004, -0.062)], rounds=2), 0.0028, m=M["steel"],
+    return [tube("TriggerBlade", smooth_path([(0, TRIGGER_Y, REC_ZB - 0.002), (0, TRIGGER_Y - 0.001, -0.05), (0, TRIGGER_Y - 0.008, -0.062)], rounds=2), 0.0028, m=M["steel"],
                  segs=8, radius_end=0.0022)]
 
 
@@ -417,7 +424,7 @@ def build_hot_rod():
         "Lever": (lever(M), PIVOT, None),
         "Hammer": (hammer(M), HAMMER_PIN, None),
         "Bolt": (bolt(M), (0, 0.0, 0.041), None),
-        "Trigger": (trigger(M), (0, 0.012, REC_ZB), None),
+        "Trigger": (trigger(M), (0, TRIGGER_Y, REC_ZB), None),
         "Gate": (gate(M), (-REC_HW - 0.0012, GATE_Y1, GATE_Z), None),
         "Casing": (round_parts("Casing", M, brass, casing_c, with_bullet=False), casing_c, None),
         "LoadRound": (round_parts("LoadRound", M, brass, load_c), load_c, None),
@@ -440,12 +447,19 @@ def build_hot_rod():
     # the thumb over its left side; the forearm back, down and out to the elbow.
     rt, rb = Vector(REAR_TOP), Vector(REAR_BOT)
     axis = (rt - rb).normalized()
-    centre = rb.lerp(rt, 0.5)
+    centre = rb.lerp(rt, GRIP_AT)
     # The handle is the wrap out to its ferrules; the receiver's underside and
-    # the stock's wrist above it are in the index finger's way.
+    # the stock's wrist above it, the lever's strap along the belly and the
+    # trigger blade are in the fingers' way. The index knuckle is set
+    # (INDEX_FLEX) so the finger runs forward under the strap and its tip
+    # comes to rest on the trigger's face.
     bar = [capsule_sdf(tuple(rb), tuple(rt), WRAP_R + 0.0026)]
-    above = [box_sdf((0, -0.03, 0.0), (1, 0, 0), (0, 1, 0), (REC_HW + 0.002, 0.07, -REC_ZB + 0.001), corner=0.004)]
-    hand_r = grip_hand("R", tuple(centre), tuple(axis), FOREARM_R, M, bar, scale=HAND_SCALE, squeeze=0.1, extra_obstacles=above)
+    above = [box_sdf((0, -0.03, 0.0), (1, 0, 0), (0, 1, 0), (REC_HW + 0.002, 0.07, -REC_ZB + 0.001), corner=0.004),
+             box_sdf((0, (PIVOT[1] + REC_Y0) / 2, REC_ZB - 0.0045), (1, 0, 0), (0, 1, 0),
+                     (0.0075, (PIVOT[1] - REC_Y0) / 2 + 0.003, 0.0055), corner=0.002),
+             capsule_sdf((0, TRIGGER_Y, REC_ZB - 0.002), (0, TRIGGER_Y - 0.006, -0.06), 0.0028 + 0.0012)]
+    hand_r = grip_hand("R", tuple(centre), tuple(axis), FOREARM_R, M, bar, scale=HAND_SCALE, squeeze=0.1, extra_obstacles=above,
+                       finger_flex={"Index": INDEX_FLEX})
     # The left hand under the forend: palm on its lower left, fingers up its
     # right side, the thumb forward along its left.
     fore_c = (0.0, 0.222, (FORE_ZB + FORE_ZT) / 2)
