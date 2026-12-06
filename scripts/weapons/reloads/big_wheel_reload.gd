@@ -13,7 +13,7 @@ extends RefCounted
 ## node's metadata to BigWheelView, which keeps the cars hanging and swinging.
 
 const ROOT_POS := Vector3(-0.04, 0.045, 0.03)
-const ROOT_ROT := Vector3(-4.0, 30.0, 6.0)
+const ROOT_ROT := Vector3(-6.0, 42.0, -6.0)
 ## The support hand (offsets from its rest on the foregrip, model space): on
 ## the stand's outer bearing, down where it fetches the fresh wheel, on the
 ## wheel's front rim for the flick.
