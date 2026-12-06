@@ -16,9 +16,10 @@ scripts/weapons/reloads/big_wheel_reload.gd:
 
   Mag         the magazine: the A-frame stand, boarding platform and the
               axle that seats in the receiver's hub port (pivot on the
-              hub, axis X); the reload pulls it off and swaps it
+              hub, its X the axle, turned YAW toward the player); the
+              reload pulls it off along the axle and swaps it
   Wheel       the wheel: rims, spokes, lattice, the hub and its star cap
-              (child of Mag, same pivot; turns one car a shot about X)
+              (child of Mag, same pivot; turns one car a shot about its X)
   Car0..17    the cars (children of Wheel, pivot on each car's pin, car 0
               at the top); the view keeps them hanging level and swinging
   Rider0..17  each car's glowing round (child of its car): shown while loaded
@@ -35,10 +36,17 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hand_kit import *  # noqa: F401,F403
 from weapon_kit import _finish_part  # noqa: E402,F401
+from mathutils import Matrix, Vector  # noqa: E402
 
 ## The wheel: hub centre (x, y, z), pin radius (where the cars hang), the
-## rims' half spacing across X and the number of cars (= the magazine).
-HUB = (-0.09, 0.15, -0.024)
+## rims' half spacing along the axle and the number of cars (= the magazine).
+## The wheel is built with its axle along X, then the whole ride (stand,
+## wheel, cars, hologram) is turned YAW degrees about the vertical through
+## the hub, so its face looks back toward the player's eye; the axle stub
+## runs in at that angle to a port on the receiver's flank.
+HUB = (-0.112, 0.12, -0.024)
+YAW = 38.0
+TURN = Matrix.Rotation(math.radians(YAW), 3, "Z")
 RIM_R = 0.076
 INNER_R = 0.042
 RIM_HALF = 0.0142
@@ -54,8 +62,9 @@ LEG_SPREAD = 0.066
 BORE_Z = 0.034
 RAIL_TOP = 0.098
 HANDGUARD_TOP = 0.072
-## The flank the hub port sits in.
+## The flank the hub port sits in, and how far along the turned axle it is from the hub.
 FLANK_X = -0.036
+PORT_L = (FLANK_X - HUB[0]) / math.cos(math.radians(YAW))
 ## The vertical foregrip and the human-sized hands.
 FORE = (0.0, 0.33, -0.058)
 FORE_R = 0.0185
@@ -74,6 +83,25 @@ def palette():
     mat("GunDark", "#231a33", rough=0.45, metal=0.25)
     mat("GunSteel", "#c9cbd6", rough=0.22, metal=0.85)
     mat("GunPink", "#e8323a", rough=0.36)
+
+
+def turned(p):
+    """A point of the ride as built (axle along X) where it sits once turned."""
+    return tuple(Vector(HUB) + TURN @ (Vector(p) - Vector(HUB)))
+
+
+def turn_parts(parts):
+    """Turns built parts about the hub's vertical by YAW."""
+    bpy.context.view_layer.update()
+    m = Matrix.Translation(HUB) @ TURN.to_4x4() @ Matrix.Translation(-Vector(HUB))
+    for ob in parts:
+        ob.matrix_world = m @ ob.matrix_world
+    bpy.context.view_layer.update()
+
+
+def frame(p):
+    """A node frame at built point `p`, turned with the ride (its X is the axle)."""
+    return Matrix.Translation(turned(p)) @ TURN.to_4x4()
 
 
 def hub_point(angle, r, x):
@@ -173,11 +201,13 @@ def build_stand(M, deck_m):
         parts.append(tube(f"BraceX{sx}b", [(x, hy + w1, z1), (x, hy - LEG_SPREAD * 0.9, zb)], 0.0013, m=cream, segs=5))
         parts.append(xcyl(f"Bearing{sx}", 0.0062, 0.006, top, m=M["steel"], segs=14, bevel=0.001))
     # The axle through the hub, long enough to reach the receiver's port.
-    port_len = FLANK_X - (hx + STAND_HALF) + 0.003
+    port_len = PORT_L - STAND_HALF + 0.003
+    port_x = hx + PORT_L
     parts += [
         xcyl("Axle", 0.0042, STAND_HALF * 2 + 0.008, HUB, m=M["steel"], segs=12, bevel=0.0008),
-        xcyl("PortStub", 0.0078, port_len, ((FLANK_X + hx + STAND_HALF) / 2 + 0.0015, hy, hz), m=M["steel"], segs=16, bevel=0.0015),
-        torus("PortStubBand", 0.0082, 0.0014, (FLANK_X - 0.012, hy, hz), rot=rad(0, 90, 0), m=M["pink"], major_segs=18, minor_segs=4),
+        xcyl("PortStub", 0.0078, port_len, ((port_x + hx + STAND_HALF) / 2 + 0.0015, hy, hz), m=M["steel"], segs=16, bevel=0.0015),
+        torus("PortStubBand", 0.0082, 0.0014, (port_x - 0.012, hy, hz), rot=rad(0, 90, 0), m=M["pink"], major_segs=18, minor_segs=4),
+        torus("PortStubBandOut", 0.0082, 0.0014, (hx + STAND_HALF + 0.01, hy, hz), rot=rad(0, 90, 0), m=M["pink"], major_segs=18, minor_segs=4),
     ]
     # The boarding platform: a deck, a cream skirt, little steps, a bulb row.
     pz = PLATFORM_Z
@@ -229,10 +259,6 @@ def build_big_wheel():
         box("Pinstripe", (0.0745, 0.26, 0.004), (0, 0.0, 0.05), bevel=0.0012, m=cream),
         box("Belly", (0.062, 0.24, 0.014), (0, 0.02, -0.008), bevel=0.005, m=M["dark"]),
         box("RailRiser", (0.03, 0.2, 0.014), (0, -0.01, RAIL_TOP - 0.016), bevel=0.003, m=M["dark"]),
-        # The hub port on the left flank: a steel boss and a cream collar.
-        xcyl("PortBoss", 0.016, 0.01, (FLANK_X - 0.001, hy, hz), m=steel, segs=24, bevel=0.002),
-        box("PortWeb", (0.01, 0.034, 0.02), (FLANK_X + 0.002, hy, hz + 0.006), bevel=0.003, m=blue),
-        torus("PortCollar", 0.0165, 0.0022, (FLANK_X - 0.006, hy, hz), rot=rad(0, 90, 0), m=cream, major_segs=28, minor_segs=5),
         # The handguard: blue, cream bands, round vents like little wheels.
         loft("Handguard", [(0.165, 0.03, 0.036, 0.036, 0.014), (0.2, 0.031, 0.037, 0.036, 0.015), (0.36, 0.029, 0.035, 0.036, 0.014),
                            (0.38, 0.025, 0.03, 0.036, 0.012)], blue),
@@ -289,9 +315,19 @@ def build_big_wheel():
     lug, charm_point = charm_lug(0.036, -0.13, 0.03, M, out=1.0)
     shell += lug
 
+    # The hub port on the left flank, square to the turned axle: a steel boss
+    # in a blue web and a cream collar, with a lit ring.
+    port_x = hx + PORT_L
+    port = [
+        xcyl("PortBoss", 0.016, 0.012, (port_x - 0.002, hy, hz), m=steel, segs=24, bevel=0.002),
+        box("PortWeb", (0.016, 0.036, 0.022), (port_x + 0.006, hy, hz + 0.006), bevel=0.004, m=blue),
+        torus("PortCollar", 0.0165, 0.0022, (port_x - 0.008, hy, hz), rot=rad(0, 90, 0), m=cream, major_segs=28, minor_segs=5),
+    ]
+    port_cell = [torus("CellPortRing", 0.0112, 0.0017, (port_x - 0.0085, hy, hz), rot=rad(0, 90, 0), m=M["cell"], major_segs=24, minor_segs=5)]
+    turn_parts(port + port_cell)
+    shell += port
     cell = [box("CellStripL", (0.004, 0.1, 0.006), (-0.0368, -0.02, 0.012), bevel=0.001, m=M["cell"]),
-            box("CellStripR", (0.004, 0.16, 0.006), (0.0368, 0.0, 0.012), bevel=0.001, m=M["cell"]),
-            torus("CellPortRing", 0.0112, 0.0017, (FLANK_X - 0.0065, hy, hz), rot=rad(0, 90, 0), m=M["cell"], major_segs=24, minor_segs=5)]
+            box("CellStripR", (0.004, 0.16, 0.006), (0.0368, 0.0, 0.012), bevel=0.001, m=M["cell"])] + port_cell
 
     stand = build_stand(M, deck_m)
     wheel, lights = build_wheel(M, bulb_m)
@@ -300,6 +336,8 @@ def build_big_wheel():
         c_parts, r_parts, pin = build_car(i, M, car_mats[i % len(car_mats)], rider_m, cream)
         cars[i] = (c_parts, pin)
         riders[i] = (r_parts, pin)
+    turn_parts(stand + wheel + [p for parts in lights.values() for p in parts]
+               + [p for i in range(CARS) for p in cars[i][0] + riders[i][0]])
     holo_src = stand + wheel + [p for i in range(CARS) for p in cars[i][0]]
     holo = holo_copy(holo_src)
 
@@ -311,16 +349,16 @@ def build_big_wheel():
         "Cell": (cell, (0, 0, 0), None),
         "IronSightRear": (sight_rear, (0, -0.11, RAIL_TOP), None),
         "IronSightFront": (sight_front, (0, 0.33, HANDGUARD_TOP), None),
-        "Mag": (stand, HUB, None),
-        "Wheel": (wheel, HUB, "Mag"),
-        "MagHolo": (holo, HUB, None),
+        "Mag": (stand, frame(HUB), None),
+        "Wheel": (wheel, frame(HUB), "Mag"),
+        "MagHolo": (holo, frame(HUB), None),
         "Decal": (decal, (0, 0, 0), None),
     }
     for name, parts in lights.items():
-        groups[name] = (parts, HUB, "Wheel")
+        groups[name] = (parts, frame(HUB), "Wheel")
     for i in range(CARS):
-        groups[f"Car{i}"] = (cars[i][0], cars[i][1], "Wheel")
-        groups[f"Rider{i}"] = (riders[i][0], riders[i][1], f"Car{i}")
+        groups[f"Car{i}"] = (cars[i][0], frame(cars[i][1]), "Wheel")
+        groups[f"Rider{i}"] = (riders[i][0], frame(riders[i][1]), f"Car{i}")
 
     # The firing hand: a pistol grip hold, the palm high in the web under the
     # tang, three fingers round the front strap, the index finger curled
@@ -338,7 +376,8 @@ def build_big_wheel():
     hand_r = grip_hand("R", centre_r, g_axis, R_FOREARM, M, [grip_sdf], scale=HAND_SCALE, squeeze=0.25, roll=R_ROLL, thumb_len=0.85,
                        extra_obstacles=[trigger_sdf, guard_sdf, body_sdf])
     # The support hand round the vertical foregrip, thumb on top of the
-    # fingers; the forearm runs back, left and down to the left elbow.
+    # fingers; the forearm drops steeply back and down to the left elbow,
+    # under the wheel so it never hides it.
     fore_sdf = cylinder_sdf(FORE, (0, 0, 1), FORE_R)
     centre_l = (FORE[0], FORE[1], FORE[2] + 0.004)
     hand_l = grip_hand("L", centre_l, (0.0, 0.12, 1.0), L_FOREARM, M, [fore_sdf], scale=HAND_SCALE, squeeze=0.25, roll=L_ROLL, thumb_len=0.85)
@@ -350,7 +389,7 @@ def build_big_wheel():
         "EjectPoint": ((0.04, 0.03, 0.05), None),
         "VentPoint": ((0.03, 0.27, 0.04), None),
         "CharmPoint": (charm_point, None),
-        "FeedPoint": (hub_point(math.pi / 2, RIM_R - 0.01, hx), "Mag"),
+        "FeedPoint": (turned(hub_point(math.pi / 2, RIM_R - 0.01, hx)), "Mag"),
     }
     add_hand(groups, empties, hand_r, "GripMain", "Shell")
     add_hand(groups, empties, hand_l, "GripFore", "Shell")
@@ -359,7 +398,7 @@ def build_big_wheel():
 
 ## The forearms' directions (wrist to elbow, weapon space) and the trigger finger's flex.
 R_FOREARM = (0.2, -0.85, -0.45)
-L_FOREARM = (-0.3, -0.6, -0.7)
+L_FOREARM = (-0.2, -0.38, -0.9)
 ## The firing hand: how far up the grip (from its centre) it holds, and how
 ## far its palm turns round the grip; the support hand's turn on the foregrip.
 R_HAND_UP = 0.025

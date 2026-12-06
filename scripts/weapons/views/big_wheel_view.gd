@@ -45,15 +45,15 @@ const FIREWORKS_CHANCE := 1.0 / 12.0
 const FLICK_AT := 0.95
 const SPIN_END := 2.45
 ## The support hand's trip to the rim (offset from its grip, model space) and back.
-const HAND_RIM := Vector3(-0.112, 0.07, 0.115)
-const HAND_ROT := Vector3(0.0, -12.0, 18.0)
+const HAND_RIM := Vector3(-0.169, 0.07, 0.172)
+const HAND_ROT := Vector3(0.0, 26.0, 18.0)
 const SPARKS := [Color(1.0, 0.45, 0.85), Color(1.0, 0.95, 0.8), Color(1.0, 0.8, 0.3)]
 const FIREWORKS := [Color(1.0, 0.3, 0.5), Color(1.0, 0.85, 0.3), Color(0.35, 0.9, 1.0), Color(0.6, 1.0, 0.45), Color(0.85, 0.5, 1.0)]
 const INSPECT_POSES := [
 	[0.0, Vector3(0.14, -0.14, -0.64), Vector3(2.0, 10.0, -6.0)],
-	[0.14, Vector3(0.06, -0.08, -0.56), Vector3(6.0, 62.0, -4.0)],
-	[0.4, Vector3(0.05, -0.075, -0.55), Vector3(10.0, 70.0, -2.0)],
-	[0.62, Vector3(0.05, -0.08, -0.56), Vector3(6.0, 58.0, -6.0)],
+	[0.14, Vector3(0.06, -0.08, -0.56), Vector3(6.0, 34.0, -4.0)],
+	[0.4, Vector3(0.05, -0.075, -0.55), Vector3(10.0, 42.0, -2.0)],
+	[0.62, Vector3(0.05, -0.08, -0.56), Vector3(6.0, 32.0, -6.0)],
 	[0.78, Vector3(0.07, -0.1, -0.58), Vector3(24.0, -36.0, 14.0)],
 	[0.9, Vector3(0.1, -0.13, -0.61), Vector3(14.0, -10.0, 4.0)],
 	[1.0, Vector3(0.14, -0.15, -0.64), Vector3(4.0, 4.0, 0.0)],

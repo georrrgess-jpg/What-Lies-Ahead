@@ -13,18 +13,19 @@ extends RefCounted
 ## node's metadata to BigWheelView, which keeps the cars hanging and swinging.
 
 const ROOT_POS := Vector3(-0.04, 0.045, 0.03)
-const ROOT_ROT := Vector3(-6.0, 42.0, -6.0)
+const ROOT_ROT := Vector3(-6.0, 30.0, -6.0)
 ## The support hand (offsets from its rest on the foregrip, model space): on
 ## the stand's outer bearing, down where it fetches the fresh wheel, on the
-## wheel's front rim for the flick.
-const HAND_BEARING := Vector3(-0.138, 0.042, 0.18)
+## wheel's front rim for the flick; its turn there (the wheel faces back
+## toward the player, so the palm turns with it).
+const HAND_BEARING := Vector3(-0.153, 0.038, 0.242)
 const HAND_LOW := Vector3(-0.2, -0.2, 0.2)
-const HAND_RIM := Vector3(-0.112, 0.07, 0.115)
-const HAND_ROT_HOLD := Vector3(0.0, -8.0, 14.0)
-const HAND_ROT_RIM := Vector3(0.0, -12.0, 18.0)
-## How far the wheel slides off the port before it is thrown, the throw's
-## fall and tumble, and where the fresh wheel comes from.
-const PULL := Vector3(-0.045, 0.0, 0.0)
+const HAND_RIM := BigWheelView.HAND_RIM
+const HAND_ROT_HOLD := Vector3(0.0, 30.0, 14.0)
+const HAND_ROT_RIM := BigWheelView.HAND_ROT
+## How far the wheel slides off its port (along the axle, the Mag's X) before
+## it is thrown, the throw's fall and tumble.
+const PULL_DIST := 0.045
 const FALL := Vector3(-0.09, -0.36, 0.05)
 const TUMBLE := Vector3(-160.0, 40.0, 70.0)
 const HOLO_TILT := Vector3(-14.0, 0.0, 12.0)
@@ -51,6 +52,8 @@ var _rig: HandRig
 var _start_fired := 0
 var _start_angle := 0.0
 var _after := CARS
+## The pull off the port in model space: out along the turned axle.
+var _pull := Vector3(-PULL_DIST, 0.0, 0.0)
 
 
 func play(v: WeaponView, d: float) -> void:
@@ -62,6 +65,7 @@ func play(v: WeaponView, d: float) -> void:
 	var w := BigWheelView.weapons_of(v)
 	_start_fired = BigWheelView.fired_of(v, w)
 	_start_angle = _start_fired * BigWheelView.STEP
+	_pull = -v.rest_transform("Mag").basis.x.normalized() * PULL_DIST
 	_after = CARS
 	if w:
 		_after = mini(CARS, w.magazine() + w.reserve())
@@ -101,7 +105,7 @@ func _pose_mags(s: float) -> void:
 	if mag and s < SNAP_AT:
 		var pull := _e(0.2, 0.28, s)
 		var u := clampf((s - OUT_AT) / 0.16, 0.0, 1.0)
-		var off := PULL * pull + Vector3(0.0, 0.006, 0.0) * WeaponInspect.hump(s, 0.18, 0.24) + FALL * u * u
+		var off := _pull * pull + Vector3(0.0, 0.006, 0.0) * WeaponInspect.hump(s, 0.18, 0.24) + FALL * u * u
 		_place(mag, v.rest_transform("Mag"), off, TUMBLE * u * u)
 		mag.visible = s < OUT_AT + 0.16
 	var holo := v.part("MagHolo")
@@ -171,10 +175,10 @@ func _hand_pos(s: float) -> Vector3:
 	var p := HAND_BEARING * to_bearing
 	# Off the grip: drop clear below it first.
 	p.y -= 0.08 * WeaponInspect.hump(s, 0.0, 0.12)
-	p += PULL * pull + Vector3(-0.03, -0.06, 0.02) * throw_k
+	p += _pull * pull + Vector3(-0.03, -0.06, 0.02) * throw_k
 	p = p.lerp(HAND_LOW, down)
 	# The fresh wheel comes in from outside the port.
-	p += PULL * (1.0 - push) * _e(0.42, 0.5, s) * (1.0 - _e(0.62, 0.7, s))
+	p += _pull * (1.0 - push) * _e(0.42, 0.5, s) * (1.0 - _e(0.62, 0.7, s))
 	p = p.lerp(HAND_RIM, to_rim) + Vector3(0.0, -0.035, 0.012) * flick
 	p.y -= 0.06 * WeaponInspect.hump(s, 0.84, 0.97)
 	return p * (1.0 - home)
@@ -201,8 +205,9 @@ func _snap() -> void:
 	var p := _v.owner as Player
 	if p:
 		p.add_shake(0.06)
-	var hub := _v.rest_transform("Mag").origin
-	_v.spark_burst(hub + Vector3(0.03, 0.0, 0.0), Vector3(1.0, 0.6, 0.0), SPARKS, 14, 0.8, 0.4, 0.006)
+	var rest := _v.rest_transform("Mag")
+	var axle := rest.basis.x.normalized()
+	_v.spark_burst(rest.origin + axle * 0.06, axle + Vector3(0.0, 0.6, 0.0), SPARKS, 14, 0.8, 0.4, 0.006)
 
 
 ## The hologram wheel's shader, made on first use; the part starts hidden.
