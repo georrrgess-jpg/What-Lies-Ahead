@@ -270,6 +270,8 @@ sub and a longer tail, fast autos stay tight and sit under the big single shots
 | Bullseye Longbow | Primary | Precision archery | Player level 41 | Hold to draw a carnival recurve (the limbs bend, the string pulls back), release to loose a real arrow on a slight arc (230, x2 head; a full draw passes through one zombie); at full draw a ring tightens for a short Bullseye window (0.26 s, 0.36 s aimed): x1.4, faster, through three zombies and pins the next; held past it the aim trembles; arrows stick and are picked up by walking over them; one arrow at a time, quick nock |
 | Ringmaster | Primary | The Main Event | Player level 50 + 15,000 kills + Endless wave 25, or buy it in the Arsenal for 50,000 Arcade Tokens | Circus assault rifle with a three-ring marquee drum: full-auto 13.5 a second, 24 a round (x1.5 head), 60-round drum, the highest sustained DPS of any primary (heavies take 90%, bosses 65%); 18 kills fill the Spotlight (headshot kills double, shown on the drum's bulbs); hold aim with it full for the Main Event: 6 s at 16.7 a second, spotlight rounds through a second zombie, chaining confetti pops on kills (26 within 2.6 m, heavies half); drum-swap reload; inspect with a 1-in-15 Curtain Call |
 | Teacup Twister | Primary | Crowd gathering | Player level 43 | Lobs a spinning teacup that opens a whirl where it lands: the crowd within 7 m is dragged into a spinning cluster (no attacks while it spins, and not caught again for 2 s after a pop), takes spin damage, then the cup pops and flings it out; Bruisers, Yetis, alphas and bosses are only slowed and keep swinging, and a cup landed on one rides with it |
+| Big Wheel | Primary | Burst rifle | Clear The Grand Ring | Three-round bursts (44 a round) from an 18-car Ferris-wheel magazine on the flank, turned toward you so each shot turns the wheel one car; wheel-swap reload with a flick spin; rare Fireworks Night inspect |
+| Hot Rod | Primary | Heavy lever-action | Clear The Gearworks | Flame-painted hot-rod rifle: heavy single shots (180) that pierce one zombie, the lever worked after every shot; 7 rounds loaded one at a time through a side gate; the inspect revs the engine and spins the rifle |
 | Road Rager | Primary | Boomerang sweeper | Endless wave 10 | A hot-rod pitching machine: the spinning hubcap hits every zombie out and back; hip throws loop wide, aimed throws go straight out and back; a caught hubcap goes back in the magazine (a catch mid-reload cuts it short), and four hits in one throw turn it gold (+50%) |
 | Glow Blade | Melee | Mobility | Start | Neon switchblade that flicks open on the draw (key 3, the wheel, or MELEE for a quick slash with any gun); +15% move, sprint and slide speed while held; light slash 45 (0.48 s, two zombies in a 2.4 m cone), hold AIM and release for a heavy slash up to 120 that staggers all but heavies; backstabs x2; heavies, alphas and bosses take 55%; no ammo, no reload |
 | Ticket Flipper | Melee | Lunge | Level 17 | Prize-ticket butterfly knife that flips open on the draw and fidgets shut and open at rest; +20% move, sprint and slide speed while held; light slash 36 (0.45 s, two zombies in a 2.3 m cone); hold AIM (it flips faster as it charges) and release to lunge forward up to 11 m/s into a heavy slash up to 105; heavies, alphas and bosses take 55% |
@@ -290,6 +292,7 @@ sub and a longer tail, fast autos stay tight and sit under the big single shots
 | T-Minus Six | Secondary | Lock-on swarm | Player level 32 | Six-rocket pod: hold aim and the radar paints the zombie nearest the crosshair every 0.33 s (one lock per rocket, spread over a pack, one spare on a zombie already painted to drop); the trigger launches the swarm, corkscrewing onto the painted heads (46 a rocket, x1.6 on heads, less on heavies, small splash); unpainted it dumb-fires one straight rocket; faster reload with rockets left |
 | Claw Grabber | Secondary | Claw on a cable | Player level 33 | Claw-machine pistol: the claw (85, x1.6 head) yanks a light zombie to your feet, bowls it over and Prizes it (+35% damage taken for 4 s); heavies and bosses are Prized but too big to lift; hold the trigger as it grips a heavy, wall or floor to reel yourself there (16 m, walkable floor only, 3.5 s recharge); 6 credits, token-slot reload |
 | Balloon Darter | Secondary | Tag and pop | Player level 37 | Quick darts tie a balloon onto each zombie they hit (up to four); 0.9 s after the first dart the bunch pops for 28 a balloon and splashes its neighbours, setting off their balloons in a chain |
+| Flare Fun | Secondary | Fire and light | Clear Night Conservatory | Break-action flare pistol (135 a hit): each flare sets a zombie alight (the fire catches on its neighbours) and burns 5 s where it lands, lighting the area; snap-open reload; rare confetti inspect |
 
 `python3 tools/balance_report.py` prints each weapon's time-to-kill, sustained DPS and
 ammo economy from data. The latest balance pass (about 150 bot runs) evened the worlds
@@ -447,10 +450,15 @@ then holds on *PRESS ANY KEY* over the live menu backdrop; any key skips it, and
 once per session. The menu is styled as a **carnival arcade at sunset** (marquee signs,
 riveted teal frames, cream signboards; see **[docs/UI_STYLE.md](docs/UI_STYLE.md)**) over a
 live 3D booth and the selected world. A top bar shows your level, XP and Arcade Tokens on every
-page. The **home screen** leads with a hero card for the world PLAY opens (its key art,
-your progress and a pager through the worlds you have opened), and the live world behind the
-menu follows it; ENDLESS sits beside PLAY, and section tiles (Arsenal, Locker, Shop, Prizes,
-Career, Settings) say what is new in each. Pages: **Play** (world track with key art, progress stars, the zombies that wait
+page. The **home screen** (redesigned in update 25) puts PLAY and a section list down the left
+(Endless, Arsenal, Locker, Shop, Prizes, Career, Settings, each with a note and a badge for
+what is new, sliding in when highlighted), and a full-width world showcase over the live
+backdrop on the right: the world PLAY opens, with a pager through the worlds you have opened
+and your operator; below it the **Nightmare Midway** strip shows the five hardest worlds
+(cleared, open or locked, with what opens each), then your player card, contract and the
+Shop's pick. Every other page shares one header: a title plate (icon, a one-line purpose,
+the title, an accent rule), key hints (Q / E, LB / RB on a pad) and section colours;
+Settings has section tabs. Pages: **Play** (world track with key art, progress stars, the zombies that wait
 there, difficulty, loadout, Deploy), **Arsenal** (a showroom over the sunset pier: the weapon's
 real model on a teal pedestal, drag to turn it; Primary / Secondary categories and the two
 loadout slots on the left, name, stats, mastery and EQUIP on the right, a paged dock of weapon
