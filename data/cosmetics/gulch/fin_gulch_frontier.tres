@@ -12,7 +12,7 @@ target = &"boomtown"
 script = ExtResource("1")
 id = &"fin_gulch_frontier"
 display_name = "Frontier"
-description = "Terracotta and turquoise trading-post bands from Boomtown, pinned in gold."
+description = "Terracotta and turquoise trading-post bands from Boomtown, pinned in gold. A desert-sun glint slides along them."
 slot = &"weapon_finish"
 rarity = 2
 requirement = SubResource("req")
@@ -26,6 +26,8 @@ params = {
 "color_d": Color(0.9843, 0.9137, 0.7843, 1),
 "roughness": 0.6,
 "metallic": 0.0
-}
+},
+"sheen": "#ffd890",
+"sheen_text": "a desert-sun glint slides along the bands"
 }
 sort_order = 10601

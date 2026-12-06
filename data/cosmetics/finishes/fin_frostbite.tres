@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"fin_frostbite"
 display_name = "Frostbite"
-description = "Crystal ice that never melts, even in a firefight."
+description = "Crystal ice that never melts, even in a firefight: frost creeps across it and glitters."
 slot = &"weapon_finish"
 rarity = 2
 price = 1500

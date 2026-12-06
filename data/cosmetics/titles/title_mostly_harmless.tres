@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"title_mostly_harmless"
 display_name = "Mostly Harmless"
-description = "Mostly."
+description = "Mostly harmless. Mostly."
 slot = &"title"
 rarity = 0
 price = 250

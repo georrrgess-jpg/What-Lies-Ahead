@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"sightx_gemcut"
 display_name = "Gemcut"
-description = "A faceted crystal hood that throws light like a diamond, around a diamond reticle."
+description = "A faceted crystal hood that throws light like a diamond, around a diamond reticle a glint runs across. It flashes on every kill."
 slot = &"weapon_sight"
 rarity = 3
 price = 3000
@@ -14,6 +14,7 @@ colors = PackedColorArray(0.4784, 0.9569, 1, 1, 0.7059, 0.3608, 1, 1)
 params = {
 "optic": "Gem",
 "reticle": "diamond",
-"reticle_degrees": 1.1
+"reticle_degrees": 1.1,
+"reticle_motion": "glint"
 }
 sort_order = 6200

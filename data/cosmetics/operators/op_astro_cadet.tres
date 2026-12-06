@@ -12,12 +12,14 @@ target = &"launch_pad"
 script = ExtResource("1")
 id = &"op_astro_cadet"
 display_name = "Astro Cadet"
-description = "Top of the class at the Launch Pad. Still checks the helmet seal twice."
+description = "Top of the class at the Launch Pad. Still checks the helmet seal twice. Status lights run along the suit sleeves."
 slot = &"avatar"
 rarity = 2
 requirement = SubResource("req")
 colors = PackedColorArray(0.9569, 0.949, 0.9804, 1, 1, 0.4784, 0.1647, 1, 1, 0.4784, 0.1647, 1, 0.9569, 0.949, 0.9804, 1, 0.7882, 0.7765, 0.8471, 1)
 params = {
-"model": "res://art/models/operator_astro_cadet.glb"
+"model": "res://art/models/operator_astro_cadet.glb",
+"flow": 1.0,
+"flow_color": "#9fe8ff"
 }
 sort_order = 1205

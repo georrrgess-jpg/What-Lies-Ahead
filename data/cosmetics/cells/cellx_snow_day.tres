@@ -14,9 +14,9 @@ id = &"cellx_snow_day"
 display_name = "Flurry"
 description = "Ice-blue glow with snow drifting down inside. Sold once you clear Summit Lodge."
 slot = &"weapon_cell"
-rarity = 1
+rarity = 2
 requirement = SubResource("req")
-price = 750
+price = 1500
 colors = PackedColorArray(0.4353, 0.8235, 1, 1, 1, 1, 1, 1)
 params = {
 "fx": "snow"

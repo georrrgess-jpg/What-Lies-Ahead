@@ -8,8 +8,8 @@ id = &"finish_seafoam_chrome"
 display_name = "Seafoam Chrome"
 description = "Mirror-shine seafoam green with cream panels."
 slot = &"weapon_finish"
-rarity = 0
-price = 250
+rarity = 1
+price = 750
 colors = PackedColorArray(0.498, 0.890, 0.816, 1, 1.000, 0.953, 0.863, 1)
 params = {
 "metallic": 0.85,

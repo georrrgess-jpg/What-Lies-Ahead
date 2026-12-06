@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"glove_firefly"
 display_name = "Firefly Mitts"
-description = "Dusk-blue mitts speckled with glowing firefly stars."
+description = "Dusk-blue mitts speckled with glowing firefly stars, with firefly light drifting up the sleeves."
 slot = &"gloves"
 rarity = 2
 price = 1500
@@ -14,6 +14,8 @@ colors = PackedColorArray(0.0824, 0.1647, 0.2902, 1, 0.1843, 0.4784, 0.2275, 1, 
 params = {
 "pattern": "stars",
 "pattern_on": ["Glove", "Sleeve"],
-"glow": 2.2
+"glow": 2.2,
+"flow": 1.0,
+"flow_color": "#fff27a"
 }
 sort_order = 6344

@@ -12,7 +12,7 @@ target = &"royal_faire"
 script = ExtResource("1")
 id = &"fin_faire_royal_standard"
 display_name = "Royal Standard"
-description = "Quartered royal blue and banner red with gold trim, from the King's standard over the Royal Faire."
+description = "Quartered royal blue and banner red with gold trim, from the King's standard over the Royal Faire. A gold glint sweeps it like a banner in the sun."
 slot = &"weapon_finish"
 rarity = 2
 requirement = SubResource("req")
@@ -26,6 +26,8 @@ params = {
 "color_d": Color(0.9647, 0.9255, 0.8392, 1),
 "roughness": 0.5,
 "metallic": 0.1
-}
+},
+"sheen": "#ffe08a",
+"sheen_text": "a gold glint sweeps the standard"
 }
 sort_order = 10701

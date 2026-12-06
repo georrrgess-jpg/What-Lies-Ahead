@@ -44,6 +44,10 @@ extends Node
 ##                        renderer): <prefix>_banner_<wave>.png, _surge, _boss, _bounty,
 ##                        _slam, _clear, _continue
 ##   --snap-until=<event> quit after that still (banner, surge, boss, bounty, slam, clear, continue)
+##   --wear=<id>[,<id>]   grant and wear cosmetics for the run (weapon slots on every
+##                        weapon they fit); the result adds a TALLY line for the worn
+##                        Legendary and Mythic items, and with --snap the stills
+##                        _kill (a Legendary's kill reaction) and _inspect (its tally)
 ##
 ## The bot plays through the real input pipeline (InputEventAction), so the
 ## same code paths run as for a human player.
@@ -75,6 +79,9 @@ var perf := false
 var continue_test := false
 var snap_prefix := ""
 var snap_until := ""
+## Cosmetics worn for the run (--wear).
+var wear: Array[CosmeticItem] = []
+var _kills_seen := 0
 var _snaps := {}
 var _damage_by := {}
 var _snap_hold := 0
@@ -171,6 +178,8 @@ func _ready() -> void:
 			snap_prefix = arg.trim_prefix("--snap=")
 		elif arg.begins_with("--snap-until="):
 			snap_until = arg.trim_prefix("--snap-until=")
+		elif arg.begins_with("--wear="):
+			_wear(arg.trim_prefix("--wear=").split(","))
 		elif arg == "--dump-profile":
 			print("[dev] PROFILE recovered_from_bad_save=%s data=%s" % [Profile.recovered_from_bad_save, JSON.stringify(Profile.data)])
 			get_tree().quit.call_deferred()
@@ -360,7 +369,15 @@ func _watch_rounds() -> void:
 		print("[dev] GRADE wave %d: %s (+%d tickets) hp=%d pace=%.2f stress=%.2f t=%.0fs damage=%s" % [number, grade, paid,
 			int(_player.health), _director.pacing.pace, _director.pacing.stress, _director.elapsed, _damage_by])
 		_damage_by.clear()
-		_snap("clear", 40))
+		_snap("clear", 40)
+		if not wear.is_empty() and snap_prefix != "" and not _snaps.has("inspect"):
+			_player.view.inspect()
+			_snap("inspect", 40))
+	if not wear.is_empty():
+		Events.enemy_killed.connect(func(_z: Node, _w: StringName, _h: bool, _p: int):
+			_kills_seen += 1
+			if _kills_seen == 3:
+				_snap("kill", 3))
 	_player.damaged.connect(_on_player_damaged)
 	_player.shield_hit.connect(_on_player_damaged)
 
@@ -933,6 +950,12 @@ func _after_run() -> void:
 			print(_throws.report(_player))
 		print("[dev]   sparks: ", sparks.get("lines", []), " contracts done: ", (career.get("contracts", []) as Array).map(func(e): return e["id"]))
 		print("[dev] profile: ", JSON.stringify(Profile.data["mastery"]), " levels=", JSON.stringify(Profile.data["levels"]))
+		if not wear.is_empty():
+			var tallies := []
+			for it in wear:
+				if RarityCode.keeps_tally(it):
+					tallies.append("%s=%d" % [it.id, KillTally.kills(it)])
+			print("[dev] TALLY ", " ".join(tallies))
 		_wait_for_results()
 
 
@@ -984,3 +1007,21 @@ func _quit(code: int) -> void:
 		_set_held(a, false)
 	print("[dev] exit code %d" % code)
 	get_tree().quit(code)
+
+
+## Grants and wears the cosmetics `ids` for the run (--wear): weapon slots on
+## every weapon they fit.
+func _wear(ids: PackedStringArray) -> void:
+	for id in ids:
+		var it := Cosmetics.item(StringName(id))
+		if it == null:
+			push_error("--wear: no cosmetic %s" % id)
+			continue
+		Cosmetics.grant(it)
+		wear.append(it)
+		if it.is_weapon_slot():
+			for w in GameData.weapons():
+				if it.fits_weapon(w.id):
+					Cosmetics.equip(it.slot, it, w.id)
+		else:
+			Cosmetics.equip(it.slot, it)

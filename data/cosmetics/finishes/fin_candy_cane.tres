@@ -6,10 +6,10 @@
 script = ExtResource("1")
 id = &"fin_candy_cane"
 display_name = "Candy Cane"
-description = "Twisted peppermint stripes with a glossy coat."
+description = "Twisted peppermint stripes with a glossy coat that creep slowly round the weapon."
 slot = &"weapon_finish"
-rarity = 1
-price = 750
+rarity = 2
+price = 1500
 colors = PackedColorArray(1, 0.9804, 0.9686, 1, 0.9098, 0.149, 0.2275, 1)
 params = {
 "shader": "res://art/shaders/skin_candy.gdshader"

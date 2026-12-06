@@ -6,10 +6,10 @@
 script = ExtResource("1")
 id = &"cellx_cotton_candy"
 display_name = "Candy Floss Cell"
-description = "Pink and blue floss folding into each other."
+description = "Pink and blue floss swirling and folding into each other."
 slot = &"weapon_cell"
-rarity = 1
-price = 1000
+rarity = 2
+price = 1500
 colors = PackedColorArray(1.0000, 0.5412, 0.8157, 1, 0.5412, 0.8471, 1.0000, 1)
 params = {
 "fx": "cotton"

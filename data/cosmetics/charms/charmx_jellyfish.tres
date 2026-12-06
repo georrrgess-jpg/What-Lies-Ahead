@@ -12,12 +12,13 @@ target = &"tidal_tunnels"
 script = ExtResource("1")
 id = &"charmx_jellyfish"
 display_name = "Glow Jelly"
-description = "A smiling pink jellyfish that glows, tentacles trailing. Sold once you clear Tidal Tunnels."
+description = "A smiling pink jellyfish that glows, tentacles trailing as it turns slowly on its ring. Sold once you clear Tidal Tunnels."
 slot = &"weapon_charm"
 rarity = 2
 requirement = SubResource("req")
 price = 1500
 params = {
-"charm": "Jellyfish"
+"charm": "Jellyfish",
+"twirl": 30.0
 }
 sort_order = 5221

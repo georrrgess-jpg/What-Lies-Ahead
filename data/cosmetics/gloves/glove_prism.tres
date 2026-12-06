@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"glove_prism"
 display_name = "Prism Shards"
-description = "Holographic crystals grow out of the back of the hand and the cuff of a starry violet glove."
+description = "Holographic crystals grow out of the back of the hand and the cuff of a starry violet glove, flickering with scan light."
 slot = &"gloves"
 rarity = 3
 price = 7500

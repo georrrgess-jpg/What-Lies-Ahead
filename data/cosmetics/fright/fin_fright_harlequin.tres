@@ -12,7 +12,7 @@ target = &"ghost_train"
 script = ExtResource("1")
 id = &"fin_fright_harlequin"
 display_name = "Haunted Harlequin"
-description = "Violet and midnight diamonds from the Fright Fair's booths, pinned in pumpkin orange and toxic green."
+description = "Violet and midnight diamonds from the Fright Fair's booths, pinned in pumpkin orange and toxic green, with a ghostly green glint drifting across them."
 slot = &"weapon_finish"
 rarity = 2
 requirement = SubResource("req")
@@ -26,6 +26,8 @@ params = {
 "color_d": Color(0.4235, 1, 0.4157, 1),
 "roughness": 0.5,
 "metallic": 0.0
-}
+},
+"sheen": "#c8ff6a",
+"sheen_text": "a ghostly green glint drifts across the diamonds"
 }
 sort_order = 10501

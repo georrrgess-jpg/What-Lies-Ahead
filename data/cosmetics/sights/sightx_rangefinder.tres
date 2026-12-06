@@ -12,7 +12,7 @@ amount = 5
 script = ExtResource("1")
 id = &"sightx_rangefinder"
 display_name = "Rangefinder"
-description = "A twin-window rangefinder at 1.25x, with stadia ticks for judging the distance."
+description = "A twin-window rangefinder at 1.25x, with stadia ticks a glint runs across for judging the distance."
 slot = &"weapon_sight"
 rarity = 2
 requirement = SubResource("req")
@@ -21,6 +21,7 @@ params = {
 "ads_time": 1.08,
 "optic": "Ranger",
 "reticle": "ranger",
-"zoom": 1.25
+"zoom": 1.25,
+"reticle_motion": "glint"
 }
 sort_order = 6180

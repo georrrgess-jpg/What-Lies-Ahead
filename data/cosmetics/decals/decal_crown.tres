@@ -12,12 +12,13 @@ amount = 34
 script = ExtResource("1")
 id = &"decal_crown"
 display_name = "Royalty"
-description = "For rulers of the boardwalk."
+description = "For rulers of the boardwalk: a gold crown with a glint that sweeps across it."
 slot = &"weapon_decal"
 rarity = 2
 requirement = SubResource("req")
 colors = PackedColorArray(1, 0.7608, 0.2392, 1, 0.4196, 0.2078, 0.7216, 1, 0.4196, 0.2078, 0.7216, 1)
 params = {
-"emblem": "Crown"
+"emblem": "Crown",
+"shader": "res://art/shaders/decal_glint.gdshader"
 }
 sort_order = 4210

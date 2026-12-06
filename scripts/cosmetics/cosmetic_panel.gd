@@ -9,6 +9,9 @@ extends KitPanel
 ##              earn them
 ##   locked     the requirement with a progress bar (and the price that
 ##              follows, for items that are also sold)
+## Under the name, the item's rarity line says what the rarity does on this
+## item (the Rarity Code: "ALIVE: the floss swirls"; a Legendary's kill tally);
+## the rarity chip and the star button open the Rarity Guide.
 ## The panel only asks: connect equip_requested, unequip_requested,
 ## buy_requested and locker_requested. refused() answers a press that
 ## cannot do anything yet.
@@ -26,6 +29,8 @@ var _weapon_id: StringName
 var _name: Label
 var _rarity: KitChip
 var _category: Label
+var _does: Label
+var _guide: SignButton
 var _description: Label
 var _owned_row: HBoxContainer
 var _owned_text: Label
@@ -59,11 +64,25 @@ func _init() -> void:
 	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	head.add_child(_name)
 	_rarity = UiKit.chip("", UiKit.CYAN, 22)
+	_rarity.mouse_filter = Control.MOUSE_FILTER_STOP
+	_rarity.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_rarity.tooltip_text = "Rarity guide"
+	_rarity.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			open_guide())
 	head.add_child(_rarity)
+	_guide = UiKit.icon_button(&"icon_star", "Rarity guide")
+	_guide.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_guide.pressed.connect(open_guide)
+	head.add_child(_guide)
 	_category = UiKit.label("", 22, UiKit.CYAN, true)
 	_category.clip_text = true
 	_category.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(_category)
+	_does = UiKit.label("", 22, UiKit.CREAM, true)
+	_does.clip_text = true
+	_does.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	col.add_child(_does)
 	col.add_child(UiKit.spacer(UiKit.GAP_XS))
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -182,10 +201,12 @@ func show_item(it: CosmeticItem, weapon_id: StringName = &"") -> void:
 	if it == null:
 		return
 	_name.text = it.display_name.to_upper()
-	_rarity.set_text(CosmeticItem.rarity_name(it.rarity).to_upper())
+	_rarity.set_text(RarityCode.chip_text(it.rarity))
 	_rarity.set_color(CosmeticItem.rarity_color(it.rarity))
 	MythicFx.dress(_rarity, it)
 	_category.text = _category_text(it)
+	_does.text = RarityCode.does_line(it, KillTally.kills(it) if RarityCode.keeps_tally(it) else -1)
+	_does.add_theme_color_override("font_color", CosmeticItem.rarity_color(it.rarity).lerp(UiKit.CREAM, 0.3))
 	_description.text = it.description
 	refresh()
 
@@ -233,6 +254,11 @@ func refused() -> void:
 	UiSound.deny()
 	if _requirement.visible:
 		UiFx.pulse(_requirement, 1.04)
+
+
+## Opens the Rarity Guide with this item's tier lit.
+func open_guide() -> void:
+	RarityGuide.open(self, item)
 
 
 ## Draws the eye to the action (after a purchase turns BUY into EQUIP).

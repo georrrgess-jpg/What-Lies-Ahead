@@ -38,6 +38,8 @@ func _ready() -> void:
 	# A save from before the Sparks economy keeps everything it owned.
 	LegacyGrant.apply_if_pending()
 	PrizePrints.connect_hooks()
+	# Legendary and Mythic items remember the kills made wearing them.
+	Events.enemy_killed.connect(KillTally.on_kill)
 	# Items already owned when the game starts are not news: only unlocks
 	# earned from here on are reported by check_new_unlocks() (HUD toasts).
 	check_new_unlocks()

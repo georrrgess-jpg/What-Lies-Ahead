@@ -6,12 +6,14 @@
 script = ExtResource("1")
 id = &"fin_comic"
 display_name = "Comic Pop"
-description = "Ka-POW! Inked outlines and halftone shading, straight off the page."
+description = "Ka-POW! Inked outlines and halftone shading, straight off the page, with a white comic-book shine that sweeps across it."
 slot = &"weapon_finish"
 rarity = 2
 price = 1500
 colors = PackedColorArray(1, 0.851, 0.2314, 1, 1, 0.2471, 0.3725, 1)
 params = {
-"shader": "res://art/shaders/skin_comic.gdshader"
+"shader": "res://art/shaders/skin_comic.gdshader",
+"sheen": "#ffffff",
+"sheen_text": "a comic-book shine sweeps across it"
 }
 sort_order = 2217

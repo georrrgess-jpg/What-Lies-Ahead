@@ -12,7 +12,7 @@ target = &"sky_harbor"
 script = ExtResource("1")
 id = &"fin_sky_big_top"
 display_name = "Big Top"
-description = "Red and cream tent stripes from the Sky Harbor big top, with gold pins."
+description = "Red and cream tent stripes from the Sky Harbor big top, with gold pins and a spotlight that sweeps across them."
 slot = &"weapon_finish"
 rarity = 2
 requirement = SubResource("req")
@@ -26,6 +26,8 @@ params = {
 "color_d": Color(0.1216, 0.7098, 0.6902, 1),
 "roughness": 0.55,
 "metallic": 0.0
-}
+},
+"sheen": "#fff0c8",
+"sheen_text": "a spotlight sweeps across the stripes"
 }
 sort_order = 10401

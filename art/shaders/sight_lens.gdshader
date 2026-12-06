@@ -38,6 +38,11 @@ uniform float edge_shadow = 0.0;
 uniform float preview = 0.0;
 // Reticle units across half the window in previews.
 uniform float preview_scale = 2.6;
+// Rarity (scripts/cosmetics/rarity_code.gd): `motion` moves a still reticle
+// (params.reticle_motion: 1 breathe, 2 turn, 3 glint); `flare` 0-1 is a
+// Legendary sight's flash on a kill (RarityReaction).
+uniform int motion = 0;
+uniform float flare = 0.0;
 
 void fragment() {
 	vec2 uv = vec2(UV.x, 1.0 - UV.y) * 2.0 - 1.0;
@@ -56,11 +61,19 @@ void fragment() {
 		p = q * preview_scale;
 		facing = 1.0;
 	}
+	float beat = 0.5 + 0.5 * sin(TIME * 2.6);
+	if (motion == 1) {
+		p /= 1.0 + 0.06 * beat;
+	} else if (motion == 2) {
+		float a = TIME * 0.5;
+		p = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * p;
+	}
 	float px = max(length(fwidth(p)) * 0.7071, 1e-5);
 	float mark = sight_reticle(p, pattern, vec2(px, 0.0)) * facing * power;
 	// A dark edge keeps the reticle readable on any background; a soft halo makes it glow.
 	float outline = sight_reticle(p, pattern, vec2(px, px * 1.6)) * facing * power;
 	float halo = sight_reticle(p, pattern, vec2(max(px * 5.0, 0.3), px)) * facing * power * glow;
+	halo *= 1.0 + (motion > 0 ? 0.7 * beat : 0.0) + flare * 1.5;
 
 	// Glass: a faint tint, two reflection streaks and a brighter grazing edge...
 	float streak = smoothstep(0.1, 0.0, abs(uv.x * 0.55 + uv.y - 0.4)) * 0.6
@@ -77,6 +90,12 @@ void fragment() {
 	vec3 lit = mix(reticle_color.rgb * brightness, vec3(1.0), smoothstep(0.75, 1.0, mark) * 0.45);
 	vec3 color = mix(glass, reticle_color.rgb * brightness, halo * 0.45);
 	color = mix(color, vec3(0.02, 0.01, 0.05), outline * 0.6);
+	if (motion == 3) {
+		// A glint runs across the reticle every couple of seconds.
+		float g = smoothstep(0.35, 0.0, abs(p.x * 0.7 + p.y - (mod(TIME * 2.2, 7.0) - 3.5)));
+		lit = mix(lit, vec3(1.0), g * 0.85);
+	}
+	lit = mix(lit, vec3(1.0), flare * 0.7);
 	ALBEDO = mix(color, lit, mark);
 	ALPHA = max(alpha, max(mark, max(outline * 0.6, halo * 0.4))) * inside;
 }

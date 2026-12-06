@@ -6,13 +6,15 @@
 script = ExtResource("1")
 id = &"glove_card_shark"
 display_name = "Card Shark"
-description = "Dealer's white gloves printed with card suits, red and black."
+description = "Dealer's white gloves printed with card suits, red and black, with a shuffle of light running along them."
 slot = &"gloves"
 rarity = 2
 price = 1500
 colors = PackedColorArray(0.9843, 0.9686, 0.9333, 1, 0.1216, 0.4784, 0.2902, 1, 0.1216, 0.4784, 0.2902, 1, 0.1216, 0.4784, 0.2902, 1, 0.9098, 0.1490, 0.2275, 1, 0.1098, 0.0941, 0.1882, 1)
 params = {
 "pattern": "suits",
-"pattern_on": ["Glove"]
+"pattern_on": ["Glove"],
+"flow": 1.0,
+"flow_color": "#fff4e0"
 }
 sort_order = 6343

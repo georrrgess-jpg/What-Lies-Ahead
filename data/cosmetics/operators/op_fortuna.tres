@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"op_fortuna"
 display_name = "Madame Fortuna"
-description = "The fortune teller from the booth at the end of the pier stepped out of the glass. She already knows what lies ahead: you, winning."
+description = "The fortune teller from the booth at the end of the pier stepped out of the glass, her cards circling her. She already knows what lies ahead: you, winning."
 slot = &"avatar"
 rarity = 5
 price = 20000

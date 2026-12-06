@@ -12,7 +12,7 @@ amount = 20
 script = ExtResource("1")
 id = &"fin_city_rust_belt"
 display_name = "Rust Belt"
-description = "Industrial teal paint flaking off over deep rust, streaked where the rain ran down, with rows of steel rivets."
+description = "Industrial teal paint flaking off over deep rust, streaked where the rain ran down, with rows of steel rivets a work-lamp glint slides over."
 slot = &"weapon_finish"
 rarity = 2
 requirement = SubResource("req")
@@ -23,6 +23,8 @@ params = {
 "pattern": 1,
 "color_b": Color(0.72, 0.3, 0.08, 1),
 "color_c": Color(0.75, 0.75, 0.78, 1)
-}
+},
+"sheen": "#ffb070",
+"sheen_text": "a work-lamp glint slides over the rivets"
 }
 sort_order = 2406

@@ -8,8 +8,8 @@ id = &"cellx_twinkle"
 display_name = "Twinkle"
 description = "Bubblegum glow with tiny stars that pop in and out."
 slot = &"weapon_cell"
-rarity = 0
-price = 250
+rarity = 2
+price = 1500
 colors = PackedColorArray(1, 0.3608, 0.7843, 1, 1, 0.9529, 0.6588, 1)
 params = {
 "fx": "sparkle"

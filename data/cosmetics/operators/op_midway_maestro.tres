@@ -12,7 +12,7 @@ amount = 15
 script = ExtResource("1")
 id = &"op_midway_maestro"
 display_name = "Midway Maestro"
-description = "Step right up! Step right back! The ringmaster of every boardwalk brawl."
+description = "Step right up! Step right back! The ringmaster of every boardwalk brawl, with marquee light chasing along the sleeves."
 slot = &"avatar"
 rarity = 2
 requirement = SubResource("req")
@@ -20,6 +20,8 @@ colors = PackedColorArray(0.9843, 0.9804, 1, 1, 1, 0.7608, 0.2392, 1, 1, 0.9412,
 params = {
 "model": "res://art/models/operator_midway_maestro.glb",
 "pattern": "stripes",
-"pattern_on": ["Sleeve"]
+"pattern_on": ["Sleeve"],
+"flow": 1.0,
+"flow_color": "#ffe08a"
 }
 sort_order = 1206

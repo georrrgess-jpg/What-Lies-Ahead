@@ -6,11 +6,12 @@
 script = ExtResource("1")
 id = &"charm_ticket"
 display_name = "Golden Ticket"
-description = "Admits one. To anywhere."
+description = "Admits one. To anywhere. It turns on its ring and jolts on every kill."
 slot = &"weapon_charm"
 rarity = 3
 price = 3000
 params = {
-"charm": "Ticket"
+"charm": "Ticket",
+"twirl": 55.0
 }
 sort_order = 5310

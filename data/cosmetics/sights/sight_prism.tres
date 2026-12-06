@@ -13,7 +13,7 @@ amount = 3
 script = ExtResource("1")
 id = &"sight_prism"
 display_name = "Prism 2x"
-description = "A chunky little scope with twice the reach."
+description = "A chunky little scope with twice the reach and a glint that runs across its reticle."
 slot = &"weapon_sight"
 rarity = 2
 requirement = SubResource("req")
@@ -22,6 +22,7 @@ params = {
 "ads_time": 1.1,
 "optic": "Prism",
 "reticle": "horseshoe",
-"zoom": 1.5
+"zoom": 1.5,
+"reticle_motion": "glint"
 }
 sort_order = 6040

@@ -6,10 +6,10 @@
 script = ExtResource("1")
 id = &"cellx_traffic"
 display_name = "Traffic Light"
-description = "Snaps from green to amber to red and back. Never stops for anyone."
+description = "Steps from green to amber to red and back. Never stops for anyone."
 slot = &"weapon_cell"
-rarity = 0
-price = 250
+rarity = 2
+price = 1500
 colors = PackedColorArray(0.2392, 1, 0.3529, 1, 1, 0.7608, 0.1216, 1, 1, 0.1647, 0.2275, 1)
 params = {
 "animate": "steps"

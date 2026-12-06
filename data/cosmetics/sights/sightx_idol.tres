@@ -12,7 +12,7 @@ target = &"lost_temple"
 script = ExtResource("1")
 id = &"sightx_idol"
 display_name = "Temple Idol"
-description = "A stone idol's face with jade eyes and a feathered headdress, around a sun reticle. Sold once you clear Lost Temple."
+description = "A stone idol's face with jade eyes and a feathered headdress, around a sun reticle that turns slowly. Sold once you clear Lost Temple."
 slot = &"weapon_sight"
 rarity = 2
 requirement = SubResource("req")
@@ -21,6 +21,7 @@ colors = PackedColorArray(1, 0.8, 0.25, 1, 0.95, 0.45, 0.2, 1)
 params = {
 "optic": "Idol",
 "reticle": "sun",
-"reticle_degrees": 1.1
+"reticle_degrees": 1.1,
+"reticle_motion": "turn"
 }
 sort_order = 6220

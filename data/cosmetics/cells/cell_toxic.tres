@@ -6,9 +6,12 @@
 script = ExtResource("1")
 id = &"cell_toxic"
 display_name = "Toxic Waste"
-description = "Radioactive green. Totally safe. Probably."
+description = "Radioactive green with toxic bubbles rising through it. Totally safe. Probably."
 slot = &"weapon_cell"
 rarity = 2
 price = 1500
-colors = PackedColorArray(0.2235, 1, 0.4157, 1)
+colors = PackedColorArray(0.2235, 1, 0.4157, 1, 0.85, 1, 0.55, 1)
+params = {
+"fx": "bubbles"
+}
 sort_order = 3207

@@ -6,11 +6,12 @@
 script = ExtResource("1")
 id = &"charmx_jack_box"
 display_name = "Jack-in-the-Box"
-description = "A grinning clown on a spring, popped out of a striped box with a crank."
+description = "A grinning clown on a spring, popped out of a striped box with a crank, turning round on its ring to find you."
 slot = &"weapon_charm"
 rarity = 2
 price = 1500
 params = {
-"charm": "JackBox"
+"charm": "JackBox",
+"twirl": 50.0
 }
 sort_order = 5224

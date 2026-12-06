@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"finish_harlequin_tea"
 display_name = "Harlequin Tea"
-description = "Pink and mint harlequin diamonds with gold pinstripes, straight off the teacup ride."
+description = "Pink and mint harlequin diamonds with gold pinstripes, straight off the teacup ride, a gold glint running along them."
 slot = &"weapon_finish"
 rarity = 2
 price = 1500
@@ -20,6 +20,8 @@ params = {
 "color_d": Color(0.16, 0.07, 0.22, 1),
 "roughness": 0.35,
 "metallic": 0.05
-}
+},
+"sheen": "#ffe6a0",
+"sheen_text": "a gold glint runs along the pinstripes"
 }
 sort_order = 51

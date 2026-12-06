@@ -12,13 +12,14 @@ amount = 4500
 script = ExtResource("1")
 id = &"decalx_bite_hazard"
 display_name = "Bite Hazard"
-description = "A yellow warning sign with a wide-open mouth full of teeth. You have been warned."
+description = "A yellow warning sign with a wide-open mouth full of teeth, printed on foil that shifts and slides as you turn. You have been warned."
 slot = &"weapon_decal"
 rarity = 2
 requirement = SubResource("req")
 colors = PackedColorArray(1, 0.8235, 0.1569, 1, 0.1098, 0.0941, 0.1882, 1, 0.1098, 0.0941, 0.1882, 1)
 params = {
 "emblem": "BiteHazard",
-"art": "res://art/textures/decals/decal_bitehazard.png"
+"art": "res://art/textures/decals/decal_bitehazard.png",
+"foil": true
 }
 sort_order = 4222

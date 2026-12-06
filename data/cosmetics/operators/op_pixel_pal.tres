@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"op_pixel_pal"
 display_name = "Pixel Pal"
-description = "Won an 8-bit bunny suit from the claw machine and never took it off. Pure enthusiasm, ears included."
+description = "Won an 8-bit bunny suit from the claw machine and never took it off. Pixel light runs along the sleeves, and a gold shine sweeps the hands on every kill."
 slot = &"avatar"
 rarity = 3
 price = 9500
@@ -14,6 +14,8 @@ colors = PackedColorArray(1, 0.9451, 0.8627, 1, 0.8784, 0.2549, 0.5608, 1, 0.309
 params = {
 "model": "res://art/models/operator_pixel_pal.glb",
 "pattern": "pixels",
-"pattern_on": ["Sleeve"]
+"pattern_on": ["Sleeve"],
+"flow": 1.0,
+"flow_color": "#ff9ff3"
 }
 sort_order = 1320

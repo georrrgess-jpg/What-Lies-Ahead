@@ -45,6 +45,8 @@ var _least_out := 0.0         # least outward lean that keeps the trinket off th
 var _arms: Array[Node3D] = [] # hand, elbow, hand, elbow
 var _spinner: Node3D          # a part that turns (a wheel, a saucer), or null
 var _spin_rate := 0.0         # radians a second about the spinner's own up axis
+var _twirl_rate := 0.0        # radians a second the whole trinket turns on its ring (params.twirl)
+var _pop := 0.0               # seconds left of a kill jolt's pop (jolt())
 
 
 ## mesh: a charm from art/models/cosmetic_charms.glb (origin at its ring).
@@ -115,6 +117,7 @@ func _process(delta: float) -> void:
 	delta = minf(delta, 1.0 / 30.0)
 	if _spinner:
 		_spinner.rotate_object_local(Vector3.UP, _spin_rate * delta)
+	_twirl(delta)
 	var pos := global_position
 	var vel := (pos - _prev_pos) / delta
 	var accel := (vel - _prev_vel) / delta
@@ -207,3 +210,37 @@ func _orient() -> void:
 		front = Vector3.RIGHT
 	var right := up.cross(front.normalized()).normalized()
 	transform.basis = Basis(right, up, right.cross(up).normalized())
+
+
+# --- rarity (scripts/cosmetics/rarity_code.gd) ----------------------------------
+
+## How long a kill jolt's pop lasts (seconds).
+const POP_TIME := 0.42
+
+## Turns the whole trinket slowly on its ring (an Epic charm with no spinning
+## part: params.twirl, degrees a second).
+func set_twirl(degrees_per_second: float) -> void:
+	_twirl_rate = deg_to_rad(degrees_per_second)
+
+
+## A Legendary charm answering a kill: a kick sideways, a quick extra turn
+## and a pop in size (RarityReaction).
+func jolt() -> void:
+	var side := Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0))
+	if side.length_squared() < 0.01:
+		side = Vector3.RIGHT
+	_rate += side.normalized() * 6.0
+	_pop = POP_TIME
+
+
+func _twirl(delta: float) -> void:
+	if _mesh == null:
+		return
+	var turn := _twirl_rate
+	if _pop > 0.0:
+		_pop = maxf(_pop - delta, 0.0)
+		var k := sin(_pop / POP_TIME * PI)
+		_mesh.scale = Vector3.ONE * (1.0 + 0.28 * k)
+		turn += 9.0 * k
+	if turn != 0.0:
+		_mesh.rotate_object_local(Vector3.UP, turn * delta)

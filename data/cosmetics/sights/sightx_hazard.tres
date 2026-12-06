@@ -12,7 +12,7 @@ amount = 4
 script = ExtResource("1")
 id = &"sightx_hazard"
 display_name = "Hazard Lamp"
-description = "An Ashfall City hood in hazard stripes with a police light bar on the roof, around a warning-triangle reticle. Sold at weapon rank 4."
+description = "An Ashfall City hood in hazard stripes with a police light bar on the roof, around a warning-triangle reticle that throbs like an alarm. Sold at weapon rank 4."
 slot = &"weapon_sight"
 rarity = 2
 requirement = SubResource("req")
@@ -21,6 +21,7 @@ colors = PackedColorArray(1, 0.85, 0.2, 1, 1, 0.8, 0.1, 1)
 params = {
 "optic": "Hazard",
 "reticle": "hazard",
-"reticle_degrees": 1.1
+"reticle_degrees": 1.1,
+"reticle_motion": "breathe"
 }
 sort_order = 6260

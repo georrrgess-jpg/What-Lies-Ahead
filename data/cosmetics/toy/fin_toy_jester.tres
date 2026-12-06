@@ -12,7 +12,7 @@ target = &"toy_shop"
 script = ExtResource("1")
 id = &"fin_toy_jester"
 display_name = "Jack-in-the-Box"
-description = "Red, yellow and blue harlequin diamonds from the Toy Shop's jack-in-the-box, on a navy trim."
+description = "Red, yellow and blue harlequin diamonds from the Toy Shop's jack-in-the-box, on a navy trim. A toy-shop gleam slides across them."
 slot = &"weapon_finish"
 rarity = 2
 requirement = SubResource("req")
@@ -26,6 +26,8 @@ params = {
 "color_d": Color(0.984, 0.969, 0.937, 1),
 "roughness": 0.5,
 "metallic": 0.0
-}
+},
+"sheen": "#fff3b0",
+"sheen_text": "a toy-shop gleam slides across the diamonds"
 }
 sort_order = 10501

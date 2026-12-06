@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"fin_neon_camo"
 display_name = "Neon Camo"
-description = "Camouflage for a city that never turns its lights off."
+description = "Camouflage for a city that never turns its lights off: a neon scan sweeps across it."
 slot = &"weapon_finish"
 rarity = 2
 price = 1500
@@ -17,6 +17,8 @@ params = {
 "color_c": Color(0.2078, 0.9412, 1, 1),
 "color_d": Color(0.03922, 0.02353, 0.09412, 1),
 "roughness": 0.4
-}
+},
+"sheen": "#ff4fd8",
+"sheen_text": "a neon scan sweeps across the camo"
 }
 sort_order = 2215

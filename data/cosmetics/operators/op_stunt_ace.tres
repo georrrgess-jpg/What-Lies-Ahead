@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"op_stunt_ace"
 display_name = "Stunt Ace"
-description = "Rides the Wall of Death twice nightly in starred white leather. Zombies are just slower traffic."
+description = "Rides the Wall of Death twice nightly in starred white leather, a spotlight streaking along the sleeves. Zombies are just slower traffic."
 slot = &"avatar"
 rarity = 2
 price = 2500
@@ -14,6 +14,8 @@ colors = PackedColorArray(0.9098, 0.149, 0.2275, 1, 1, 0.7608, 0.2392, 1, 0.9686
 params = {
 "model": "res://art/models/operator_stunt_ace.glb",
 "pattern": "stars",
-"pattern_on": ["Sleeve"]
+"pattern_on": ["Sleeve"],
+"flow": 1.0,
+"flow_color": "#ffffff"
 }
 sort_order = 1220
