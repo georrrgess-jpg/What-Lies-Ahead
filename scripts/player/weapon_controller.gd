@@ -97,6 +97,8 @@ var _beam: BeamVisual
 var _arc: ArcPreview
 var _loop_player: AudioStreamPlayer
 var _charge_player: AudioStreamPlayer
+## True while a throwable is out (ThrowController): the gun is dipped and holds fire.
+var held_by_throw := false
 ## The slot a quick melee swing returns to (-1 = none in progress).
 var _quick_return := -1
 
@@ -405,7 +407,7 @@ func _physics_process(delta: float) -> void:
 	_cool_down(delta)
 	_emergency_recharge(delta)
 
-	var can_fire := enabled and player.alive and player.controls_enabled
+	var can_fire := enabled and not held_by_throw and player.alive and player.controls_enabled
 	if not can_fire:
 		_end_trigger()
 	else:

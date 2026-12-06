@@ -1,0 +1,211 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/models/speedway_zombies.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_behaviour.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/speedway_derby_kart.gd" id="4"]
+[ext_resource type="PackedScene" path="res://art/models/speedway_kart.glb" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/props/city_fire.tscn" id="6"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/speedway_kart_ram.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/alpha_boss.gd" id="alpha_script"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_arena_event.gd" id="b_event"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_move.gd" id="b_move"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_strike_zones.gd" id="b_zones"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_charge.gd" id="b_charge"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_summon.gd" id="b_summon"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/boss_shockwave.gd" id="b_shock"]
+
+[sub_resource type="Resource" id="kart"]
+script = ExtResource("4")
+kart_scene = ExtResource("5")
+kart_scale = 1.2
+kart_offset = Vector3(0, 0, 0.5)
+drive_speed = 6.5
+turn_degrees = 150.0
+orbit_range = Vector2(8, 15)
+bump_damage = 8.0
+bump_shove = 8.0
+wreck_fire = ExtResource("6")
+
+[sub_resource type="Resource" id="kart_ram"]
+script = ExtResource("7")
+move_name = &"kart_ram"
+cooldown = 5.0
+first_delay = 2.0
+min_range = 5.0
+max_range = 28.0
+needs_sight = true
+callout = "HEADLIGHTS = HE'S RAMMING — STEP OFF THE LANE"
+windup = 1.35
+windup_clip = &"Drive"
+windup_sound = &"speedway_kart_rev"
+speed = 17.0
+overshoot = 5.0
+width = 2.8
+damage = 15.0
+shove = 10.0
+color = Color(1.0, 0.62, 0.15, 1.0)
+dash_clip = &"Drive"
+dash_sound = &"speedway_kart_launch"
+repeats = 2
+repeat_windup = 1.0
+dazed = 1.8
+max_phase = 0
+
+[sub_resource type="Resource" id="pit_stop"]
+script = ExtResource("b_summon")
+move_name = &"pit_stop"
+cooldown = 16.0
+first_delay = 9.0
+windup = 0.9
+windup_clip = &"Drive"
+windup_sound = &"speedway_king_horn"
+callout = "PIT STOP — HIS CREW COMES RUNNING"
+enemy = &"speedway_pit_crew"
+count = 2
+max_alive = 4
+color = Color(1.0, 0.62, 0.15, 1.0)
+
+[sub_resource type="Resource" id="oil_fire"]
+script = ExtResource("b_zones")
+move_name = &"oil_fire"
+min_phase = 1
+cooldown = 9.0
+first_delay = 2.0
+max_range = 30.0
+callout = "BURNING OIL — KEEP MOVING!"
+windup = 0.8
+windup_clip = &"Throw"
+pattern = 0
+count = 5
+stagger = 0.4
+radius = 1.8
+telegraph = 1.1
+damage = 8.0
+color = Color(1.0, 0.45, 0.1, 1.0)
+style = 0
+prop = 0
+linger = 3.0
+linger_dps = 6.0
+hits_airborne = false
+
+[sub_resource type="Resource" id="bull_rush"]
+script = ExtResource("b_charge")
+move_name = &"bull_rush"
+min_phase = 1
+cooldown = 11.0
+first_delay = 5.0
+min_range = 6.0
+max_range = 22.0
+needs_sight = true
+callout = "THE KING CHARGES — SIDESTEP, THEN SHOOT THE GLOW"
+windup = 1.0
+windup_clip = &"Roar"
+speed = 13.0
+width = 2.4
+damage = 15.0
+shove = 9.0
+color = Color(1.0, 0.62, 0.15, 1.0)
+dash_clip = &"Run"
+dazed = 2.2
+
+[sub_resource type="Resource" id="crew_call"]
+script = ExtResource("b_summon")
+move_name = &"crew_call"
+min_phase = 1
+cooldown = 18.0
+first_delay = 6.0
+windup = 1.0
+windup_clip = &"Roar"
+windup_sound = &"speedway_king_horn"
+callout = ""
+enemy = &"speedway_pit_crew"
+count = 2
+max_alive = 4
+color = Color(1.0, 0.62, 0.15, 1.0)
+
+[sub_resource type="Resource" id="burnout"]
+script = ExtResource("b_shock")
+move_name = &"burnout"
+min_phase = 2
+cooldown = 11.0
+first_delay = 3.0
+max_range = 14.0
+callout = "BURNOUT — JUMP THE RINGS"
+windup = 0.9
+windup_clip = &"Roar"
+waves = 3
+gap = 0.75
+speed = 9.0
+max_radius = 16.0
+damage = 8.0
+thickness = 0.55
+color = Color(1.0, 0.45, 0.1, 1.0)
+pound_clip = &"Attack_Heavy"
+
+[sub_resource type="Resource" id="event_0"]
+script = ExtResource("b_event")
+kind = &"darkness"
+phase = 2
+strength = 0.4
+color = Color(1.0, 0.62, 0.15, 1.0)
+callout = "THE FLOODLIGHTS FAIL — WATCH FOR HIS EYES"
+
+[sub_resource type="Resource" id="alpha"]
+script = ExtResource("alpha_script")
+color = Color(1.0, 0.62, 0.15, 1.0)
+title = "CHAMPION OF THE DEMOLITION DERBY"
+phase_callouts = PackedStringArray("THE KART IS SCRAP — THE KING FIGHTS ON FOOT", "LAST LAP — LIGHTS OUT")
+slam_damage = 17.0
+slam_cooldown = 8.0
+volley_shots = 4
+volley_damage = 4.5
+volley_speed = 13.0
+volley_spread_degrees = 13.0
+volley_arc = 0.45
+volley_cooldown = 10.0
+volley_size = 0.4
+volley_clip = &"Throw"
+expose_callout = "HE'S STALLED — SHOOT THE GLOW!"
+moves = Array[ExtResource("b_move")]([SubResource("kart_ram"), SubResource("pit_stop"), SubResource("oil_fire"), SubResource("bull_rush"), SubResource("crew_call"), SubResource("burnout")])
+events = Array[ExtResource("b_event")]([SubResource("event_0")])
+
+[resource]
+script = ExtResource("1")
+id = &"alpha_derby_king"
+display_name = "The Derby King"
+max_health = 4000.0
+move_speed = 2.1
+speed_variance = 0.0
+turn_speed = 3.5
+tickets = 240
+score = 3200
+xp = 190
+damage = 23.0
+attack_range = 2.5
+attack_reach = 3.3
+attack_windup = 1.0
+attack_recover = 1.1
+lunge_speed = 3.2
+mass = 7.5
+flank_degrees = 10.0
+enrage_radius = 0.0
+model_scene = ExtResource("2")
+outfit = &"King"
+body_scale = 1.45
+capsule_radius = 0.64
+capsule_height = 1.95
+head_height = 1.3
+shirt_colors = Array[Color]([Color(0.36, 0.18, 0.65, 1)])
+skin_colors = Array[Color]([Color(0.6, 0.79, 0.36, 1)])
+accessory_slots = PackedStringArray("Acc_King_Helmet", "Acc_King_Sash")
+move_animation = &"Walk"
+clip_style = &"Heavy"
+heavy = true
+animation_reference_speed = 2.0
+avoidance_radius = 1.0
+behaviours = Array[ExtResource("3")]([SubResource("kart"), SubResource("alpha")])
+voice_sounds = Array[StringName]([&"speedway_king_laugh_1", &"speedway_king_laugh_2"])
+voice_interval = Vector2(3.5, 6.5)
+voice_pitch = 0.85
+attack_sound = &"bruiser_slam"

@@ -77,7 +77,13 @@ const HOLO_SHADER := "res://art/shaders/holo.gdshader"
 const ANIMATED_PARTS := ["Cell", "CellHolo", "Slide", "Hammer", "Panel", "Vents", "Barrels", "Pump",
 	"Drum", "Capsules", "CapsulesHolo", "ArmL", "ArmR"]
 
+## Where the gun dips to while a throwable is out (ThrowView sets throw_dip 0..1).
+const THROW_DIP_POS := Vector3(-0.1, -0.62, 0.14)
+const THROW_DIP_ROT := Vector3(-42.0, 10.0, 16.0)
+
 var data: WeaponData
+## 0..1: how far the gun is dipped for a throw (ThrowView).
+var throw_dip := 0.0
 var model: Node3D
 var _holder: Node3D
 var _muzzle: Node3D
@@ -428,6 +434,10 @@ func _process(delta: float) -> void:
 		+ (look_pos + pose_pos * 0.5) * AIM_SWAY_POS + Vector3(0.0, 0.0, _kick * 0.5 + seat.z) + bob_pos * AIM_BOB
 	_holder.position = hip_pos.lerp(ads_pos + charge * 0.4, aim)
 	_holder.rotation_degrees = hip_rot.lerp(ads_rot, aim)
+	if throw_dip > 0.0:
+		# A throwable is out (ThrowView): the gun dips down and away under it.
+		_holder.position += THROW_DIP_POS * throw_dip
+		_holder.rotation_degrees += THROW_DIP_ROT * throw_dip
 	_apply_inspect(delta)
 	_update_sight(aim)
 

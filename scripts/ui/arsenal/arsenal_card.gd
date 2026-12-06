@@ -112,7 +112,7 @@ func _tag_row() -> Control:
 func refresh(picture: Texture2D) -> void:
 	_picture.texture = picture
 	var unlocked := GameData.is_weapon_unlocked(weapon)
-	_tag.visible = Loadout.slot_of(weapon.id) >= 0
+	_tag.visible = ThrowableCatalog.in_loadout(weapon)
 	_lock.visible = not unlocked
 	_lock_text.text = ArsenalStats.short_unlock(weapon) if not unlocked else ""
 	# A long unlock line gives way to the padlock alone (the tooltip has it).

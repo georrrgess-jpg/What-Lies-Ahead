@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/models/glass_zombies.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_behaviour.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/glass_thorn_root.gd" id="4"]
+
+[sub_resource type="Resource" id="root"]
+script = ExtResource("4")
+root_seconds = 0.7
+
+[resource]
+script = ExtResource("1")
+id = &"glass_thorn_shambler"
+display_name = "Thorn Shambler"
+max_health = 78.0
+move_speed = 3.35
+speed_variance = 0.1
+turn_speed = 6.5
+tickets = 18
+score = 210
+xp = 18
+damage = 10.0
+attack_range = 1.6
+attack_reach = 2.2
+attack_windup = 0.55
+attack_recover = 0.75
+lunge_speed = 4.0
+mass = 1.0
+flank_degrees = 70.0
+enrage_radius = 7.0
+model_scene = ExtResource("2")
+outfit = &"Thorn"
+body_scale = 1.0
+capsule_radius = 0.42
+capsule_height = 1.95
+head_height = 1.3
+shirt_colors = Array[Color]([Color(0.44, 0.54, 0.48, 1), Color(0.5, 0.46, 0.36, 1), Color(0.36, 0.46, 0.5, 1), Color(0.55, 0.52, 0.44, 1)])
+skin_colors = Array[Color]([Color(0.6, 0.78, 0.47, 1), Color(0.52, 0.72, 0.5, 1), Color(0.66, 0.76, 0.44, 1)])
+accessory_slots = PackedStringArray("Acc_Thorn_Hat||", "Acc_Thorn_Rose||", "Acc_Thorn_Shears|")
+move_animation = &"Walk"
+animation_reference_speed = 3.0
+avoidance_radius = 0.5
+behaviours = Array[ExtResource("3")]([SubResource("root")])
+voice_sounds = Array[StringName]([&"glass_thorn_groan_1", &"glass_thorn_groan_2"])
+voice_interval = Vector2(2.5, 5.0)
+voice_pitch = 1.0
+attack_sound = &"glass_thorn_snip"

@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/models/glass_zombies.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_behaviour.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/enemies/behaviours/glass_spore_burst.gd" id="4"]
+
+[sub_resource type="Resource" id="burst"]
+script = ExtResource("4")
+trigger_range = 3.2
+swell = 1.0
+radius = 3.6
+burst_damage = 9.0
+cloud_seconds = 5.5
+damage_per_second = 3.0
+slow = 0.5
+
+[resource]
+script = ExtResource("1")
+id = &"glass_spore_bloat"
+display_name = "Spore Bloat"
+max_health = 150.0
+move_speed = 2.1
+speed_variance = 0.06
+turn_speed = 4.0
+tickets = 24
+score = 260
+xp = 24
+damage = 10.0
+attack_range = 1.6
+attack_reach = 2.2
+attack_windup = 0.8
+attack_recover = 0.9
+lunge_speed = 2.5
+mass = 2.6
+flank_degrees = 40.0
+enrage_radius = 0.0
+model_scene = ExtResource("2")
+outfit = &"Bloat"
+body_scale = 1.0
+capsule_radius = 0.62
+capsule_height = 1.95
+head_height = 1.25
+shirt_colors = Array[Color]([Color(0.62, 0.7, 0.5, 1), Color(0.7, 0.62, 0.66, 1), Color(0.55, 0.66, 0.6, 1)])
+skin_colors = Array[Color]([Color(0.64, 0.78, 0.5, 1), Color(0.7, 0.74, 0.52, 1)])
+accessory_slots = PackedStringArray("Acc_Bloat_Caps|Acc_Bloat_Caps|", "Acc_Bloat_Satchel||")
+move_animation = &"Walk"
+clip_style = &"Bloat"
+animation_reference_speed = 1.8
+avoidance_radius = 0.75
+behaviours = Array[ExtResource("3")]([SubResource("burst")])
+voice_sounds = Array[StringName]([&"glass_bloat_gurgle_1", &"glass_bloat_gurgle_2"])
+voice_interval = Vector2(2.0, 4.0)
+voice_pitch = 0.9
+attack_sound = &"glass_bloat_gurgle_1"

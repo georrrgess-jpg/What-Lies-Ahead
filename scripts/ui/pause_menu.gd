@@ -1,6 +1,7 @@
 extends CanvasLayer
-## Pause overlay in the kit's look: a PAUSED marquee, the actions on the left
-## (RESUME first), and on the right a signboard with the run so far: level,
+## Pause overlay in the kit's look: the PAUSED title plate in the world's
+## accent (the world and level over it, the key that resumes on the right),
+## the actions on the left (RESUME first), and on the right a signboard with the run so far: level,
 ## wave, the current objective and the stats. CONTROLS swaps that board for
 ## the key reference; SETTINGS opens the shared SettingsPanel in place.
 ## Restart and Main menu ask first (kit dialog, focus on the safe answer).
@@ -48,8 +49,7 @@ func open(director: RunDirector) -> void:
 	_main.set_meta(&"hud_block", true)
 	_main.add_theme_constant_override("separation", UiKit.GAP_L)
 	center.add_child(_main)
-	var sign := UiKit.marquee("PAUSED", 72)
-	sign.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var sign := _title_row()
 	_main.add_child(sign)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", UiKit.GAP_L)
@@ -69,6 +69,39 @@ func open(director: RunDirector) -> void:
 	UiFx.fade_in(dim, 0.15)
 	UiFx.stagger_in([sign, row], 0.0, 0.06)
 	_resume_button.grab_focus.call_deferred()
+
+
+## PAUSED on a title plate in the world's accent, the key that resumes at
+## the right.
+func _title_row() -> Control:
+	var level := _director.level
+	var accent := level.world.accent_color if level.world else UiKit.CYAN
+	var caption := "WORLD %d  ·  %s" % [GameData.worlds().find(level.world) + 1, level.world.display_name.to_upper()] if level.world else level.display_name.to_upper()
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", UiKit.GAP_L)
+	var title := PageTitle.custom(_pause_icon(accent), accent, caption, "PAUSED", 64)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(title)
+	var hint := HBoxContainer.new()
+	hint.add_theme_constant_override("separation", UiKit.GAP_S)
+	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hint.add_child(NavHint.make(NavHint.PAUSE))
+	hint.add_child(UiKit.label("Resume", UiKit.SIZE_LABEL, UiKit.CREAM))
+	row.add_child(hint)
+	title.flash.call_deferred()
+	return row
+
+
+## Two bars: the pause sign, in the medallion.
+static func _pause_icon(accent: Color) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(40, 40)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		for x in [9.0, 23.0]:
+			c.draw_rect(Rect2(x, 6, 9, 28), UiKit.CREAM)
+			c.draw_rect(Rect2(x, 6, 9, 28), accent, false, 2.0))
+	return c
 
 
 ## The buttons, primary first, on a metal plate.

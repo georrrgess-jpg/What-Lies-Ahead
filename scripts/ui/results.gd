@@ -1,5 +1,6 @@
 extends CanvasLayer
-## End-of-run screen in the kit's look. Top: a marquee with the outcome and
+## End-of-run screen in the kit's look. Top: the outcome on a title plate
+## (green for a clear, red for a defeat, the world and level over it) and
 ## a line about what happened. Left signboard: the score counting up (with
 ## NEW BEST), four stat tiles, the score breakdown and the weapon mastery
 ## gained. Right: the registered results sections (Career, Sparks earned,
@@ -93,7 +94,12 @@ func _fit() -> void:
 func _header(result: Dictionary, victory: bool, level: LevelData, next: LevelData) -> Control:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", UiKit.GAP_XS)
-	var sign := UiKit.marquee("LEVEL CLEARED!" if victory else "OVERRUN!", 64)
+	var accent := UiKit.GREEN if victory else UiKit.RED
+	var caption := level.display_name.to_upper()
+	if level.world:
+		caption = "WORLD %d  ·  %s  ·  %s" % [GameData.worlds().find(level.world) + 1, level.world.display_name.to_upper(), caption]
+	var icon := UiKit.icon(&"icon_star" if victory else &"icon_close", 46.0)
+	var sign := PageTitle.custom(icon, accent, caption, "LEVEL CLEARED!" if victory else "OVERRUN!", 64)
 	sign.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(sign)
 	sign.flash.call_deferred()

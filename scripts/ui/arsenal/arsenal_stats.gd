@@ -22,11 +22,15 @@ const MODE_TRAITS := {"whirligig": "SPIN-UP", "riptide": "REELS IN", "saw": "CHA
 
 ## The caption of stat tile `index` for `w` (melee weapons name theirs differently).
 static func caption(w: WeaponData, index: int) -> String:
+	if w is ThrowableData:
+		return _throw_tile(w, index, 0)
 	return MELEE_CAPTIONS[index] if w != null and w.is_melee() else String(STATS[index][0])
 
 
 ## The text of stat `id` (one of STATS) for `w`.
 static func stat(w: WeaponData, id: StringName) -> String:
+	if w is ThrowableData:
+		return _throw_tile(w, STATS.map(func(s: Array) -> StringName: return s[1]).find(id), 1)
 	if w.is_melee():
 		return _melee_stat(w, id)
 	match id:
@@ -42,6 +46,12 @@ static func stat(w: WeaponData, id: StringName) -> String:
 			return "%d%%" % roundi(w.move_speed_scale * 100.0)
 		_:
 			return _magazine(w)
+
+
+## A throwable's tile `index`: its caption (part 0) or text (part 1), from ThrowableData.stat_tiles.
+static func _throw_tile(w: ThrowableData, index: int, part: int) -> String:
+	var at := index * 2 + part
+	return w.stat_tiles[at] if index >= 0 and at < w.stat_tiles.size() else "-"
 
 
 ## A melee weapon's tiles (see MELEE_CAPTIONS).
@@ -91,6 +101,8 @@ static func _magazine(w: WeaponData) -> String:
 
 ## Short tags for how the weapon fires and what its shots do.
 static func tags(w: WeaponData) -> Array[String]:
+	if w is ThrowableData:
+		return (w as ThrowableData).tags()
 	var out: Array[String] = []
 	if w.is_melee():
 		return _melee_tags(w)
@@ -172,6 +184,8 @@ static func mode_trait(w: WeaponData) -> String:
 
 ## What unlocks a locked weapon, in full ("Reach level 12").
 static func unlock_text(w: WeaponData) -> String:
+	if w is ThrowableData and w.token_price > 0:
+		return "Buy it with %s" % Wallet.CURRENCY
 	if w.unlock and w.unlock.kind == Requirement.Kind.NONE and not w.unlock.all_of.is_empty():
 		return "all of\n" + "\n".join(steps_progress(w.unlock))
 	if w.unlock and w.unlock.kind == Requirement.Kind.MELEE_KILLS and w.unlock.all_of.is_empty():
@@ -188,6 +202,8 @@ static func melee_progress(r: Requirement) -> String:
 static func short_unlock(w: WeaponData) -> String:
 	if w.unlock == null:
 		return "Locked"
+	if w is ThrowableData and w.token_price > 0:
+		return "Tokens"
 	if w.unlock.kind == Requirement.Kind.PLAYER_LEVEL and w.unlock.all_of.is_empty():
 		return "Lv %d" % w.unlock.amount
 	if w.unlock.kind == Requirement.Kind.ENDLESS_WAVE and w.unlock.all_of.is_empty():

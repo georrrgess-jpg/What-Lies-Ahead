@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="LevelData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/level_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/levels/bone_catacombs_waves.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"bone_catacombs"
+display_name = "Bone Catacombs"
+blurb = "Hold the Ossuary Hall round Bones & Brass, with the crypt, the mushroom cavern and the canal all breaking in on you, then follow the candles to the shrine."
+scene_path = "res://scenes/levels/bone_catacombs.tscn"
+wave_set = ExtResource("2")
+requires_level = &""
+sort_order = 10
+music = &"bone_catacombs_loop"
+music_final = &"bone_catacombs_final"
+ambience = &"under_ambience"
+music_volume_db = -7.0
+ambience_volume_db = -9.0
+accent_color = Color(0.34, 1, 0.82, 1)
+menu_camera_from = Vector3(-9, 6.2, 10)
+menu_camera_to = Vector3(6, 1.5, -10)
+heal_item_name = "Mushroom broth"
+loading_tips = PackedStringArray("A Mushroom Creeper's caps flare and pulse before it pounces: strafe sideways when the glow peaks.", "Bone Knights soak body shots from the front. Aim over the rim at the skull, or get round the side.", "A Bone Knight raps its sword on its shield three times before it charges: sidestep, then shoot it while its shield is wide.", "The galleries are high ground over the hall: two stairs lead up, and the crypt stair and the cavern ledge come in at the top.", "The canal has only two bridges. Throwers on the far towpath cannot follow you across quickly.", "The mushroom cavern is 1.5 m below the hall: anything coming up the steps has to come to you.", "The Ossuary Lord raises bone walls round you. Step out before they close, or use them as cover from his skull volley.")
