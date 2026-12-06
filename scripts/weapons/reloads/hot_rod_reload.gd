@@ -20,6 +20,9 @@ const SHIFT := Vector3(-0.04, 0.06, -0.03)
 const LOW := Vector3(-0.08, -0.035, 0.025)
 const LINE_UP := Vector3(-0.016, -0.004, 0.03)
 const PUSH := Vector3(0.02, 0.0, -0.06)
+## How much of the push the hand follows (0-1): it lets the round go at the
+## gate mouth and the thumb seats it, so the fingers stay off the receiver.
+const HAND_PUSH := 0.3
 ## Within a round (0-1): lining up, pushed home, back down.
 const AIM_END := 0.42
 const PUSH_END := 0.66
@@ -36,7 +39,7 @@ const ARC := Vector3(-0.05, -0.05, 0.0)
 ## When the left hand starts to leave the forend (seconds; its fingers open first).
 const LET_GO := 0.1
 ## The round between the thumb and index fingertips (palm space).
-const PINCH := Vector3(0.022, -0.032, -0.095)
+const PINCH := Vector3(0.043, -0.069, -0.061)
 ## The dry chamber's throw: when it starts after the roll back begins, and how long it takes.
 const THROW_AT := 0.1
 const THROW_TIME := 0.3
@@ -125,7 +128,10 @@ func _left_hand(t: float, close_at: float) -> void:
 	var low := _mouth.origin + LOW
 	var line := _mouth.origin + LINE_UP
 	var home := line + PUSH
+	var let_go := line + PUSH * HAND_PUSH
 	var at := low
+	# Where the pinch is: on the round, except late in the push.
+	var held := low
 	var show := false
 	var gate := 0.0
 	if t >= HotRodMode.LOAD_OPEN and _rounds > 0 and t < close_at:
@@ -134,15 +140,18 @@ func _left_hand(t: float, close_at: float) -> void:
 		if u < AIM_END:
 			var a := smoothstep(0.0, AIM_END, u)
 			at = low.lerp(line, a) + Vector3(0.0, 0.015 * sin(a * PI), 0.0)
+			held = at
 			show = true
 		elif u < PUSH_END:
 			var a := smoothstep(AIM_END, PUSH_END, u)
 			at = line.lerp(home, a)
+			held = line.lerp(let_go, a)
 			show = true
 			gate = sin(a * PI * 0.5)
 		else:
 			var a := smoothstep(PUSH_END, 1.0, u)
-			at = home.lerp(low, a)
+			at = let_go.lerp(low, a)
+			held = at
 			gate = 1.0 - smoothstep(0.0, 0.4, a)
 			if i + 1 > _loaded:
 				_loaded = i + 1
@@ -153,10 +162,10 @@ func _left_hand(t: float, close_at: float) -> void:
 	if _gate:
 		_gate.transform = _v.rest_transform("Gate") * Transform3D(Basis(Vector3.UP, deg_to_rad(GATE_DEG * gate)), Vector3.ZERO)
 	# The round lies along the gate (model -Z), pinched at PINCH: the palm is
-	# placed so that point is on the round's path.
+	# placed so that point is on the round's path until it lets go in the push.
 	var palm_rest := _v.rest_transform("ArmL") * _palm.transform
 	var turn := Basis.looking_at(FINGERS, BACK) * Basis.from_scale(palm_rest.basis.get_scale())
-	var carry := Transform3D(turn, at - turn * PINCH) * _palm.transform.affine_inverse()
+	var carry := Transform3D(turn, held - turn * PINCH) * _palm.transform.affine_inverse()
 	_arm.transform = _v.rest_transform("ArmL").interpolate_with(carry, hold).translated(ARC * (4.0 * hold * (1.0 - hold)))
 	var tips: Vector3 = _arm.transform * _palm.transform * PINCH
-	_round.transform = Transform3D(_mouth.basis, tips)
+	_round.transform = Transform3D(_mouth.basis, tips + (at - held))

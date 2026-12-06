@@ -6,6 +6,9 @@ extends SceneTree
 ##   godot --headless --path . --script res://tools/weapon_pose_dump.gd -- <out.json> [--samples=25] [--kits]
 ##
 ## --kits shows every glove shape (ArmRKit*, ArmLKit*) so the audit checks them too.
+## --rig advances the hands (HandRig: finger blends, hands riding a lever or a
+## slide) between samples as the game does every frame; without it the fingers
+## keep the pose they had when the reload started.
 ##
 ## out.json: {weapon_id: {"times": [...], "parts": {node: [[12 floats of the
 ## node's transform in model space (Godot axes), visible 0/1], ...]}}}
@@ -24,9 +27,12 @@ func _run() -> void:
 	var out_path := ""
 	var samples := 25
 	var kits := false
+	var rig := false
 	for a in OS.get_cmdline_user_args():
 		if a == "--kits":
 			kits = true
+		elif a == "--rig":
+			rig = true
 		elif a.begins_with("--samples="):
 			samples = int(a.trim_prefix("--samples="))
 		elif out_path == "":
@@ -50,6 +56,9 @@ func _run() -> void:
 		for i in samples + 1:
 			if i > 0:
 				tween.custom_step(1.0 / samples)
+				var hands: Node = model.get_node_or_null(^"HandRig")
+				if rig and hands:
+					hands.update(1.0 / samples)
 			times.append(float(i) / samples)
 			for n in nodes:
 				var mi := n as MeshInstance3D
