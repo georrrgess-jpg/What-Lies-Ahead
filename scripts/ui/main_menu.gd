@@ -244,7 +244,7 @@ func _register(id: String, page: Control, title: String, frame_kind: Frame) -> v
 			_fit_legacy.call_deferred(frame, page)
 
 
-## Header row (BACK, marquee, the page's extras) and the content rectangle.
+## Header row (BACK, the title plate, the page's extras) and the content rectangle.
 func _frame_shell_page(frame: Control, page: MenuPage, title: String) -> void:
 	_frame_backdrop(page)
 	if not page.shows_header_row():
@@ -255,6 +255,13 @@ func _frame_shell_page(frame: Control, page: MenuPage, title: String) -> void:
 		page.offset_bottom = -UiKit.GAP_M
 		return
 	var top := MenuPage.TOP_BAR + UiKit.GAP_S
+	var band := HeaderBand.new()
+	band.accent = MenuSections.accent(String(page.name))
+	frame.add_child(band)
+	frame.move_child(band, 0)
+	band.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	band.offset_top = MenuPage.TOP_BAR
+	band.offset_bottom = top + MenuPage.HEADER + UiKit.GAP_S
 	var head := HBoxContainer.new()
 	head.name = "Header"
 	head.add_theme_constant_override("separation", UiKit.GAP_L)
@@ -264,12 +271,19 @@ func _frame_shell_page(frame: Control, page: MenuPage, title: String) -> void:
 	head.offset_right = -UiKit.PAGE_MARGIN
 	head.offset_top = top
 	head.offset_bottom = top + MenuPage.HEADER
+	var back_row := HBoxContainer.new()
+	back_row.add_theme_constant_override("separation", UiKit.GAP_S)
+	back_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	back_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(back_row)
 	var back := UiKit.back_button()
 	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	back.pressed.connect(_go_back)
-	head.add_child(back)
-	var sign := UiKit.marquee(title, 50)
-	sign.name = "Marquee"
+	back_row.add_child(back)
+	var hint := NavHint.make(NavHint.BACK)
+	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	back_row.add_child(hint)
+	var sign := PageTitle.make(String(page.name), title)
 	sign.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(sign)
 	var extra := page.header_extra()
@@ -277,11 +291,38 @@ func _frame_shell_page(frame: Control, page: MenuPage, title: String) -> void:
 		extra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		extra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		head.add_child(extra)
+	head.sort_children.connect(_fit_header.bind(head, hint, sign), CONNECT_DEFERRED)
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	page.offset_left = UiKit.PAGE_MARGIN
 	page.offset_right = -UiKit.PAGE_MARGIN
 	page.offset_top = top + MenuPage.HEADER + UiKit.GAP_S
 	page.offset_bottom = -UiKit.GAP_L
+
+
+## Gives a crowded header row (a page with many tabs, a narrow window) room
+## back: the title folds its caption away, then the ESC key goes, then the
+## title's medallion.
+func _fit_header(head: HBoxContainer, hint: NavHint, title: PageTitle) -> void:
+	var parent := head.get_parent_control()
+	if parent == null:
+		return
+	var room := parent.size.x + head.offset_right - head.offset_left
+	var sep := float(head.get_theme_constant("separation"))
+	for c: Control in head.get_children():
+		if c != title and c.visible:
+			room -= c.get_combined_minimum_size().x + sep
+	var key := hint.get_combined_minimum_size().x + float(hint.get_parent().get_theme_constant("separation"))
+	if hint.visible:
+		room += key
+	var steps := [[PageTitle.Fold.FULL, true], [PageTitle.Fold.NO_CAPTION, true],
+		[PageTitle.Fold.NO_CAPTION, false], [PageTitle.Fold.TITLE_ONLY, false]]
+	var pick: Array = steps[-1]
+	for step: Array in steps:
+		if title.width_at(step[0]) + (key if step[1] else 0.0) <= room:
+			pick = step
+			break
+	title.fold(pick[0])
+	hint.visible = pick[1]
 
 
 ## The page's own full-screen backdrop (if it has one), shown only while it is open.
@@ -312,6 +353,14 @@ func page(id: String) -> Control:
 
 
 # --- navigation ------------------------------------------------------------------------
+
+## Keeps the key hints in step with the device in use (keys or a pad).
+func _input(event: InputEvent) -> void:
+	var was := GamepadInput.in_use
+	GamepadInput.note(event)
+	if GamepadInput.in_use != was:
+		NavHint.device_changed()
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if KitDialog.open_count > 0:
@@ -408,7 +457,7 @@ func _show(page_id: String, animate := true) -> void:
 		_page_tweens.append(UiFx.page_out(old, direction))
 		_page_tweens.append(UiFx.page_in(new_frame, direction))
 		UiSound.page()
-		var sign := new_frame.get_node_or_null("Header/Marquee") as MarqueeSign
+		var sign := new_frame.get_node_or_null("Header/Title") as PageTitle
 		if sign:
 			sign.flash()
 	_focus_page(node)

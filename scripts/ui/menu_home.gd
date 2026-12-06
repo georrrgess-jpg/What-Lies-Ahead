@@ -1,18 +1,23 @@
 class_name MenuHome
 extends MenuPage
-## The home screen, laid out for one obvious action:
-##   left, top to bottom: the neon logo;
-##   the hero (MenuHero): the world PLAY opens, its key art large, with a
-##   pager through the open worlds; the big pink PLAY with the ENDLESS tile
-##   beside it as the strong second; two news cards (the next level reward
-##   or the closest contract, and today's featured Shop pick); a rotating tip.
-##   right: the trailer and tutorial, the operator, the player card, and the section tiles (Arsenal,
-##   Locker, Shop, Prizes, Career, Settings), each saying what waits there.
-## The live world behind the menu follows the hero's world.
+## The home screen: a menu column on the left and a showcase on the right,
+## over the live world the showcase presents.
+##   left, on a dark scrim: the neon logo; the big pink PLAY (the one
+##   action); the navigation list (MenuNavTile rows): ENDLESS with its
+##   record, then Arsenal, Locker, Shop, Prizes, Career and Settings, each
+##   saying what waits there; TRAILER and TUTORIAL at the foot.
+##   right: the showcase (MenuHero): the world PLAY opens, its name large
+##   over the live world with the player's operator beside it and a pager
+##   through the open worlds; the Nightmare Midway spotlight
+##   (MenuFeatureStrip), a key-art card per world of the newest region; the
+##   player card beside two news cards (the next level reward or the
+##   closest contract, and today's featured Shop pick); a rotating tip.
+## The live world behind the menu follows the showcase's world. Up and down
+## run through the menu column; right crosses to the showcase.
 
 ## PLAY was pressed: open the Play page on this world.
 signal play_requested(world_index: int)
-## The ENDLESS tile was pressed: open the Play page in Endless mode.
+## The ENDLESS row was pressed: open the Play page in Endless mode.
 signal endless_requested
 ## The hero shows this level: the shell puts its world behind the menu.
 signal world_shown(level: LevelData)
@@ -27,44 +32,42 @@ const TIPS := [
 	"The zombies hoard the arcade's tokens. Pop one to win back an Arcade Token, then spend Tokens in the shop.",
 ]
 
-## Width of the left column (the hero, PLAY row, news row).
-const COLUMN_W := 860.0
-## Width of the right column (the player card and the section tiles).
-const SIDE_W := 560.0
-const PLAY_SIZE := Vector2(540, 128)
-const NEWS_CARD := Vector2(422, 104)
-const ENDLESS_EMBLEM := 76.0
-## Accent of the Prizes page.
-const PRIZES_ACCENT := Color(0.62, 0.55, 1.0)
+## Width of the menu column.
+const MENU_W := 580.0
+const PLAY_SIZE := Vector2(MENU_W, 112)
+## Height of a news card (two stack beside the player card).
+const NEWS_H := 76.0
+const NEWS_ICON := 48.0
 ## Seconds between the glints of light across PLAY (the eye's resting place).
 const GLINT_EVERY := 5.5
-## The section tiles, in reading order: page id, name.
+## The sections listed under ENDLESS, in reading order: page id, name.
 const SECTIONS := [
 	["arsenal", "ARSENAL"], ["locker", "LOCKER"], ["shop", "SHOP"],
 	["prizes", "PRIZES"], ["career", "CAREER"], ["settings", "SETTINGS"],
 ]
 
-## Page ids the shell has (cards and tiles only link to pages that exist).
+## Page ids the shell has (cards and rows only link to pages that exist).
 var known_pages: Array[String] = []
+var _scrim: Control
 var _logo: NeonLogo
 var _hero: MenuHero
-var _endless: Button
-var _endless_art: TextureRect
-var _endless_chip: KitChip
-var _endless_note: Label
+var _feature: MenuFeatureStrip
+var _play: SignButton
+var _nav: VBoxContainer
+var _endless: MenuNavTile
+var _tile: Dictionary = {}
+var _rows_built := false
+var _extras: HBoxContainer
+var _news: VBoxContainer
 var _today: Button
 var _today_holder: CenterContainer
 var _today_caption: Label
 var _today_name: Label
 var _today_price: HBoxContainer
-var _play: SignButton
-var _extras: HBoxContainer
-var _news: HBoxContainer
-var _tiles: GridContainer
-var _tile: Dictionary = {}
 var _tip: Label
 var _tip_index := 0
-var _entrance: Array[Control] = []
+var _left_items: Array[Control] = []
+var _right_items: Array[Control] = []
 ## Seconds without input while this page has focus (attract mode).
 var _idle := 0.0
 var _attract: CinePlayer
@@ -72,9 +75,23 @@ var _attract: CinePlayer
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_build_left()
-	_build_right()
-	_wire_focus()
+	_scrim = Control.new()
+	_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_scrim.draw.connect(_draw_scrim)
+	_scrim.resized.connect(_scrim.queue_redraw)
+	add_child(_scrim)
+	var root := HBoxContainer.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.offset_left = 64
+	root.offset_right = -64
+	root.offset_top = UiKit.GAP_M
+	root.offset_bottom = -UiKit.GAP_L
+	root.add_theme_constant_override("separation", UiKit.GAP_XL)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+	root.add_child(_build_left())
+	root.add_child(_build_right())
 	_tip_index = randi() % TIPS.size()
 	_rotate_tip()
 	var timer := Timer.new()
@@ -113,81 +130,86 @@ func _input(event: InputEvent) -> void:
 
 
 func refresh() -> void:
+	if not _rows_built:
+		_rows_built = true
+		_build_rows()
 	_hero.refresh()
+	_feature.refresh()
 	_on_world_changed(_hero.world_index, null)
 	_refresh_endless()
 	_refresh_news()
 	_refresh_today()
 	_refresh_tiles()
+	_wire_focus()
 
 
 func first_focus() -> Control:
 	return _play
 
 
-## After the intro: the logo's letters drop in and the rest deals in after it.
+## After the intro: the logo's letters drop in, the menu column deals in
+## from the left and the showcase after it.
 func animate_in() -> void:
 	_logo.appear(0.0, 0.04)
-	UiFx.stagger_in(_entrance + _tiles.get_children(), 0.3, 0.05)
+	UiFx.stagger_in(_left_items + _nav.get_children(), 0.3, 0.04)
+	UiFx.stagger_in(_right_items, 0.45, 0.06)
 
 
 # --- layout -------------------------------------------------------------------------
 
-func _build_left() -> void:
+## The logo, PLAY, the navigation list and the extras.
+func _build_left() -> Control:
 	var col := VBoxContainer.new()
-	col.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	col.offset_left = 96
-	col.offset_top = 28
-	col.offset_bottom = -UiKit.GAP_L
-	col.custom_minimum_size.x = COLUMN_W
+	col.custom_minimum_size.x = MENU_W
 	col.add_theme_constant_override("separation", UiKit.GAP_M)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(col)
 	_logo = NeonLogo.new()
-	_logo.size_px = 92
+	_logo.size_px = 70
 	col.add_child(_logo)
 	col.add_child(UiKit.filler())
-	_hero = MenuHero.create()
-	_hero.world_changed.connect(_on_world_changed)
-	col.add_child(_hero)
-	var cta := HBoxContainer.new()
-	cta.add_theme_constant_override("separation", UiKit.GAP_M)
-	cta.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(cta)
-	_play = UiKit.sign_button("PLAY", SignButton.Kind.PRIMARY, 84)
+	_play = UiKit.sign_button("PLAY", SignButton.Kind.PRIMARY, 80)
 	_play.name = "PlayButton"
 	_play.custom_minimum_size = PLAY_SIZE
 	UiKit.tooltip(_play, "Pick your loadout and difficulty, then deploy")
 	_play.pressed.connect(func(): play_requested.emit(_hero.world_index))
-	cta.add_child(_play)
+	col.add_child(_play)
+	_nav = VBoxContainer.new()
+	_nav.add_theme_constant_override("separation", 6)
+	_nav.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(_nav)
 	if not GameData.endless_levels().is_empty():
-		_endless = _build_endless()
-		_endless.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cta.add_child(_endless)
-	_news = HBoxContainer.new()
-	_news.add_theme_constant_override("separation", UiKit.GAP_M)
-	_news.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(_news)
-	_today = _build_today()
-	_news.add_child(_today)
-	var ticker := UiKit.card_panel(10)
-	col.add_child(ticker)
-	_tip = UiKit.label("", UiKit.SIZE_SMALL, UiKit.CREAM)
-	_tip.clip_text = true
-	_tip.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	ticker.add_child(_tip)
-	_entrance = [_hero, cta, _news, ticker]
+		_endless = MenuNavTile.make("endless", "ENDLESS", MenuSections.icon("endless", 44.0))
+		_endless.name = "EndlessTile"
+		UiKit.tooltip(_endless, "Endless: survive waves without end")
+		_endless.pressed.connect(func(): endless_requested.emit())
+		_nav.add_child(_endless)
+	col.add_child(UiKit.filler())
+	_extras = HBoxContainer.new()
+	_extras.add_theme_constant_override("separation", UiKit.GAP_M)
+	_extras.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(_extras)
+	_build_extras()
+	_left_items = [_play]
+	if _extras.get_child_count() > 0:
+		_left_items.append(_extras)
+	return col
 
 
-## Up from PLAY reaches the pager; down from the pager comes back to PLAY.
-func _wire_focus() -> void:
-	var arrows := _hero.pager_buttons()
-	_play.focus_neighbor_top = _play.get_path_to(arrows[1])
-	for arrow in arrows:
-		arrow.focus_neighbor_bottom = arrow.get_path_to(_play)
+## The rows for the pages the shell has (built on the first refresh, once
+## the shell has said which pages exist).
+func _build_rows() -> void:
+	for entry in SECTIONS:
+		var id: String = entry[0]
+		if id not in known_pages:
+			continue
+		var tile := MenuNavTile.make(id, entry[1], MenuSections.icon(id, 40.0))
+		tile.pressed.connect(func(): open_page.emit(StringName(id)))
+		_nav.add_child(tile)
+		_tile[id] = tile
 
 
-## TRAILER and TUTORIAL, small, over the operator, when the game has them.
+## TRAILER and TUTORIAL, small, at the foot of the menu column, when the
+## game has them.
 func _build_extras() -> void:
 	if Showreel.available():
 		var trailer := UiKit.sign_button("TRAILER", SignButton.Kind.SECONDARY, 24)
@@ -204,186 +226,128 @@ func _build_extras() -> void:
 		_extras.add_child(tutorial)
 
 
-## The ENDLESS tile: the city's key art behind the emblem, a NEW MODE (or
-## ENDLESS) chip, the mode's name and its record.
-func _build_endless() -> Button:
-	var b := Button.new()
-	b.name = "EndlessTile"
-	b.custom_minimum_size = Vector2(0, PLAY_SIZE.y)
-	b.focus_mode = Control.FOCUS_ALL
-	b.clip_contents = true
-	b.add_theme_stylebox_override("normal", KitTex.box_copy(&"neon_plate", EndlessCard.EMBER))
-	b.add_theme_stylebox_override("hover", KitTex.box_copy(&"neon_plate", EndlessCard.EMBER.lightened(0.35)))
-	b.add_theme_stylebox_override("pressed", KitTex.box_copy(&"neon_plate", EndlessCard.EMBER.lightened(0.35)))
-	b.add_theme_stylebox_override("focus", KitTex.box(&"focus_ring"))
-	UiKit.tooltip(b, "Endless: survive waves without end in Ashfall City")
-	_endless_art = TextureRect.new()
-	_endless_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
-	_endless_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_endless_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_endless_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var m := ShaderMaterial.new()
-	m.shader = load(KeyArt.CARD_SHADER)
-	m.set_shader_parameter("radius", 10.0)
-	m.set_shader_parameter("shade", Color(0.12, 0.04, 0.1))
-	m.set_shader_parameter("shade_amount", 0.8)
-	_endless_art.material = m
-	_endless_art.resized.connect(func(): m.set_shader_parameter("rect_size", _endless_art.size))
-	b.add_child(_endless_art)
-	var row := HBoxContainer.new()
-	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
-	row.offset_left = 14
-	row.add_theme_constant_override("separation", UiKit.GAP_S)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(row)
-	var emblem := EndlessEmblem.make(ENDLESS_EMBLEM)
-	emblem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(emblem)
+## The hero, the Nightmare Midway, the player card with the news and the tip.
+func _build_right() -> Control:
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", -2)
+	col.add_theme_constant_override("separation", UiKit.GAP_M)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(col)
-	_endless_chip = UiKit.chip("NEW MODE", UiKit.PINK, UiKit.SIZE_SMALL)
-	_endless_chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	col.add_child(_endless_chip)
-	var title := UiKit.arcade_label("ENDLESS", 46)
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(title)
-	_endless_note = UiKit.label("", UiKit.SIZE_SMALL, UiKit.CREAM)
-	_endless_note.clip_text = true
-	_endless_note.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_endless_note.add_theme_color_override("font_outline_color", Color(UiKit.INK, 0.85))
-	_endless_note.add_theme_constant_override("outline_size", 6)
-	_endless_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(_endless_note)
-	_hover_fx(b)
-	b.pressed.connect(func():
-		UiSound.click()
-		UiFx.squash(b, b.scale.x)
-		endless_requested.emit())
-	return b
-
-
-## The operator, the player card and the section tiles on the right.
-func _build_right() -> void:
-	var right := VBoxContainer.new()
-	right.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-	right.offset_left = -SIDE_W - 64
-	right.offset_right = -64
-	right.offset_top = UiKit.GAP_S
-	right.offset_bottom = -UiKit.GAP_L
-	right.add_theme_constant_override("separation", UiKit.GAP_M)
-	right.alignment = BoxContainer.ALIGNMENT_END
-	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(right)
-	_extras = HBoxContainer.new()
-	_extras.add_theme_constant_override("separation", UiKit.GAP_M)
-	_extras.alignment = BoxContainer.ALIGNMENT_END
-	right.add_child(_extras)
-	_build_extras()
-	var op := OperatorPreview.new()
-	op.custom_minimum_size = Vector2(SIDE_W, 360)
-	op.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_child(op)
+	_hero = MenuHero.new()
+	_hero.new_from_sort = MenuFeatureStrip.FROM_SORT
+	_hero.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_hero.world_changed.connect(_on_world_changed)
+	col.add_child(_hero)
+	_feature = MenuFeatureStrip.new()
+	_feature.picked.connect(_on_feature_picked)
+	_feature.item_rect_changed.connect(_scrim.queue_redraw)
+	col.add_child(_feature)
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", UiKit.GAP_M)
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(bottom)
 	var card := PlayerCard.build(true)
-	card.size_flags_horizontal = Control.SIZE_SHRINK_END
-	right.add_child(card)
-	_tiles = GridContainer.new()
-	_tiles.columns = 3
-	_tiles.add_theme_constant_override("h_separation", UiKit.GAP_M)
-	_tiles.add_theme_constant_override("v_separation", UiKit.GAP_M)
-	_tiles.size_flags_horizontal = Control.SIZE_SHRINK_END
-	right.add_child(_tiles)
+	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bottom.add_child(card)
+	_news = VBoxContainer.new()
+	_news.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_news.add_theme_constant_override("separation", UiKit.GAP_S)
+	_news.alignment = BoxContainer.ALIGNMENT_CENTER
+	_news.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom.add_child(_news)
+	_today = _build_today()
+	_news.add_child(_today)
+	var ticker := UiKit.card_panel(10)
+	col.add_child(ticker)
+	_tip = UiKit.label("", UiKit.SIZE_SMALL, UiKit.CREAM)
+	_tip.clip_text = true
+	_tip.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	ticker.add_child(_tip)
+	_right_items = [_hero, _feature, bottom, ticker]
+	return col
 
 
-## The section tiles for the pages the shell has (built on the first refresh,
-## once the shell has said which pages exist).
-func _build_tiles() -> void:
-	for entry in SECTIONS:
-		var id: String = entry[0]
-		if id not in known_pages:
-			continue
-		var tile := MenuNavTile.make(id, entry[1], _tile_icon(id))
-		tile.custom_minimum_size.x = (SIDE_W - UiKit.GAP_M * 2) / 3.0
-		tile.pressed.connect(func(): open_page.emit(StringName(id)))
-		_tiles.add_child(tile)
-		_tile[id] = tile
-
-
-static func _tile_icon(id: String) -> Control:
-	match id:
-		"arsenal":
-			return MenuNavTile.blaster_icon()
-		"locker":
-			return UiKit.icon(&"icon_star", MenuNavTile.ICON)
-		"shop":
-			return UiKit.icon(&"icon_spark", MenuNavTile.ICON)
-		"prizes":
-			return _capsule_icon(MenuNavTile.ICON)
-		"career":
-			return UiKit.level_badge(MenuNavTile.ICON + 4.0)
-	return UiKit.icon(&"icon_gear", MenuNavTile.ICON)
+## Right from the menu column reaches the pager; the pager, the Midway cards
+## and the news run top to bottom; left from the showcase returns to PLAY.
+func _wire_focus() -> void:
+	var arrows := _hero.pager_buttons()
+	var cards := _feature.cards()
+	_play.focus_neighbor_right = _play.get_path_to(arrows[1])
+	for arrow in arrows:
+		arrow.focus_neighbor_left = arrow.get_path_to(_play) if arrow == arrows[0] else NodePath()
+		if not cards.is_empty():
+			arrow.focus_neighbor_bottom = arrow.get_path_to(cards[0])
+	for c in cards:
+		c.focus_neighbor_top = c.get_path_to(arrows[1])
+	if not cards.is_empty():
+		cards[0].focus_neighbor_left = cards[0].get_path_to(_play)
 
 
 ## Today's featured Shop pick: its picture, the discount, name and price.
 func _build_today() -> Button:
-	var b := _card_button(NEWS_CARD, "shop")
+	var b := _card_button("shop")
 	b.name = "TodaysPick"
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var row := b.get_child(0) as HBoxContainer
 	_today_holder = CenterContainer.new()
-	_today_holder.custom_minimum_size = Vector2(76, 76)
+	_today_holder.custom_minimum_size = Vector2(NEWS_ICON + 8, NEWS_ICON + 8)
 	_today_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(_today_holder)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", -2)
+	col.add_theme_constant_override("separation", -6)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(col)
 	_today_caption = UiKit.label("", UiKit.SIZE_SMALL, Wallet.COLOR, true)
 	_today_caption.clip_text = true
 	_today_caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(_today_caption)
-	_today_name = UiKit.sign_label("", 28)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", UiKit.GAP_M)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(line)
+	_today_name = UiKit.sign_label("", 24)
+	_today_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_today_name.clip_text = true
 	_today_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	col.add_child(_today_name)
+	line.add_child(_today_name)
 	_today_price = HBoxContainer.new()
 	_today_price.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_today_price.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	col.add_child(_today_price)
+	line.add_child(_today_price)
 	return b
 
 
 # --- content ------------------------------------------------------------------------
 
-## The hero moved to another world: the live world behind follows it.
+## The hero moved to another world: the live world behind follows it and
+## the Midway card of that world lights.
 func _on_world_changed(_index: int, _level: LevelData) -> void:
 	var world := GameData.worlds()[_hero.world_index] if _hero.world_index >= 0 else null
+	_feature.light(_hero.world_index)
 	if world and not world.levels.is_empty():
 		world_shown.emit(world.levels[0])
 
 
-## The ENDLESS tile's chip and line: NEW MODE and the pitch until the first
-## run, then the best wave and score.
+## A Midway card: an open world goes up in the hero; a locked one opens the
+## Play page on it (its lock and what opens it are shown there).
+func _on_feature_picked(index: int, open: bool) -> void:
+	if open:
+		_hero.show_world(index)
+	else:
+		play_requested.emit(index)
+
+
+## The ENDLESS row's line: NEW MODE and the pitch until the first run, then
+## the best wave and score.
 func _refresh_endless() -> void:
 	if _endless == null:
 		return
-	KeyArt.request(GameData.endless_levels()[0], _show_endless_art)
-	var fresh := MenuPlay.endless_is_new()
-	_endless_chip.visible = fresh
+	_endless.set_flag("NEW MODE" if MenuPlay.endless_is_new() else "", UiKit.PINK)
 	var best := EndlessRecords.best_wave()
 	if best > 0:
-		_endless_note.text = "Best wave %d  ·  %s" % [best, ScorePanel._fmt(EndlessRecords.best_score())]
+		_endless.set_note("Best wave %d  ·  %s" % [best, ScorePanel._fmt(EndlessRecords.best_score())], true)
 	else:
-		_endless_note.text = "Waves without end"
-
-
-func _show_endless_art(art: Texture2D) -> void:
-	_endless_art.texture = art
+		_endless.set_note("Waves without end")
 
 
 ## "Best wave 3 / 8", "Cleared  ·  best 48,210" or "Not played yet  ·  7 waves".
@@ -398,8 +362,8 @@ static func goal_progress(level: LevelData) -> String:
 	return "Not played yet  ·  %d waves" % waves
 
 
-## The news row: the next level's reward (or, at the top level, the contract
-## closest to done) and today's Shop pick.
+## The news: the next level's reward (or, at the top level, the contract
+## closest to done) above today's Shop pick.
 func _refresh_news() -> void:
 	for c in _news.get_children():
 		if c != _today:
@@ -446,10 +410,11 @@ func _refresh_today() -> void:
 		_today_holder.remove_child(c)
 		c.queue_free()
 	if art == null:
-		art = UiKit.icon(&"icon_spark", 60.0)
+		art = UiKit.icon(&"icon_spark", NEWS_ICON)
 	_today_holder.add_child(art)
 	_today_caption.text = "TODAY'S PICK  ·  %d%% OFF" % roundi(ShopCatalog.discount(pick) * 100.0)
 	_today_name.text = pick.display_name.to_upper()
+	_today.tooltip_text = pick.display_name
 	for c in _today_price.get_children():
 		_today_price.remove_child(c)
 		c.queue_free()
@@ -484,20 +449,18 @@ func _pick_art(it: CosmeticItem) -> Control:
 		rect.texture = thumb
 		rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		rect.custom_minimum_size = Vector2(76, 76)
+		rect.custom_minimum_size = Vector2(NEWS_ICON + 8, NEWS_ICON + 8)
 		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		return rect
 	if it.slot in [&"weapon_cell", &"kill_effect", &"tracer"]:
 		var icon := CosmeticIcon.new(it)
-		icon.custom_minimum_size = Vector2(76, 76)
+		icon.custom_minimum_size = Vector2(NEWS_ICON + 8, NEWS_ICON + 8)
 		return icon
 	return null
 
 
 ## What waits in each section: a line and, for what is new, a count badge.
 func _refresh_tiles() -> void:
-	if _tiles.get_child_count() == 0:
-		_build_tiles()
 	if _tile.has("arsenal"):
 		var open := GameData.weapons().filter(func(w): return GameData.is_weapon_unlocked(w)).size()
 		(_tile["arsenal"] as MenuNavTile).set_note("%d / %d weapons" % [open, GameData.weapons().size()])
@@ -511,9 +474,9 @@ func _refresh_tiles() -> void:
 		var n := PrizePrints.capsules()
 		_set_tile("prizes", "%d capsule%s to open" % [n, "" if n == 1 else "s"] if n > 0 else "Your prize prints", n)
 	if _tile.has("career"):
-		(_tile["career"] as MenuNavTile).set_note("Level · contracts")
+		(_tile["career"] as MenuNavTile).set_note("Level %d  ·  contracts" % Progression.level())
 	if _tile.has("settings"):
-		(_tile["settings"] as MenuNavTile).set_note("Controls · audio")
+		(_tile["settings"] as MenuNavTile).set_note("Controls · video · audio")
 
 
 func _set_tile(id: String, note: String, count: int) -> void:
@@ -522,89 +485,95 @@ func _set_tile(id: String, note: String, count: int) -> void:
 	tile.set_badge(count)
 
 
-## A prize capsule: a violet dome over a cream base, with a shine.
-static func _capsule_icon(icon_size := 52.0) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(icon_size, icon_size)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.draw.connect(func():
-		var k := icon_size / 52.0
-		var mid := Vector2(26, 26) * k
-		c.draw_circle(mid, 22.0 * k, UiKit.INK, true, -1.0, true)
-		c.draw_arc(mid, 10.0 * k, PI, TAU, 16, PRIZES_ACCENT, 20.0 * k, true)
-		c.draw_arc(mid, 10.0 * k, 0.0, PI, 16, UiKit.CREAM, 20.0 * k, true)
-		c.draw_line(Vector2(5, 26) * k, Vector2(47, 26) * k, UiKit.INK, 3.0 * k, true)
-		c.draw_circle(mid + Vector2(-8, -9) * k, 4.0 * k, Color(1, 1, 1, 0.75), true, -1.0, true))
-	return c
-
-
 func _pinned_badge(level: int) -> LevelBadge:
-	var badge := UiKit.level_badge(56.0)
+	var badge := UiKit.level_badge(NEWS_ICON + 4.0)
 	badge.set_level(level)
 	return badge
 
 
-## Grows `b` a little on hover and focus, with the hover sound.
-static func _hover_fx(b: Control) -> void:
-	b.mouse_entered.connect(func():
-		UiSound.hover()
-		UiFx.hover(b, true, 1.03))
-	b.mouse_exited.connect(func(): if not b.has_focus(): UiFx.hover(b, false))
-	b.focus_entered.connect(func(): UiFx.hover(b, true, 1.03))
-	b.focus_exited.connect(func(): UiFx.hover(b, false))
-	b.resized.connect(func(): b.pivot_offset = b.size * 0.5)
-
-
-## A card-styled button of `card_size` that opens `page_id`, with an empty
-## row (its first child) to fill.
-func _card_button(card_size: Vector2, page_id: String) -> Button:
+## A card-styled button that opens `page_id`, with an empty row (its first
+## child) to fill. Grows a little on hover and focus.
+func _card_button(page_id: String) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = card_size
+	b.custom_minimum_size = Vector2(0, NEWS_H)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_stylebox_override("normal", KitTex.box(&"card"))
 	b.add_theme_stylebox_override("hover", KitTex.box(&"card_hover"))
 	b.add_theme_stylebox_override("pressed", KitTex.box(&"card_hover"))
 	b.add_theme_stylebox_override("focus", KitTex.box(&"focus_ring"))
-	_hover_fx(b)
+	b.mouse_entered.connect(func():
+		UiSound.hover()
+		UiFx.hover(b, true, 1.02))
+	b.mouse_exited.connect(func(): if not b.has_focus(): UiFx.hover(b, false))
+	b.focus_entered.connect(func(): UiFx.hover(b, true, 1.02))
+	b.focus_exited.connect(func(): UiFx.hover(b, false))
+	b.resized.connect(func(): b.pivot_offset = b.size * 0.5)
 	b.pressed.connect(func():
 		UiSound.click()
 		UiFx.squash(b, b.scale.x)
 		open_page.emit(StringName(page_id)))
 	var row := HBoxContainer.new()
-	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 14)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 12
+	row.offset_right = -14
+	row.offset_top = 4
+	row.offset_bottom = -4
 	row.add_theme_constant_override("separation", UiKit.GAP_M)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(row)
 	return b
 
 
-## A small card that opens a page: an icon, a caption in `accent` and a line of text.
+## A news card that opens a page: an icon, a caption in `accent` and a line
+## of text (cut to one line; in full in the tooltip).
 func _news_card(icon_name: Variant, caption: String, text: String, accent: Color, page_id: String) -> Button:
-	var b := _card_button(NEWS_CARD, page_id)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var b := _card_button(page_id)
+	b.tooltip_text = text
 	var row := b.get_child(0) as HBoxContainer
 	var holder := CenterContainer.new()
 	holder.name = "Icon"
-	holder.custom_minimum_size = Vector2(56, 56)
+	holder.custom_minimum_size = Vector2(NEWS_ICON + 8, NEWS_ICON + 8)
+	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(holder)
 	if icon_name != null:
-		holder.add_child(UiKit.icon(icon_name, 52.0))
+		holder.add_child(UiKit.icon(icon_name, NEWS_ICON))
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", -4)
+	col.add_theme_constant_override("separation", -6)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(col)
 	var head := UiKit.label(caption, UiKit.SIZE_SMALL, accent, true)
 	head.clip_text = true
+	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(head)
 	var line := UiKit.label(text, 22, UiKit.CREAM)
-	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	line.max_lines_visible = 2
-	line.add_theme_constant_override("line_spacing", -6)
+	line.clip_text = true
+	line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(line)
 	return b
+
+
+## The scrims that keep text readable over the live world: a dark column
+## behind the menu that fades out towards the showcase, and a shade rising
+## from the foot behind the showcase's name, the Midway and the news.
+func _draw_scrim() -> void:
+	var w := _scrim.size.x
+	var h := _scrim.size.y
+	var ink := Color(UiKit.INK, 0.86)
+	var clear := Color(UiKit.INK, 0.0)
+	var edge := 64.0 + MENU_W + UiKit.GAP_L
+	_scrim.draw_rect(Rect2(0, 0, edge, h), ink)
+	_scrim.draw_polygon(PackedVector2Array([Vector2(edge, 0), Vector2(edge + 260.0, 0), Vector2(edge + 260.0, h), Vector2(edge, h)]),
+		PackedColorArray([ink, clear, clear, ink]))
+	var top := _feature.get_global_rect().position.y - _scrim.get_global_rect().position.y if _feature.is_inside_tree() else h * 0.6
+	var foot := Color(UiKit.INK, 0.8)
+	var rise := top - 300.0
+	_scrim.draw_polygon(PackedVector2Array([Vector2(edge, rise), Vector2(w, rise), Vector2(w, top), Vector2(edge, top)]),
+		PackedColorArray([clear, clear, foot, foot]))
+	_scrim.draw_rect(Rect2(edge, top, w - edge, h - top), foot)
 
 
 ## A band of light crosses PLAY now and then while the home screen is up.

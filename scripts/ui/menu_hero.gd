@@ -1,93 +1,78 @@
 class_name MenuHero
-extends KitPanel
-## The home screen's hero: the world PLAY opens, large. A window of the
-## world's key art (slowly panning, leaning a little with the mouse) on a
-## neon plate in the world's accent, with CONTINUE / START HERE, the level's
-## name, the world, stars and progress over the shaded foot of the art, and a
-## pager (◀ WORLD 2 / 15 ▶) to step through the open worlds. Locked worlds
-## are skipped; the arrow past the last open world names what opens the next.
+extends Control
+## The home screen's showcase: the world PLAY opens, presented over that
+## world itself (the shell shows it live behind the menu, see world_changed).
+## Across the top, CONTINUE / START HERE / PLAY AGAIN (and NEW for a world of
+## the newest region) and a pager (◀ WORLD 2 / 15 ▶) through the open worlds;
+## the player's operator stands at the right (drag to turn); at the foot, by
+## an accent bar in the world's colour, the world, the level's name in big
+## arcade lettering, the world's tagline, its stars and the player's
+## progress. Locked worlds are skipped; the arrow past the last open world
+## names what opens the next. Changing world sweeps the text in from the side.
 
 ## The browsed world changed (by the pager or a refresh): its index and first level.
 signal world_changed(index: int, level: LevelData)
 
-## The art window inside the plate.
-const WINDOW := Vector2(836, 300)
-## The art is drawn this much larger than the window so it can pan.
-const OVERSCAN := 1.14
-## Seconds for one slow pan across the art and back.
-const PAN_PERIOD := 26.0
-## Most the art leans towards the mouse, canvas pixels.
-const LEAN := 14.0
+const MIN_SIZE := Vector2(640, 360)
+## The operator's share of the width, and its gap under the top row.
+const OPERATOR_SHARE := 0.34
+const OPERATOR_TOP := 64.0
+## The level's name: its font size, shrunk to fit down to the floor.
+const NAME_FONT := 100
+const NAME_FONT_MIN := 56
+## The accent bar beside the text.
+const BAR := 8.0
 
+## The world shown (its index in GameData.worlds()).
 var world_index := -1
-var _window: Control
-var _art: TextureRect
-var _art_material: ShaderMaterial
+## Worlds at or after this sort order wear NEW (MenuHome sets it).
+var new_from_sort := 1 << 30
 var _caption: KitChip
+var _new_chip: KitChip
 var _counter: Label
 var _prev: SignButton
 var _next: SignButton
+var _foot: HBoxContainer
+var _bar: ColorRect
+var _text: VBoxContainer
 var _name: Label
 var _world: Label
+var _tagline: Label
 var _stars: HBoxContainer
 var _note: Label
+var _operator: OperatorPreview
 ## Open world indices, in order.
 var _open: Array[int] = []
-var _time := 0.0
-var _lean := Vector2.ZERO
 var _swap: Tween
-
-
-static func create() -> MenuHero:
-	var h := MenuHero.new()
-	h.kind = Kind.NEON
-	h._padding = 10.0
-	h._style()
-	return h
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_window = Control.new()
-	_window.custom_minimum_size = WINDOW
-	_window.clip_contents = true
-	_window.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_window)
-	_build_art()
+	custom_minimum_size = MIN_SIZE
+	_operator = OperatorPreview.new()
+	_operator.name = "Operator"
+	_operator.turntable_speed = 0.0
+	_operator.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	add_child(_operator)
 	_build_head()
 	_build_foot()
-	_window.resized.connect(_fit_art)
-	set_process(DisplayServer.get_name() != "headless")
+	resized.connect(_fit)
 
 
-## The art fills the window with room to pan; the card shader rounds it,
-## shades the text corner and masks it to the window.
-func _build_art() -> void:
-	_art = TextureRect.new()
-	_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_art_material = ShaderMaterial.new()
-	_art_material.shader = load(KeyArt.CARD_SHADER)
-	_art_material.set_shader_parameter("radius", 12.0)
-	_art_material.set_shader_parameter("shade", Color(UiKit.INK, 1.0))
-	_art_material.set_shader_parameter("shade_amount", 0.62)
-	_art.material = _art_material
-	_window.add_child(_art)
-
-
-## CONTINUE and the pager across the top of the art.
+## CONTINUE (and NEW) and the pager across the top.
 func _build_head() -> void:
 	var head := HBoxContainer.new()
 	head.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	head.offset_left = UiKit.GAP_L
-	head.offset_right = -UiKit.GAP_M
-	head.offset_top = UiKit.GAP_M
 	head.add_theme_constant_override("separation", UiKit.GAP_S)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_window.add_child(head)
+	add_child(head)
 	_caption = UiKit.chip("CONTINUE", UiKit.PINK, 24)
+	_caption.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(_caption)
+	_new_chip = UiKit.chip("NEW", UiKit.PINK, 22, false)
+	_new_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_new_chip.visible = false
+	head.add_child(_new_chip)
 	head.add_child(UiKit.filler())
 	var pager := HBoxContainer.new()
 	pager.add_theme_constant_override("separation", UiKit.GAP_S)
@@ -98,7 +83,7 @@ func _build_head() -> void:
 	_prev.pressed.connect(step.bind(-1))
 	pager.add_child(_prev)
 	var plate := PanelContainer.new()
-	plate.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.INK, 0.72), Color.TRANSPARENT, 24, 0, 6))
+	plate.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.INK, 0.8), Color.TRANSPARENT, 24, 0, 6))
 	plate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pager.add_child(plate)
@@ -112,35 +97,51 @@ func _build_head() -> void:
 	pager.add_child(_next)
 
 
-## The level's name, the world and the progress over the foot of the art.
+## The accent bar and, beside it, the world, the level's name, the tagline
+## and the progress, along the foot left of the operator.
 func _build_foot() -> void:
-	var col := VBoxContainer.new()
-	col.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	col.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	col.offset_left = UiKit.GAP_L
-	col.offset_right = -UiKit.GAP_L
-	col.offset_bottom = -UiKit.GAP_M
-	col.add_theme_constant_override("separation", 0)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_window.add_child(col)
-	_world = UiKit.label("", UiKit.SIZE_LABEL, UiKit.CREAM, true)
-	_world.add_theme_color_override("font_outline_color", Color(UiKit.INK, 0.9))
-	_world.add_theme_constant_override("outline_size", 8)
-	col.add_child(_world)
-	_name = UiKit.arcade_label("", 72)
+	_foot = HBoxContainer.new()
+	_foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_foot.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_foot.add_theme_constant_override("separation", UiKit.GAP_L)
+	_foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_foot)
+	_bar = ColorRect.new()
+	_bar.custom_minimum_size.x = BAR
+	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_foot.add_child(_bar)
+	_text = VBoxContainer.new()
+	_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_text.add_theme_constant_override("separation", -6)
+	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_foot.add_child(_text)
+	_world = _outlined(UiKit.label("", UiKit.SIZE_LABEL, UiKit.CREAM, true))
+	_text.add_child(_world)
+	_name = UiKit.arcade_label("", NAME_FONT)
 	_name.clip_text = true
-	col.add_child(_name)
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", UiKit.GAP_S)
-	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(foot)
+	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_text.add_child(_name)
+	_tagline = _outlined(UiKit.label("", UiKit.SIZE_BODY, UiKit.CREAM))
+	_tagline.clip_text = true
+	_tagline.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_text.add_child(_tagline)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", UiKit.GAP_S)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_text.add_child(UiKit.spacer(UiKit.GAP_S + 6.0))
+	_text.add_child(line)
 	_stars = WorldCard.star_row(0, 30.0)
-	foot.add_child(_stars)
-	_note = UiKit.label("", UiKit.SIZE_BODY, UiKit.CREAM)
-	_note.add_theme_color_override("font_outline_color", Color(UiKit.INK, 0.9))
-	_note.add_theme_constant_override("outline_size", 8)
+	line.add_child(_stars)
+	_note = _outlined(UiKit.label("", UiKit.SIZE_BODY, UiKit.CREAM, true))
 	_note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	foot.add_child(_note)
+	line.add_child(_note)
+
+
+static func _outlined(l: Label) -> Label:
+	l.add_theme_color_override("font_outline_color", Color(UiKit.INK, 0.92))
+	l.add_theme_constant_override("outline_size", 8)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
 
 
 ## Re-reads the worlds: shows the player's next goal unless they browsed to
@@ -165,27 +166,35 @@ func step(by: int) -> void:
 		UiFx.deny(_next if by > 0 else _prev)
 		return
 	UiSound.select()
-	_show_world(_open[to], true)
+	_show_world(_open[to], true, signf(by))
+
+
+## Shows open world `index` (the Nightmare Midway cards pick one).
+func show_world(index: int) -> void:
+	if index in _open and index != world_index:
+		UiSound.select()
+		_show_world(index, true, 1.0 if index > world_index else -1.0)
 
 
 ## The first open world not cleared yet; when all are, the one played last.
 func _goal_index() -> int:
 	var worlds := GameData.worlds()
 	for i in _open:
-		if not _is_cleared(worlds[i]):
+		if not is_cleared(worlds[i]):
 			return i
 	var last := int(Profile.section("menu").get("world", 0))
 	return last if last in _open else _open[_open.size() - 1]
 
 
-static func _is_cleared(world: WorldData) -> bool:
+## True when every level of `world` is cleared.
+static func is_cleared(world: WorldData) -> bool:
 	for l in world.levels:
 		if not Profile.is_level_completed(l.id):
 			return false
 	return true
 
 
-func _show_world(index: int, animate: bool) -> void:
+func _show_world(index: int, animate: bool, from_side := 1.0) -> void:
 	var changed := index != world_index
 	world_index = index
 	var worlds := GameData.worlds()
@@ -193,10 +202,14 @@ func _show_world(index: int, animate: bool) -> void:
 	var level: LevelData = world.levels[0] if not world.levels.is_empty() else null
 	_caption.set_text(_caption_for(index))
 	_caption.set_color(world.accent_color)
-	accent = world.accent_color
+	_new_chip.visible = world.sort_order >= new_from_sort
+	_bar.color = world.accent_color
 	_counter.text = "WORLD %d / %d" % [index + 1, worlds.size()]
 	_world.text = "WORLD %d  ·  %s" % [index + 1, world.display_name.to_upper()]
+	_world.add_theme_color_override("font_color", world.accent_color.lerp(UiKit.CREAM, 0.45))
 	_name.text = (level.display_name if level else world.display_name).to_upper()
+	_tagline.text = world.tagline
+	_tagline.visible = world.tagline != ""
 	var count := WorldCard.world_stars(world)
 	for i in _stars.get_child_count():
 		(_stars.get_child(i) as TextureRect).texture = KitTex.tex(&"icon_star" if i < count else &"icon_star_empty")
@@ -204,22 +217,21 @@ func _show_world(index: int, animate: bool) -> void:
 	_stars.visible = count > 0
 	_note.text = MenuHome.goal_progress(level)
 	_fit_pager()
+	_fit_name()
 	if animate and changed:
-		_swap_art(level)
-	else:
-		KeyArt.request(level, _set_art)
+		_sweep_in(from_side)
 	if changed:
 		world_changed.emit(index, level)
 
 
 ## CONTINUE on the goal, START HERE before anything is cleared, PLAY AGAIN
-## on a cleared world, else the world's place in the story.
+## on a cleared world.
 func _caption_for(index: int) -> String:
 	var worlds := GameData.worlds()
-	if _is_cleared(worlds[index]):
+	if is_cleared(worlds[index]):
 		return "PLAY AGAIN"
 	for i in _open:
-		if _is_cleared(worlds[i]):
+		if is_cleared(worlds[i]):
 			return "CONTINUE"
 	return "START HERE"
 
@@ -245,44 +257,46 @@ func _fit_pager() -> void:
 	_next.visible = _open.size() > 1 or after < worlds.size()
 
 
-## The old art fades, the new one slides in from the side it came from.
-func _swap_art(level: LevelData) -> void:
+## The level's name keeps to one line left of the operator: its font
+## shrinks to fit, down to NAME_FONT_MIN (then it ends in "…").
+func _fit_name() -> void:
+	var room := _text.size.x
+	if room <= 0.0 or _name.text == "":
+		return
+	var font := _name.get_theme_font("font")
+	var px := NAME_FONT
+	while px > NAME_FONT_MIN and font.get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room - 16.0:
+		px -= 4
+	_name.add_theme_font_size_override("font_size", px)
+
+
+## The new world's text slides in from the side it came from and the name
+## pulses; the operator turns to greet it.
+func _sweep_in(side: float) -> void:
 	if _swap and _swap.is_valid():
 		_swap.kill()
-	_swap = create_tween()
-	_swap.tween_property(_art, "modulate:a", 0.0, 0.1)
-	_swap.tween_callback(func(): KeyArt.request(level, _set_art))
-	_swap.tween_property(_art, "modulate:a", 1.0, 0.25).set_trans(Tween.TRANS_SINE)
-	UiFx.pulse(_name, 1.05)
-
-
-func _set_art(art: Texture2D) -> void:
-	_art.texture = art
-
-
-func _fit_art() -> void:
-	_art.size = _window.size * OVERSCAN
-	_art_material.set_shader_parameter("rect_size", _window.size)
-	_place_art()
-
-
-## Slow pan along a figure of eight plus the lean towards the mouse.
-func _process(delta: float) -> void:
-	if not is_visible_in_tree():
+	if Settings.reduce_motion():
 		return
-	_time += delta
-	var view := get_viewport_rect().size
-	var mouse := (get_viewport().get_mouse_position() / view - Vector2(0.5, 0.5)) * 2.0
-	_lean = _lean.lerp(mouse.clampf(-1.0, 1.0) * LEAN, 1.0 - exp(-delta * 3.0))
-	_place_art()
+	_text.modulate.a = 0.0
+	_swap = create_tween().set_parallel()
+	_swap.tween_property(_text, "modulate:a", 1.0, 0.22)
+	_swap.tween_property(_foot, "position:x", 0.0, 0.32).from(60.0 * side) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_bar.pivot_offset = Vector2(0.0, _bar.size.y)
+	_swap.tween_property(_bar, "scale:y", 1.0, 0.3).from(0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	UiFx.pulse(_name, 1.04)
 
 
-func _place_art() -> void:
-	var room := _art.size - _window.size
-	var t := _time / PAN_PERIOD * TAU
-	var pan := Vector2(0.5 - 0.5 * cos(t), 0.5 + 0.35 * sin(t * 2.0)) * room
-	_art.position = -(pan - _lean).clamp(Vector2.ZERO, room)
-	_art_material.set_shader_parameter("inset", -_art.position)
+## The operator takes the right share under the top row; the text keeps to
+## its left.
+func _fit() -> void:
+	var op_w := roundf(size.x * OPERATOR_SHARE)
+	_operator.offset_left = -op_w
+	_operator.offset_right = 0.0
+	_operator.offset_top = OPERATOR_TOP
+	_operator.offset_bottom = 0.0
+	_foot.offset_right = -op_w * 0.85
+	_fit_name.call_deferred()
 
 
 ## The arrows of the pager (for focus wiring).

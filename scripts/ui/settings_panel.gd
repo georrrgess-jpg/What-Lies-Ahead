@@ -39,6 +39,9 @@ var show_header := true
 ## False when the host shows controls_reference() somewhere else.
 var show_controls := true
 
+## Section caption -> its header row, in the order shown (the menu's
+## Settings page jumps to them from its tab row).
+var sections := {}
 var _rows := {}
 
 
@@ -49,7 +52,7 @@ func _init() -> void:
 func _build_header() -> Control:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 18)
-	var title := UiKit.sign_label("SETTINGS", 64, UiKit.AMBER)
+	var title := PageTitle.make("settings", "SETTINGS")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	var back := UiKit.back_button()
@@ -141,7 +144,9 @@ func _fov_text(v: float) -> String:
 
 func _section(text: String) -> void:
 	add_child(UiKit.spacer(6))
-	add_child(UiKit.section(text))
+	var head := UiKit.section(text)
+	add_child(head)
+	sections[text] = head
 
 
 func _row(text: String) -> HBoxContainer:
