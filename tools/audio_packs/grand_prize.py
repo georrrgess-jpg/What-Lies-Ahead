@@ -6,7 +6,7 @@ bell with a little shower of coins. The reload (2.5 s) clicks the release,
 drops the heavy magazine, prints a hologram one and slaps it home (the
 slide's slam after an empty magazine is gp_slide, played by the reload
 script only then). All names start with "gp_" (audio/mix.d/grand_prize.tres
-puts them on "weapon").
+puts the shot on "weapon" and the rest on "handling").
 
     python tools/gen_audio.py grand_prize
 """
