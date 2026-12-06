@@ -9,8 +9,8 @@ extends SubViewport
 ## Each is lit like a product shot: a warm key, a cool fill and a rim light in
 ## the item's rarity colour from behind, at a 3/4 hero angle. The item is
 ## framed to fill BAND, a wide band across the middle of the square picture,
-## so a card that shows the picture cropped to its own wide art area
-## (STRETCH_KEEP_ASPECT_COVERED) shows the item filling it.
+## so a card that scales the band to its own wide art area
+## (ItemCard.fill_with_thumbnail()) shows the item filling it.
 
 const SIZE := 256
 ## The part of the picture the item is fitted into (fractions of its width
@@ -31,6 +31,12 @@ var _stage: Node3D
 var _camera: Camera3D
 ## The rim light behind the item, in its rarity colour.
 var _rim: DirectionalLight3D
+
+
+## The band of the picture `item` is framed to fill (BAND; a head and
+## shoulders a little taller).
+static func band(item: CosmeticItem) -> Vector2:
+	return BAND * (Vector2(1.0, 1.15) if item and item.slot == &"avatar" else Vector2.ONE)
 
 
 static func can_bake(item: CosmeticItem) -> bool:
@@ -296,11 +302,9 @@ func _frame(root: Node3D, item: CosmeticItem) -> void:
 		hi = hi.max(v)
 	var mid := (lo + hi) * 0.5
 	centre += right * mid.x + up * mid.y
-	# A head and shoulders may fill the band's full height (its box has room
-	# above the hat already).
-	var band := BAND * (Vector2(1.0, 1.22) if item.slot == &"avatar" else Vector2.ONE)
-	var tan_y := tan(deg_to_rad(_camera.fov * 0.5)) * band.y
-	var tan_x := tan(deg_to_rad(_camera.fov * 0.5)) * band.x
+	var b := band(item)
+	var tan_y := tan(deg_to_rad(_camera.fov * 0.5)) * b.y
+	var tan_x := tan(deg_to_rad(_camera.fov * 0.5)) * b.x
 	var dist := 0.0
 	for p in corners:
 		var l := p - centre

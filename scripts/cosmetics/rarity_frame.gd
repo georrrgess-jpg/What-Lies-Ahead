@@ -5,8 +5,9 @@ extends Control
 ## gradient and soft glow in the rarity colour, the rarity's motif
 ## (art/shaders/ui_rarity_frame.gdshader), the card's edge in the rarity
 ## colour (stronger on hover and focus), an aura around Epic and above, and a
-## rarity gem with tier pips at the bottom left of the picture (a Mastery
-## item adds its rank).
+## rarity gem with tier pips over the bottom right of the picture (a Mastery
+## item shows its rank instead of pips; its tooltip names the rarity and what
+## it means).
 ##
 ##   var frame := RarityFrame.attach(card)      # once, on an ItemCard
 ##   frame.show_rarity(item)                     # null hides it
@@ -36,7 +37,7 @@ var hover := 0.0:
 		queue_redraw()
 		_aura.queue_redraw()
 ## The picture's rect in the card's coordinates: the glow centres on it and
-## the gem sits at its bottom left.
+## the gem sits in its bottom corner.
 var art_rect := Rect2():
 	set(v):
 		if v == art_rect:
@@ -70,6 +71,8 @@ static func attach(card: Control) -> RarityFrame:
 	aura.draw.connect(frame._draw_aura)
 	card.add_child(aura)
 	frame._aura = aura
+	# The gem goes above the picture.
+	card.add_child(frame._gem)
 	card.mouse_entered.connect(frame._on_mouse.bind(card, true))
 	card.mouse_exited.connect(frame._on_mouse.bind(card, false))
 	card.focus_entered.connect(frame._set_hover.bind(card))
@@ -108,7 +111,6 @@ static func caption(r: int) -> String:
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_gem = RarityGem.new()
-	add_child(_gem)
 	visibility_changed.connect(_on_visibility)
 
 
@@ -121,6 +123,7 @@ func show_rarity(it: CosmeticItem) -> void:
 	_item = it
 	visible = it != null
 	_aura.visible = visible
+	_gem.visible = visible
 	if it == null:
 		return
 	rarity = int(it.rarity)
@@ -151,7 +154,7 @@ func _place_gem() -> void:
 	# Bottom right (weapons point that way, leaving it clear), or bottom left
 	# where a sight's lens inset sits.
 	var x := 2.0 if gem_left else art_rect.size.x - _gem.size.x - 2.0
-	_gem.position = art_rect.position - position + Vector2(x, art_rect.size.y - _gem.size.y - 2.0)
+	_gem.position = art_rect.position + Vector2(x, art_rect.size.y - _gem.size.y - 2.0)
 
 
 func _on_mouse(card: Control, inside: bool) -> void:
@@ -172,8 +175,8 @@ func _on_visibility() -> void:
 		sync_motion()
 
 
-## The rarity gem with its tier pips (a Mastery item: its rank), at the bottom
-## left of a card's picture; its tooltip names the rarity.
+## The rarity gem with its tier pips (a Mastery item: its rank), over a
+## bottom corner of a card's picture; its tooltip names the rarity.
 class RarityGem:
 	extends Control
 

@@ -90,6 +90,10 @@ func _pick(slot: StringName, r: int, page: int) -> CosmeticItem:
 func _pages(shot: Node, menu: Node) -> void:
 	var tree := shot.get_tree()
 	var base := String(shot.path).get_basename()
+	# A handful of prints for the collection to show.
+	PrizePrints.add_capsules(12)
+	for i in 12:
+		PrizePrints.open_capsule()
 	for view: StringName in [&"collection", &"counter"]:
 		menu._show("prizes", false)
 		menu.page("prizes").show_view(view)

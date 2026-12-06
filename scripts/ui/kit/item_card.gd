@@ -59,6 +59,8 @@ var _new: KitChip
 var _rarity: ColorRect
 ## The rarity art behind a cosmetic's picture (set_item_rarity()).
 var _frame: RarityFrame
+## The band of a cosmetic thumbnail that fills the art area (fill_with_thumbnail()).
+var _thumb_band := Vector2.ONE
 var _lifted := false
 var _inset := INSET
 
@@ -275,10 +277,25 @@ func set_rarity_frame(item: CosmeticItem) -> void:
 	_place_frame_art()
 
 
-## A cosmetic thumbnail (CosmeticThumbs frames the item in a wide band of a
-## square picture) is cropped to fill the art area instead of fitted in it.
-func fill_with_thumbnail() -> void:
-	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+## A cosmetic thumbnail (CosmeticThumbs frames the item in `band`, a wide
+## band across the middle of a square picture) is scaled so that the band
+## fills the art area, and cropped to it, instead of fitting the whole square.
+func fill_with_thumbnail(band: Vector2) -> void:
+	_thumb_band = band
+	_holder.clip_contents = true
+	if not _holder.resized.is_connected(_fit_thumbnail):
+		_holder.resized.connect(_fit_thumbnail)
+	_fit_thumbnail()
+
+
+func _fit_thumbnail() -> void:
+	var art := _holder.size
+	if art.x <= 0.0 or art.y <= 0.0:
+		return
+	var side := minf(art.x / _thumb_band.x, art.y / _thumb_band.y)
+	_picture.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_picture.size = Vector2(side, side)
+	_picture.position = (art - _picture.size) * 0.5
 
 
 ## Tells the rarity frame where the picture is (its glow and gem follow it).

@@ -105,7 +105,7 @@ func _show_art(thumbs: CosmeticThumbs) -> void:
 	_title.visible = item.slot != &"title"
 	_picture.texture = null
 	_picture.visible = CosmeticThumbs.can_bake(item)
-	fill_with_thumbnail()
+	fill_with_thumbnail(CosmeticThumbs.band(item))
 	if _picture.visible:
 		_picture.texture = CosmeticThumbs.cached(item, weapon)
 		if _picture.texture == null and thumbs:
