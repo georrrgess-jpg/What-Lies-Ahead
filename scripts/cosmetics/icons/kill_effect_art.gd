@@ -113,14 +113,14 @@ static func _pixel(p: IconPaint, cols: Array) -> void:
 				continue
 			var col: Color = cols[(absi(gx) + absi(gy)) % cols.size()]
 			var hop := 1.0 + float(ring) * 0.06
-			_tile(p, c * hop, s * 0.44, col)
-	_tile(p, Vector2.ZERO, s * 0.95, Color(1.0, 1.0, 0.92))
+			tile(p, c * hop, s * 0.44, col)
+	tile(p, Vector2.ZERO, s * 0.95, Color(1.0, 1.0, 0.92))
 	p.glow(Vector2.ZERO, 0.75, Color(1, 1, 0.85), 0.8)
 	twinkles(p, [Vector2(-1.25, -0.9), Vector2(1.2, 0.95)], 0.2)
 
 
 ## A glossy square pixel with a bevel.
-static func _tile(p: IconPaint, c: Vector2, h: float, col: Color) -> void:
+static func tile(p: IconPaint, c: Vector2, h: float, col: Color) -> void:
 	p.shape(IconPaint.rect(c, Vector2(h, h)), col, 0.0, 0.55, 0.5)
 	p.fill(PackedVector2Array([c + Vector2(-h, -h), c + Vector2(h, -h), c + Vector2(h * 0.55, -h * 0.55), c + Vector2(-h * 0.55, -h * 0.55)]), Color(1, 1, 1, 0.55))
 	p.fill(PackedVector2Array([c + Vector2(-h, -h), c + Vector2(-h * 0.55, -h * 0.55), c + Vector2(-h * 0.55, h * 0.55), c + Vector2(-h, h)]), Color(1, 1, 1, 0.3))
@@ -149,7 +149,7 @@ static func _bubbles(p: IconPaint, cols: Array) -> void:
 		var rr: float = spots[i][1]
 		if p.t > 0.0:
 			c.y += sin(p.t * 1.5 + i) * 0.05
-		_bubble(p, c, rr, cols[i % cols.size()])
+		bubble(p, c, rr, cols[i % cols.size()])
 	# One bursting: a broken rim with droplets.
 	var b := Vector2(0.45, 0.85)
 	for k in 6:
@@ -159,7 +159,7 @@ static func _bubbles(p: IconPaint, cols: Array) -> void:
 
 
 ## A soap bubble: clear body, an iridescent rim and a window highlight.
-static func _bubble(p: IconPaint, c: Vector2, rr: float, col: Color) -> void:
+static func bubble(p: IconPaint, c: Vector2, rr: float, col: Color) -> void:
 	p.fill(IconPaint.circle(c, rr), Color(col, 0.12), Color(col, 0.32), Vector2(0.6, 1))
 	p.stroke(IconPaint.circle(c, rr), Color(col.lerp(Color.WHITE, 0.4), 0.95), 0.06, true)
 	var arc := PackedVector2Array()
@@ -510,13 +510,13 @@ static func _tickets(p: IconPaint, cols: Array) -> void:
 	var flutter := sin(p.t * 2.5) * 0.08 if p.t > 0.0 else 0.0
 	for k in 4:
 		var c := Vector2(-0.75 + k * 0.5, 0.45 - k * 0.32)
-		_ticket(p, c, 0.95, -0.5 + k * 0.32 + flutter * (1.0 if k % 2 else -1.0), cols[k % cols.size()])
+		ticket(p, c, 0.95, -0.5 + k * 0.32 + flutter * (1.0 if k % 2 else -1.0), cols[k % cols.size()])
 	p.speed_lines(Vector2(-0.95, 0.75), Vector2(1, -0.6), 3, 0.18, 0.45, Color(1, 1, 1, 0.4))
 	twinkles(p, [Vector2(1.05, -0.95), Vector2(-1.1, -0.35)], 0.22)
 
 
 ## A carnival ticket: notched ends, a printed border and a star.
-static func _ticket(p: IconPaint, c: Vector2, w: float, rot: float, col: Color) -> void:
+static func ticket(p: IconPaint, c: Vector2, w: float, rot: float, col: Color) -> void:
 	p.push(c, rot, 1.0)
 	var hw := w * 0.5
 	var hh := w * 0.27
@@ -1052,7 +1052,7 @@ static func _soda_fizz(p: IconPaint, cols: Array) -> void:
 		var f := fmod(i * 0.071 + (p.t * 0.35 if p.t > 0.0 else 0.0), 1.0)
 		var c := Vector2(sin(i * 2.3) * 0.2 * (0.3 + f * 1.6), -0.25 - f * 1.15)
 		var rr := 0.05 + 0.06 * (1.0 - f) + 0.03 * float(i % 3)
-		_bubble(p, c, rr, foam.lerp(soda, 0.3))
+		bubble(p, c, rr, foam.lerp(soda, 0.3))
 	var spray := PackedVector2Array()
 	for i in 20:
 		var a := TAU * i / 20.0
