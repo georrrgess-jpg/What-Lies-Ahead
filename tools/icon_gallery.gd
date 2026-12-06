@@ -12,7 +12,7 @@ extends SceneTree
 ##   --t=seconds      the animation clock every icon is frozen at (default 1.3)
 ##   --page=n         the n-th (from 0) screenful when the tiles do not fit
 ##   --reduce=1       draw with Reduce motion on
-## Sights draw their lens inset (SightPreview); iron sights the drawn icon.
+## Sights draw their lens view (SightPreview), as the Locker's reticle inset shows it.
 ## Script mode compiles this file before the autoloads exist, so game
 ## singletons are reached through root.get_node().
 
@@ -78,7 +78,7 @@ func _run() -> void:
 		card.clip_contents = true
 		box.add_child(card)
 		var icon: Control
-		if slot == &"weapon_sight" and String(it.params.get("optic", "")) != "":
+		if slot == &"weapon_sight":
 			icon = load("res://scripts/weapons/sights/sight_preview.gd").new(it)
 		else:
 			icon = load("res://scripts/cosmetics/cosmetic_icon.gd").new(it)
@@ -95,12 +95,12 @@ func _run() -> void:
 	for f in 4:
 		await process_frame
 	for icon in icons:
-		if "_time" in icon:
-			icon.set_process(false)
-			icon.set("_time", t)
-			icon.queue_redraw()
-		if icon.has_method("set_clock"):
-			icon.set_clock(t)
+		var moving: bool = icon.is_processing()
+		icon.set_process(false)
+		icon.set("_time", t)
+		icon.queue_redraw()
+		if moving and "_glass" in icon:
+			icon._process(0.0)
 	for f in 4:
 		await process_frame
 	var out := _opt("out", "/tmp/icons/gallery.png")

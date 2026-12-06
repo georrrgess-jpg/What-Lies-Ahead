@@ -18,6 +18,10 @@ var _time := 0.0
 var _cell_body: ColorRect
 ## The additive light pass, drawn over the body.
 var _light: Control
+## A cell's caps, drawn over its glass (body pass on top of the shader).
+var _front: Control
+## A sight's lens view.
+var _lens: SightPreview
 var _paint := IconPaint.new()
 
 
@@ -32,15 +36,20 @@ func _init(it: CosmeticItem = null) -> void:
 	_light.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_light.draw.connect(_draw_pass.bind(true))
 	set_process(alive())
-	if item and item.slot == &"weapon_cell" and item.params.has("fx"):
+	if item and item.slot == &"weapon_cell":
 		_cell_body = ColorRect.new()
 		_cell_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var m := ShaderMaterial.new()
 		m.shader = WeaponCosmetics.shader(CELL_ICON_SHADER)
-		m.set_shader_parameter("fx", int(WeaponCosmetics.CELL_FX.get(String(item.params["fx"]), 0)))
+		m.set_shader_parameter("fx", int(WeaponCosmetics.CELL_FX.get(String(item.params.get("fx", "")), 0)))
 		m.set_shader_parameter("color_b", WeaponCosmetics.cell_glow_color(item.color(1, Color.WHITE)))
 		_cell_body.material = m
 		add_child(_cell_body)
+		_front = Control.new()
+		_front.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_front.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_front.draw.connect(_draw_cell_front)
+		add_child(_front)
 	add_child(_light)
 
 
@@ -82,11 +91,12 @@ func _draw_pass(is_light: bool) -> void:
 	p.t = _time if p.tier >= 2 and not Settings.reduce_motion() else 0.0
 	if not is_light:
 		_light.queue_redraw()
+		if _front:
+			_front.queue_redraw()
 	_stage(p)
 	match item.slot:
 		&"weapon_cell":
-			if not is_light:
-				_draw_cell()
+			_draw_cell(p)
 		&"kill_effect":
 			var effect := KillEffects.effect_of(item)
 			KillEffectArt.draw(p, effect, KillEffects.colors_for(item, effect))
@@ -94,8 +104,7 @@ func _draw_pass(is_light: bool) -> void:
 			var c0 := item.color(0, Color(0.3, 0.95, 1.0))
 			TracerArt.draw(p, String(item.params.get("style", "standard")), c0, item.color(1, c0.lerp(Color.WHITE, 0.5)), bool(item.params.get("flakes", false)))
 		&"weapon_sight":
-			if not is_light:
-				_draw_sight()
+			_draw_sight(p)
 
 
 ## The rarity stage behind the picture: a lit backdrop from Rare, slow light
@@ -116,81 +125,87 @@ func _stage(p: IconPaint) -> void:
 			p.flare(Vector2(cos(a) * 1.5, sin(a) * 1.15), 0.2, gold.lerp(Color.WHITE, 0.4), 0.0, tw * 0.9)
 
 
-func _draw_cell() -> void:
+## The cell's liquid colour now (animated cells cycle while alive).
+func _cell_color(t: float) -> Color:
 	var c := item.color(0, Color(0.3, 0.95, 1.0))
 	if item.params.has("animate"):
-		c = CellGlow.color_at(String(item.params["animate"]), item.colors, _time)
-	c = WeaponCosmetics.cell_glow_color(c)
-	var mid := size * 0.5
-	for i in 6:
-		draw_circle(mid, size.y * (0.42 - i * 0.04), Color(c, 0.06 + i * 0.02))
-	var w := size.x * 0.24
-	var h := size.y * 0.62
-	var body := Rect2(mid - Vector2(w, h) * 0.5, Vector2(w, h))
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = c.lerp(Color.WHITE, 0.25)
-	sb.set_corner_radius_all(int(w * 0.5))
-	sb.border_color = Color(UiKit.INK, 0.9)
-	sb.set_border_width_all(4)
-	draw_style_box(sb, body)
-	if _cell_body:
-		# The shader draws the glass, its highlight and bands, and the pattern.
-		_cell_body.position = body.position + Vector2(4, 4)
-		_cell_body.size = body.size - Vector2(8, 8)
-		(_cell_body.material as ShaderMaterial).set_shader_parameter("color_a", c)
-		(_cell_body.material as ShaderMaterial).set_shader_parameter("aspect", _cell_body.size.y / maxf(_cell_body.size.x, 1.0))
-		return
-	draw_rect(Rect2(body.position + Vector2(w * 0.28, h * 0.14), Vector2(w * 0.14, h * 0.6)), Color(1, 1, 1, 0.75))
-	for k in 2:
-		var y := body.position.y + h * (0.33 + k * 0.33)
-		draw_line(Vector2(body.position.x + 3, y), Vector2(body.end.x - 3, y), Color(UiKit.INK, 0.8), 5.0)
+		var anim := String(item.params["animate"])
+		# A still lub-dub cell shows its beat, not the pause between.
+		c = CellGlow.color_at(anim, item.colors, t if t > 0.0 or anim != "lubdub" else 0.05)
+	return WeaponCosmetics.cell_glow_color(c)
 
 
-## An optic seen from behind: a lens in a housing with the reticle lit.
-func _draw_sight() -> void:
-	var c := item.color(0, UiKit.CYAN)
-	var mid := size * 0.5
-	var r := minf(size.x, size.y) * 0.34
-	var housing := StyleBoxFlat.new()
-	housing.bg_color = Color("2a2440")
-	housing.border_color = Color("4a3b86")
-	housing.set_border_width_all(4)
-	housing.set_corner_radius_all(int(r * 0.45))
-	draw_style_box(housing, Rect2(mid - Vector2(r * 1.25, r * 1.1), Vector2(r * 2.5, r * 2.2)))
-	draw_rect(Rect2(mid.x - r * 0.9, mid.y + r * 1.1, r * 1.8, r * 0.35), Color("1b1730"))
-	draw_circle(mid, r * 0.92, Color(c, 0.14))
-	draw_arc(mid, r * 0.92, 0.0, TAU, 40, Color(c, 0.5), 3.0, true)
-	draw_arc(mid, r * 0.42, 0.0, TAU, 28, c, 3.0, true)
-	draw_circle(mid, r * 0.11, c.lerp(Color.WHITE, 0.5))
-	for k in 4:
-		var d := Vector2.RIGHT.rotated(TAU * k / 4.0)
-		draw_line(mid + d * r * 0.55, mid + d * r * 0.82, c, 3.0, true)
+## Units of the cell: the glass tube's half width and half height.
+const CELL_HALF := Vector2(0.44, 0.9)
 
 
-func _star(p: Vector2, r: float, c: Color) -> void:
-	var pts := PackedVector2Array()
-	for i in 10:
-		var a := -PI * 0.5 + PI * i / 5.0
-		pts.append(p + Vector2(cos(a), sin(a)) * (r if i % 2 == 0 else r * 0.45))
-	draw_colored_polygon(pts, c)
+## A cell: a glass tube of liquid light (the shader) behind its caps
+## (_draw_cell_front), glowing on the card.
+func _draw_cell(p: IconPaint) -> void:
+	var c := _cell_color(p.t)
+	p.bloom(Vector2.ZERO, 1.7, c, 0.5)
+	p.bloom(Vector2(0, 0.15), 1.05, c, 0.55)
+	p.ground(Vector2(0.05, 1.3), 0.7, 0.13, 0.55)
+	# The tube's outline and shadow, under the glass.
+	p.shape(IconPaint.rect(Vector2.ZERO, CELL_HALF + Vector2(0.06, 0.0), 0.05), Color(0.1, 0.08, 0.2), 0.0, 1.0, 1.0)
+	if not p.light:
+		var top_left := p.px(-CELL_HALF)
+		_cell_body.position = top_left
+		_cell_body.size = p.px(CELL_HALF) - top_left
+		var m := _cell_body.material as ShaderMaterial
+		m.set_shader_parameter("color_a", c)
+		m.set_shader_parameter("clock", p.t)
+		m.set_shader_parameter("aspect", _cell_body.size.y / maxf(_cell_body.size.x, 1.0))
+		m.set_shader_parameter("level", 0.8)
+	p.glow(Vector2(0, 0.2), 1.1, c, 0.35 + 0.1 * p.tier)
+	if p.tier >= 2:
+		var tw := 1.0 if p.t == 0.0 else 0.4 + 0.6 * absf(sin(p.t * 2.4))
+		p.flare(Vector2(-0.22, -0.35), 0.3, Color.WHITE, 0.0, tw)
+		p.flare(Vector2(0.18, 0.5), 0.2, c.lerp(Color.WHITE, 0.5), 0.0, 1.0 - tw * 0.6)
+	if p.tier >= 3:
+		for i in 3:
+			var a := p.t * 0.9 + TAU * i / 3.0
+			p.flare(Vector2(cos(a) * 0.75, sin(a) * 0.35 - 0.1 + 0.25 * i - 0.25), 0.16, Color(1.0, 0.9, 0.6), 0.0, 0.8)
 
 
-func _heart(p: Vector2, r: float, c: Color) -> void:
-	var pts := PackedVector2Array()
-	for i in 20:
-		var t := TAU * i / 20.0
-		pts.append(p + Vector2(16.0 * pow(sin(t), 3.0), -(13.0 * cos(t) - 5.0 * cos(2.0 * t) - 2.0 * cos(3.0 * t) - cos(4.0 * t))) * r / 16.0)
-	draw_colored_polygon(pts, c)
+## The caps over the cell's glass: steel for Common and Rare, chrome trimmed
+## in the cell's colour for Epic, gold from Legendary.
+func _draw_cell_front() -> void:
+	var p := _paint
+	p.begin(_front, false, size * 0.5, minf(size.x, size.y) / UNITS_PER_SIDE)
+	p.tier = tier()
+	p.t = _time if p.tier >= 2 and not Settings.reduce_motion() else 0.0
+	var c := _cell_color(p.t)
+	var metal := Color(0.55, 0.57, 0.7)
+	if p.tier == 2:
+		metal = Color(0.82, 0.86, 0.96)
+	elif p.tier >= 3:
+		metal = Color(1.0, 0.76, 0.28)
+	p.stroke(PackedVector2Array([Vector2(-CELL_HALF.x - 0.01, -CELL_HALF.y), Vector2(-CELL_HALF.x - 0.01, CELL_HALF.y)]), IconPaint.INK, IconPaint.OUTLINE)
+	p.stroke(PackedVector2Array([Vector2(CELL_HALF.x + 0.01, -CELL_HALF.y), Vector2(CELL_HALF.x + 0.01, CELL_HALF.y)]), IconPaint.INK, IconPaint.OUTLINE)
+	for side in [-1.0, 1.0]:
+		var y: float = side * (CELL_HALF.y + 0.12)
+		var cap := IconPaint.rect(Vector2(0, y), Vector2(0.54, 0.17), 0.08)
+		p.shape(cap, metal, 1.0, 1.0, 0.8)
+		for k in 2:
+			var ry: float = y + (k - 0.5) * 0.12
+			p.fill(IconPaint.rect(Vector2(0, ry), Vector2(0.5, 0.018)), Color(IconPaint.INK, 0.35))
+		if p.tier >= 2:
+			p.fill(IconPaint.rect(Vector2(0, y - side * 0.17), Vector2(0.48, 0.025)), c.lightened(0.3))
+	var nub := IconPaint.rect(Vector2(0, -CELL_HALF.y - 0.35), Vector2(0.17, 0.08), 0.04)
+	p.shape(nub, metal.darkened(0.1), 0.8, 1.0, 0.0)
+	if p.tier >= 3:
+		p.shape(IconPaint.star_pts(Vector2(0, CELL_HALF.y + 0.12), 0.11, 5, 0.45), Color(1.0, 0.95, 0.75), 0.6, 0.6, 0.0)
 
 
-func _snowflake(p: Vector2, r: float, c: Color) -> void:
-	for k in 3:
-		var a := PI * k / 3.0
-		var d := Vector2(cos(a), sin(a)) * r
-		draw_line(p - d, p + d, c, 3.0)
-
-
-func _confetti_piece(p: Vector2, s: float, c: Color, a: float) -> void:
-	var d := Vector2(cos(a), sin(a))
-	var n := Vector2(-d.y, d.x)
-	draw_colored_polygon(PackedVector2Array([p - d * s - n * s * 0.4, p + d * s - n * s * 0.4, p + d * s + n * s * 0.4, p - d * s + n * s * 0.4]), c)
+## A sight: its lens view (SightPreview) in a round eyepiece.
+func _draw_sight(p: IconPaint) -> void:
+	if _lens == null:
+		_lens = SightPreview.new(item)
+		add_child(_lens)
+		move_child(_lens, 0)
+	var half := Vector2(1.35, 1.1)
+	p.shape(IconPaint.rect(Vector2(0, 0.05), half + Vector2(0.1, 0.1), 0.3), Color(0.16, 0.13, 0.28), 0.4, 1.0, 1.0)
+	if not p.light:
+		_lens.position = p.px(-half)
+		_lens.size = p.px(half) - _lens.position
