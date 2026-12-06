@@ -182,12 +182,12 @@ def receiver(M, flame_core):
 
 def stock(M, flame_core):
     """The candy-red stock: a low tang behind the receiver (the hammer rides
-    in it), a comb under the eye and a cream butt pad (a whitewall)."""
+    in it), a comb under the eye and a red butt pad."""
     outline = [(REC_Y0 + 0.002, REC_ZB + 0.002), (-0.075, -0.04), (-0.165, -0.1), (-0.165, 0.02), (-0.1, 0.023),
                (-0.075, 0.006), (REC_Y0 + 0.002, 0.004)]
     parts = [
         side_profile("Stock", outline, 0.044, (0, 0, 0), M["shell"], bevel=0.008),
-        side_profile("ButtPlate", [(-0.165, -0.102), (-0.173, -0.102), (-0.173, 0.022), (-0.165, 0.022)], 0.046, (0, 0, 0), M["pink"], bevel=0.004),
+        side_profile("ButtPlate", [(-0.165, -0.102), (-0.173, -0.102), (-0.173, 0.022), (-0.165, 0.022)], 0.046, (0, 0, 0), M["shell"], bevel=0.004),
         # The tang: a chrome strap along the stock's top behind the receiver.
         box("Tang", (0.016, 0.05, 0.003), (0, -0.054, 0.0055), bevel=0.001, m=M["steel"]),
     ]

@@ -17,7 +17,7 @@ const ROLL := Vector3(10.0, 8.0, -30.0)
 const SHIFT := Vector3(-0.04, 0.06, -0.03)
 ## A round's path, relative to the gate mouth (model space): where it waits
 ## low, where it lines up behind the gate, and how far it is pushed in.
-const LOW := Vector3(-0.06, -0.05, 0.03)
+const LOW := Vector3(-0.08, -0.035, 0.025)
 const LINE_UP := Vector3(-0.016, -0.004, 0.03)
 const PUSH := Vector3(0.02, 0.0, -0.06)
 ## Within a round (0-1): lining up, pushed home, back down.
@@ -33,8 +33,10 @@ const BACK := Vector3(-0.9, 0.3, 0.0)
 ## How far the hand swings out and down (model units) on its way between the
 ## forend and the gate, so it clears the rifle instead of passing through it.
 const ARC := Vector3(-0.05, -0.05, 0.0)
+## When the left hand starts to leave the forend (seconds; its fingers open first).
+const LET_GO := 0.1
 ## The round between the thumb and index fingertips (palm space).
-const PINCH := Vector3(0.02, -0.02, -0.08)
+const PINCH := Vector3(0.022, -0.032, -0.095)
 ## The dry chamber's throw: when it starts after the roll back begins, and how long it takes.
 const THROW_AT := 0.1
 const THROW_TIME := 0.3
@@ -50,7 +52,7 @@ var _gate: Node3D
 var _mouth := Transform3D.IDENTITY
 var _rig: HandRig
 var _loaded := 0
-var _pinching := false
+var _pose := HandRig.Pose.GRIP
 var _opened := false
 var _closed := false
 
@@ -60,7 +62,9 @@ func play(v: WeaponView, d: float) -> void:
 	var c: WeaponController = v.player.weapons if v.player and v.player.weapons and v.player.weapons.current == v.data else null
 	_rounds = HotRodMode.rounds_to_load(v.data, c)
 	_dry = c == null or c.magazine() <= 0
-	_length = HotRodMode.load_time(v.data, _rounds) if c else d
+	# The timeline is the reload's own length (`d` is that too in play; a
+	# contact sheet passes 1 s and only reads the fractions).
+	_length = HotRodMode.load_time(v.data, _rounds)
 	_round = v.part("LoadRound")
 	_arm = v.part("ArmL")
 	_gate = v.part("Gate")
@@ -74,7 +78,6 @@ func play(v: WeaponView, d: float) -> void:
 		casing.visible = false
 	if _round:
 		_round.visible = false
-	_rig.set_pose(&"L", HandRig.Pose.OPEN, 0.08)
 	v.drive(d, _frame)
 
 
@@ -109,19 +112,20 @@ func _frame(k: float) -> void:
 func _left_hand(t: float, close_at: float) -> void:
 	if _arm == null or _palm == null or _round == null:
 		return
-	var loading := t > HotRodMode.LOAD_OPEN * 0.35 and t < close_at + 0.1
-	if loading and not _pinching:
-		_pinching = true
-		_rig.set_pose(&"L", HandRig.Pose.PINCH, 0.12)
-	elif not loading and _pinching:
-		_pinching = false
-		_rig.set_pose(&"L", HandRig.Pose.GRIP, 0.16)
 	# Where the round is, and how firmly the hand follows it (0 = on the forend).
+	var hold := smoothstep(LET_GO, HotRodMode.LOAD_OPEN * 0.95, t) * (1.0 - smoothstep(close_at, close_at + 0.3, t))
+	# The fingers open off the forend before the hand moves, pinch once it is
+	# clear, open again as it comes back and close on the forend when it is home.
+	var pose := HandRig.Pose.GRIP
+	if t < close_at + 0.3 and (t < LET_GO or hold > 0.0):
+		pose = HandRig.Pose.PINCH if hold > 0.3 else HandRig.Pose.OPEN
+	if pose != _pose:
+		_pose = pose
+		_rig.set_pose(&"L", pose, 0.08)
 	var low := _mouth.origin + LOW
 	var line := _mouth.origin + LINE_UP
 	var home := line + PUSH
 	var at := low
-	var hold := smoothstep(HotRodMode.LOAD_OPEN * 0.1, HotRodMode.LOAD_OPEN * 0.9, t) * (1.0 - smoothstep(close_at, close_at + 0.3, t))
 	var show := false
 	var gate := 0.0
 	if t >= HotRodMode.LOAD_OPEN and _rounds > 0 and t < close_at:

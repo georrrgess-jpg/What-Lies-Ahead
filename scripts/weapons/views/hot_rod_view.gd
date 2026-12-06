@@ -38,7 +38,7 @@ const CLOSE_TIME := 0.12
 const CYCLE_TILT := Vector3(7.0, 4.0, -20.0)
 const CYCLE_LIFT := Vector3(-0.01, 0.05, 0.0)
 const TILT_IN := 0.12
-const TILT_OUT := 0.16
+const TILT_OUT := 0.1
 ## Where in the throw the case leaves the port, its throw (model units/s), spin and life.
 const EJECT_AT := 0.75
 const CASE_VELOCITY := Vector3(0.55, 1.3, 0.4)
