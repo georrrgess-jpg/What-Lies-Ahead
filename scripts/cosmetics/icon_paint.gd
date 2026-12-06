@@ -88,15 +88,24 @@ func k() -> float:
 # --- shapes (in units) ---------------------------------------------------------
 
 static func circle(c: Vector2, rad: float, n := 36) -> PackedVector2Array:
-	return ellipse(c, rad, rad, 0.0, n)
+	return Transform2D(0.0, Vector2(rad, rad), 0.0, c) * _unit_circle(n)
 
 
 static func ellipse(c: Vector2, rx: float, ry: float, rot := 0.0, n := 36) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for i in n:
-		var a := TAU * i / n
-		out.append(c + Vector2(cos(a) * rx, sin(a) * ry).rotated(rot))
-	return out
+	return Transform2D(rot, Vector2(rx, ry), 0.0, c) * _unit_circle(n)
+
+
+static var _circles := {}
+
+
+## A unit circle of n points (cached: icons redraw often).
+static func _unit_circle(n: int) -> PackedVector2Array:
+	if not _circles.has(n):
+		var out := PackedVector2Array()
+		for i in n:
+			out.append(Vector2(cos(TAU * i / n), sin(TAU * i / n)))
+		_circles[n] = out
+	return _circles[n]
 
 
 static func rect(c: Vector2, half: Vector2, corner := 0.0, rot := 0.0) -> PackedVector2Array:
@@ -160,14 +169,58 @@ func fill(pts: PackedVector2Array, c0: Color, c1 := Color(0, 0, 0, -1), dir := V
 		c1 = c0
 	var d := (_m.basis_xform(dir)).normalized()
 	var whole := pxs(pts)
+	var span := _span(whole, d)
 	for p: PackedVector2Array in _valid(whole):
-		var cols := _ramp_in(p, whole, d, c0, c1)
-		ci.draw_polygon(p, cols)
+		_grad(p, d, span, c0, c1)
 		# A hairline in the fill's colours smooths the polygon's stepped edge.
 		var ring := p.duplicate()
 		ring.append(p[0])
-		cols.append(cols[0])
-		ci.draw_polyline_colors(ring, cols, 1.0, true)
+		ci.draw_polyline(ring, c0.lerp(c1, 0.5), 1.0, true)
+
+
+## The extent of `p` along `d` (min, max), from up to 16 of its points.
+static func _span(p: PackedVector2Array, d: Vector2) -> Vector2:
+	var lo := INF
+	var hi := -INF
+	var step := maxi(1, p.size() / 16)
+	for i in range(0, p.size(), step):
+		var x := p[i].dot(d)
+		lo = minf(lo, x)
+		hi = maxf(hi, x)
+	return Vector2(lo, hi)
+
+
+## Fills `p` (pixels) with a linear gradient from c0 to c1 along `d` over `span`,
+## with native calls only where the colours allow it (icons redraw often).
+func _grad(p: PackedVector2Array, d: Vector2, span: Vector2, c0: Color, c1: Color) -> void:
+	var w := maxf(span.y - span.x, 0.001)
+	if c0.is_equal_approx(c1):
+		ci.draw_colored_polygon(p, c0)
+		return
+	var same_rgb := is_equal_approx(c0.r, c1.r) and is_equal_approx(c0.g, c1.g) and is_equal_approx(c0.b, c1.b)
+	if same_rgb or (c0.a >= 0.999 and c1.a >= 0.999):
+		# u runs 0 at c0 to 1 at c1; the ramp texture's alpha is 1 - u'.
+		var a0 := 1.0
+		var a1 := 0.0
+		var tint := c0
+		if same_rgb:
+			var top := maxf(c0.a, c1.a)
+			if top <= 0.001:
+				return
+			a0 = c0.a / top
+			a1 = c1.a / top
+			tint = Color(c0, top)
+		else:
+			ci.draw_colored_polygon(p, c1)
+		# texture alpha(v) = 1 - v; want alpha = a0 + (a1 - a0) u, so v = (1 - a0) + (a0 - a1) u.
+		var k := (a0 - a1) / w
+		var xf := Transform2D(Vector2(d.x * k, 0.0), Vector2(d.y * k, 0.0), Vector2((1.0 - a0) - span.x * k, 0.5))
+		ci.draw_polygon(p, PackedColorArray([tint]), xf * p, ramp_texture())
+		return
+	var cols := PackedColorArray()
+	for v in p:
+		cols.append(c0.lerp(c1, clampf((v.dot(d) - span.x) / w, 0.0, 1.0)))
+	ci.draw_polygon(p, cols)
 
 
 ## `p` as polygons that triangulate: a self-crossing outline is untangled.
@@ -179,32 +232,6 @@ static func _valid(p: PackedVector2Array) -> Array:
 		if part.size() >= 3 and not Geometry2D.triangulate_polygon(part).is_empty():
 			out.append(part)
 	return out
-
-
-## Like _ramp, with the range taken from `whole` (so the parts of one shape share a gradient).
-func _ramp_in(p: PackedVector2Array, whole: PackedVector2Array, d: Vector2, c0: Color, c1: Color) -> PackedColorArray:
-	var lo := INF
-	var hi := -INF
-	for v in whole:
-		lo = minf(lo, v.dot(d))
-		hi = maxf(hi, v.dot(d))
-	var cols := PackedColorArray()
-	for v in p:
-		cols.append(c0.lerp(c1, clampf((v.dot(d) - lo) / maxf(hi - lo, 0.001), 0.0, 1.0)))
-	return cols
-
-
-## The colours along `d` across `p` from c0 to c1.
-func _ramp(p: PackedVector2Array, d: Vector2, c0: Color, c1: Color) -> PackedColorArray:
-	var lo := INF
-	var hi := -INF
-	for v in p:
-		lo = minf(lo, v.dot(d))
-		hi = maxf(hi, v.dot(d))
-	var cols := PackedColorArray()
-	for v in p:
-		cols.append(c0.lerp(c1, clampf((v.dot(d) - lo) / maxf(hi - lo, 0.001), 0.0, 1.0)))
-	return cols
 
 
 ## An outline line along `pts` (closed with `closed`).
@@ -249,41 +276,36 @@ func shape(pts: PackedVector2Array, col: Color, gloss := 1.0, outline := 1.0, sh
 func _shape_part(p: PackedVector2Array, whole: PackedVector2Array, col: Color, gloss: float, outline: float, shadow: float) -> void:
 	var ow := maxf(OUTLINE * _k * outline, 1.2) if outline > 0.0 else 0.0
 	if shadow > 0.0:
-		var off := Vector2(0.05, 0.11) * unit
-		var sh := PackedVector2Array()
-		for v in p:
-			sh.append(v + off)
-		ci.draw_colored_polygon(sh, Color(INK, 0.38 * shadow))
+		ci.draw_colored_polygon(Transform2D(0.0, Vector2(0.05, 0.11) * unit) * p, Color(INK, 0.38 * shadow))
 	var d := -LIGHT_DIR.normalized()
-	ci.draw_polygon(p, _ramp_in(p, whole, d, col.lightened(0.3), col.darkened(0.35)))
-	if gloss > 0.0:
+	_grad(p, d, _span(whole, d), col.lightened(0.3), col.darkened(0.35))
+	if gloss > 0.0 and p.size() > 3:
 		_gloss(p, gloss)
+	var ring := p.duplicate()
+	ring.append(p[0])
 	if ow > 0.0:
-		var ring := p.duplicate()
-		ring.append(p[0])
 		ring.append(p[1])
 		ci.draw_polyline(ring, INK, ow, true)
 	else:
-		var ring2 := p.duplicate()
-		ring2.append(p[0])
-		ci.draw_polyline_colors(ring2, _ramp(ring2, d, col.lightened(0.3), col.darkened(0.35)), 1.0, true)
+		ci.draw_polyline(ring, col, 1.0, true)
 
 
 ## The white sheen over the upper left of shape `p` (pixels).
 func _gloss(p: PackedVector2Array, amount: float) -> void:
 	var box := Rect2(p[0], Vector2.ZERO)
-	for v in p:
-		box = box.expand(v)
-	var inset := minf(box.size.x, box.size.y) * 0.09
-	var inner := Geometry2D.offset_polygon(p, -inset, Geometry2D.JOIN_ROUND)
-	if inner.is_empty():
+	var step := maxi(1, p.size() / 16)
+	for i in range(0, p.size(), step):
+		box = box.expand(p[i])
+	if box.size.x < 7.0 or box.size.y < 7.0:
 		return
+	# The shape shrunk toward its middle keeps the sheen off the outline.
+	var mid := box.get_center()
+	var inner := Transform2D(0.0, Vector2(0.84, 0.84), 0.0, mid * 0.16) * p
 	var lens := ellipse(box.position + box.size * Vector2(0.38, 0.2), box.size.x * 0.52, box.size.y * 0.36, -0.25, 28)
-	for part in Geometry2D.intersect_polygons(inner[0], lens):
+	for part in Geometry2D.intersect_polygons(inner, lens):
 		if part.size() < 3:
 			continue
-		var cols := _ramp(part, Vector2.DOWN, Color(1, 1, 1, 0.62 * amount), Color(1, 1, 1, 0.04 * amount))
-		ci.draw_polygon(part, cols)
+		_grad(part, Vector2.DOWN, _span(part, Vector2.DOWN), Color(1, 1, 1, 0.62 * amount), Color(1, 1, 1, 0.04 * amount))
 
 
 ## A glossy ball: shadowed sphere shading, a specular spot and a rim of
@@ -296,10 +318,8 @@ func ball(c: Vector2, rad: float, col: Color, gloss := 1.0, outline := 1.0, shad
 	var s := rad * _k
 	# The sphere's shading, mapped onto the disc (the texture's corners stay off it).
 	var disc := pxs(circle(c, rad, 40))
-	var uvs := PackedVector2Array()
-	for v in disc:
-		uvs.append((v - p) / (2.0 * s) + Vector2(0.5, 0.5))
-	ci.draw_polygon(disc, PackedColorArray([Color(1, 1, 1, 0.85)]), uvs, sphere_texture())
+	var to_uv := Transform2D(0.0, Vector2.ONE / (2.0 * s), 0.0, Vector2(0.5, 0.5) - p / (2.0 * s))
+	ci.draw_polygon(disc, PackedColorArray([Color(1, 1, 1, 0.85)]), to_uv * disc, sphere_texture())
 	if gloss > 0.0:
 		var hl := ellipse(c + Vector2(-0.36, -0.42) * rad, rad * 0.34, rad * 0.2, -0.65, 20)
 		fill(hl, Color(1, 1, 1, 0.85 * gloss), Color(1, 1, 1, 0.35 * gloss))
@@ -376,8 +396,10 @@ func beam(pts: PackedVector2Array, c0: Color, c1: Color, dir := Vector2.DOWN) ->
 	if not light or pts.size() < 3:
 		return
 	var whole := pxs(pts)
+	var d := (_m.basis_xform(dir)).normalized()
+	var span := _span(whole, d)
 	for p: PackedVector2Array in _valid(whole):
-		ci.draw_polygon(p, _ramp_in(p, whole, (_m.basis_xform(dir)).normalized(), c0, c1))
+		_grad(p, d, span, c0, c1)
 
 
 ## Rays from `c` (light): n wedges of length `rad`, turned by `rot`.
@@ -428,6 +450,21 @@ func neon(pts: PackedVector2Array, col: Color, w: float, closed := false) -> voi
 ## A white radial glow, bright in the middle and fading out smoothly.
 static func glow_texture() -> Texture2D:
 	return _radial("glow", [0.0, 0.12, 0.35, 0.65, 1.0], [1.0, 0.62, 0.26, 0.07, 0.0], Color.WHITE, Vector2(0.5, 0.5))
+
+
+## A horizontal alpha ramp, opaque white at the left to clear at the right.
+static func ramp_texture() -> Texture2D:
+	if _textures.has("ramp"):
+		return _textures["ramp"]
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 1.0])
+	g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.width = 256
+	tex.height = 1
+	_textures["ramp"] = tex
+	return tex
 
 
 ## A soft radial shadow.

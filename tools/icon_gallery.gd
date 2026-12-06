@@ -12,6 +12,7 @@ extends SceneTree
 ##   --t=seconds      the animation clock every icon is frozen at (default 1.3)
 ##   --page=n         the n-th (from 0) screenful when the tiles do not fit
 ##   --reduce=1       draw with Reduce motion on
+##   --bench=1        let the icons run for 240 frames and print the mean frame time
 ## Sights draw their lens view (SightPreview), as the Locker's reticle inset shows it.
 ## Script mode compiles this file before the autoloads exist, so game
 ## singletons are reached through root.get_node().
@@ -94,6 +95,11 @@ func _run() -> void:
 		grid.add_child(box)
 	for f in 4:
 		await process_frame
+	if _opt("bench", "0") == "1":
+		var start := Time.get_ticks_usec()
+		for f in 240:
+			await process_frame
+		print("[icon_gallery] bench: %.2f ms per frame over 240 frames, %d moving icons" % [(Time.get_ticks_usec() - start) / 240000.0, icons.filter(func(i): return i.is_processing()).size()])
 	for icon in icons:
 		var moving: bool = icon.is_processing()
 		icon.set_process(false)

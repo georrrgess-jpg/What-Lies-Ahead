@@ -78,6 +78,14 @@ pause menu (`result["abandoned"] == true`). `result` is `RunDirector.result()`.
   `weapon_kit.py` `GLOVE_KITS`: Gauntlet, Fingerless, Tape, Mitten, Circuit, Wraps, Fins, Studs,
   Crystal, Claws, Bell, Frill); a gloves item or operator shows them with `params.kit` (a name or
   a list) and bares the finger tips with `params.fingerless` (`params.skin` colour).
+* Drawn icons (kill effects, tracers, cells, sights; `CosmeticIcon`) are glossy illustrations
+  built with `IconPaint` (`scripts/cosmetics/icon_paint.gd`: outlined gradient shapes with a
+  highlight and drop shadow, plus additive glows, flares and beams). A new kill effect or
+  tracer style gets its picture as a case in `scripts/cosmetics/icons/kill_effect_art.gd` or
+  `tracer_art.gd`: a focal prop caught mid-moment, its motion read from `p.t` (only Epic and
+  above move). Cells are the glass tube of `art/shaders/cell_icon.gdshader` (its `params.fx`
+  pattern in the liquid); sights are `SightPreview`. Look at every one on the contact sheet:
+  `gdx --resolution 1416x1000 --script res://tools/icon_gallery.gd -- --slot=kill_effect --out=/tmp/x.png`.
 
 ## UI extensions (`data/ui/*.tres`, type `UiExtension`)
 

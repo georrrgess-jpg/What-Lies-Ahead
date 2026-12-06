@@ -11,6 +11,9 @@ extends Control
 const CELL_ICON_SHADER := "res://art/shaders/cell_icon.gdshader"
 ## Icon units per short side of the control (IconPaint.unit = short side / this).
 const UNITS_PER_SIDE := 2.95
+## How often a moving icon redraws (frames per second); each icon starts at
+## its own phase so a tray of them spreads the work over frames.
+const ANIM_FPS := 15.0
 
 var item: CosmeticItem
 var _time := 0.0
@@ -23,6 +26,8 @@ var _front: Control
 ## A sight's lens view.
 var _lens: SightPreview
 var _paint := IconPaint.new()
+## Time since the last redraw of a moving icon.
+var _since := 0.0
 
 
 func _init(it: CosmeticItem = null) -> void:
@@ -35,7 +40,7 @@ func _init(it: CosmeticItem = null) -> void:
 	_light.material = add
 	_light.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_light.draw.connect(_draw_pass.bind(true))
-	set_process(alive())
+	_since = randf() / ANIM_FPS
 	if item and item.slot == &"weapon_cell":
 		_cell_body = ColorRect.new()
 		_cell_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -69,12 +74,26 @@ func tier() -> int:
 	return 3
 
 
+func _ready() -> void:
+	# Processing starts here: a _process override would switch it back on at ready.
+	set_process(alive())
+
+
 func _process(delta: float) -> void:
-	if not is_visible_in_tree() or Settings.reduce_motion():
-		return
 	_time += delta
+	_since += delta
+	if _since < 1.0 / ANIM_FPS or not _on_screen():
+		return
+	var still := Settings.reduce_motion()
+	if still and _paint.t == 0.0:
+		return
+	_since = 0.0
 	queue_redraw()
-	_light.queue_redraw()
+
+
+## True while some of the icon is inside the window (a scrolled-away card stays still).
+func _on_screen() -> bool:
+	return is_visible_in_tree() and get_viewport_rect().intersects(get_global_rect())
 
 
 func _draw() -> void:
