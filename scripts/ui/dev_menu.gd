@@ -6,7 +6,7 @@ extends Control
 ## DevTools and last for the session; the account buttons change the save.
 
 const LAYER := 95
-const TABS := [[&"player", "PLAYER"], [&"run", "RUN"], [&"account", "ACCOUNT"], [&"info", "INFO"]]
+const TABS := [[&"player", "PLAYER"], [&"run", "RUN"], [&"weapons", "WEAPONS"], [&"account", "ACCOUNT"], [&"info", "INFO"]]
 const SPEED_STEPS := [["1x", 1.0], ["1.5x", 1.5], ["2x", 2.0], ["3x", 3.0]]
 const DAMAGE_STEPS := [["1x", 1.0], ["5x", 5.0], ["25x", 25.0], ["ONE HIT", 9999.0]]
 const TIME_STEPS := [["0.25x", 0.25], ["0.5x", 0.5], ["1x", 1.0], ["2x", 2.0], ["3x", 3.0]]
@@ -70,6 +70,7 @@ func _ready() -> void:
 	scroll.add_child(stack)
 	_build_player(_page(stack, &"player"))
 	_build_run(_page(stack, &"run"))
+	_build_weapons(_page(stack, &"weapons"))
 	_build_account(_page(stack, &"account"))
 	_build_info(_page(stack, &"info"))
 	col.add_child(_footer())
@@ -186,6 +187,34 @@ func _build_run(page: VBoxContainer) -> void:
 	for n: int in TICKET_STEPS:
 		tickets.append(["+%s" % _num(n), func(): DevTools.add_tickets(n); _say("+%s tickets." % _num(n))])
 	_action_row(page, "Tickets", "The run's currency, for the Prize Counter.", tickets, true)
+
+
+func _build_weapons(page: VBoxContainer) -> void:
+	page.add_child(UiKit.label("Unlock a weapon for good, as if you had bought it.", UiKit.SIZE_BODY, UiKit.MUTED))
+	var all := UiKit.soft_button("UNLOCK ALL WEAPONS", UiKit.SIZE_LABEL)
+	all.pressed.connect(func(): _say("%d weapons unlocked." % DevTools.grant_all_weapons()))
+	page.add_child(all)
+	var search := UiKit.search_box("Search weapons")
+	page.add_child(search)
+	var rows := []
+	for slot in [["primary", "PRIMARY", UiKit.CYAN], ["secondary", "SECONDARY", UiKit.AMBER], ["melee", "MELEE", UiKit.PINK]]:
+		page.add_child(UiKit.section(slot[1], "", slot[2]))
+		for w: WeaponData in GameData.weapons():
+			if w.slot_class != slot[0]:
+				continue
+			var b := UiKit.soft_button("GRANT", UiKit.SIZE_BODY)
+			b.custom_minimum_size.x = 170
+			b.pressed.connect(func(): _say("%s unlocked." % w.display_name if DevTools.grant_weapon(w) else "%s is already yours." % w.display_name))
+			var row := _row(page, w.display_name, w.category)
+			row.add_child(b)
+			rows.append([row, w.display_name.to_lower()])
+			_syncs.append(func():
+				var owned := GameData.is_weapon_unlocked(w)
+				b.text = "OWNED" if owned else "GRANT"
+				b.disabled = owned)
+	search.text_changed.connect(func(text: String):
+		for r in rows:
+			r[0].visible = text.strip_edges() == "" or String(r[1]).contains(text.strip_edges().to_lower()))
 
 
 func _build_account(page: VBoxContainer) -> void:

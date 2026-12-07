@@ -241,6 +241,28 @@ func clear_all_worlds() -> int:
 	return count
 
 
+## Unlocks one weapon for good (as buying it would). False if it already was.
+func grant_weapon(w: WeaponData) -> bool:
+	if GameData.is_weapon_unlocked(w):
+		return false
+	Unlocks.grant(StringName("weapon:" + String(w.id)))
+	Profile.save_profile()
+	changed.emit()
+	return true
+
+
+## Unlocks every weapon. Returns how many were new.
+func grant_all_weapons() -> int:
+	var count := 0
+	for w in GameData.weapons():
+		if not GameData.is_weapon_unlocked(w):
+			Unlocks.grant(StringName("weapon:" + String(w.id)))
+			count += 1
+	Profile.save_profile()
+	changed.emit()
+	return count
+
+
 ## Owns every cosmetic. Returns how many were new.
 func grant_all_cosmetics() -> int:
 	var count := 0

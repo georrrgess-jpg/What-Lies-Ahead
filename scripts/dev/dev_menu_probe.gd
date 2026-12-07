@@ -35,11 +35,19 @@ func run(shot: Node, _menu: Node) -> void:
 	await _frames(60)
 	_check(DevTools.session_unlocked, "the right code unlocks")
 	_check(_tree.root.find_child("DevMenu", true, false) != null, "the menu opens after the code")
-	for id in ["player", "run", "account", "info"]:
+	for id in ["player", "run", "weapons", "account", "info"]:
 		var tabs := _tree.root.find_child("DevMenu", true, false).find_children("*", "KitTabs", true, false)[0] as KitTabs
 		tabs.select(StringName(id), true)
 		await _frames(20)
 		await _snap(id)
+	var locked: WeaponData
+	for w in GameData.weapons():
+		if not GameData.is_weapon_unlocked(w):
+			locked = w
+			break
+	_check(locked != null, "a locked weapon exists to grant")
+	if locked:
+		_check(DevTools.grant_weapon(locked) and GameData.is_weapon_unlocked(locked), "granting a weapon unlocks it")
 	var god := _button("OFF")
 	_check(god != null, "a toggle exists")
 	DevTools.set_flag(&"god_mode", true)
