@@ -13,9 +13,9 @@ station's roof ridge is the optic rail, with the rear notch at its back.
 Same conventions and node contract as build_weapons.py (documented at the top
 of weapon_kit.py): origin at the top of the grip, pointing along +Y, its own
 palette (set before weapon_mats, so the shared material names stay and every
-finish, cell, decal and charm works). The hands are hand_kit.grip_hand hands
-at a human size: the right on the pistol grip with its index finger on the
-trigger, the left round the vertical foregrip. Moving parts, driven by
+finish, cell, decal and charm works). The hands are weapon_kit's kit hands (as
+on the Ticket Ripper): the right on the pistol grip with its index finger on
+the trigger, the left round the vertical foregrip. Moving parts, driven by
 scripts/weapons/views/loop_de_loop_view.gd and
 scripts/weapons/reloads/loop_de_loop_reload.gd:
 
@@ -40,7 +40,7 @@ CART_LIFT inside.
 
 Empties: Muzzle, SightPoint, SightMount, SightFrame (on Track: the irons look through it), EjectPoint (ejection port, right),
 VentPoint, FeedPoint (the tunnel mouth), LoopHub (the loop's centre, on
-Track), CharmPoint, ElbowR/L, GripMain, GripFore.
+Track), CharmPoint, ElbowR/L.
 
     python art/blender/build_weapons_loop_de_loop.py
 """
@@ -50,10 +50,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hand_kit import *  # noqa: F401,F403
-from weapon_kit import finish, weapon_mats, charm_lug, side_emblem, top_rail, grip  # noqa: E402
+from weapon_kit import finish, weapon_mats, charm_lug, side_emblem, top_rail, grip, firing_hand, vertical_hand  # noqa: E402
 from weapon_kit import xcyl, ycyl, ring, bolts, loft, obox, SIGHT_HEIGHT  # noqa: E402
 
-HAND_SCALE = 0.8
 ## The receiver: back and front, bottom, deck top, half width.
 REC_Y0, REC_Y1 = -0.15, 0.15
 REC_ZB, DECK = -0.014, 0.05
@@ -115,19 +114,10 @@ GRIP_SIZE = (0.06, 0.082, 0.17)
 FORE = (0.0, 0.2, -0.062)
 FORE_R = 0.019
 FORE_LEN = 0.1
-## Arms: forearms toward the elbows (weapon space: +X right, +Y forward, +Z up).
-FOREARM_R = (0.3, -0.85, -0.45)
-FOREARM_L = (-0.45, -0.55, -0.7)
-INDEX_FLEX = (18.0, None, None)
-## The right hand's roll and tilt, its thumb (over the grip's far side).
-ROLL_R = -30.0
-TILT_R = 15.0
-THUMB_FLEX_R = (0.0, 5.0, 5.0)
-THUMB_DIR_R = (0.3, 0.93, 0.18)
-## Where the right hand closes, up the grip's axis from its middle; the
-## panels' stand-off from the grip's core.
-GRIP_AT = 0.04
-GRIP_PAD = 0.006
+## Arms: forearms toward the elbows (weapon space: +X right, +Y forward, +Z up),
+## as on the Ticket Ripper.
+FOREARM_R = (0.17, -0.62, -0.44)
+FOREARM_L = (-0.52, -0.16, -0.46)
 
 
 def palette():
@@ -246,7 +236,7 @@ def receiver(M):
     parts = [
         loft("Body", [(REC_Y0, 0.03, 0.026, 0.022, 0.012), (REC_Y0 + 0.03, REC_HW, 0.032, 0.018, 0.016), (0.1, REC_HW, 0.032, 0.018, 0.016),
                       (0.13, 0.033, 0.03, 0.02, 0.016)], M["shell"]),
-        box("Belly", (0.062, 0.24, 0.016), (0, 0.0, REC_ZB + 0.004), bevel=0.006, m=M["trim"]),
+        box("Belly", (0.062, 0.19, 0.016), (0, 0.025, REC_ZB + 0.004), bevel=0.006, m=M["trim"]),    # clear of the firing hand's web
         box("Deck", (0.064, 0.27, 0.006), (0, 0.0, DECK - 0.002), bevel=0.002, m=M["dark"]),
         box("DeckEdgeL", (0.004, 0.27, 0.007), (-REC_HW + 0.001, 0.0, DECK - 0.001), bevel=0.0012, m=M["pink"]),
         box("DeckEdgeR", (0.004, 0.27, 0.007), (REC_HW - 0.001, 0.0, DECK - 0.001), bevel=0.0012, m=M["pink"]),
@@ -365,15 +355,17 @@ def sights(M):
     for i, sd in enumerate((-1, 1)):
         rear.append(box(f"RearEar{i}", (0.0055, 0.006, ear), (sd * 0.0085, REAR_Y, RAIL_TOP + ear / 2), bevel=0.0015, m=M["dark"]))
         rear.append(sphere(f"RearDot{i}", 0.002, (sd * 0.0085, REAR_Y - 0.0035, RAIL_TOP + ear - 0.002), m=M["cell"], segs=8, rings=5))
+    # The hoop is open at the bottom, where the train swings out of the loop
+    # under it; the pip stands on a fine post from the deck, inside the exit bend.
+    arc = [math.radians(a) for a in range(50, 311, 10)]
     front = [
-        torus("PipHoop", HOOP_R, 0.0014, (0, HOOP_Y, EYE_Z), rot=rad(90, 0, 0), m=M["steel"], major_segs=64, minor_segs=6),
-        obox("PipPost", (0.0018, 0.0018, HOOP_R - 0.003), (0, HOOP_Y, EYE_Z - (HOOP_R - 0.003) / 2 - 0.0026), (1, 0, 0), (0, 1, 0), bevel=0.0, m=M["steel"]),
+        tube("PipHoop", [(HOOP_R * math.sin(a), HOOP_Y, EYE_Z - HOOP_R * math.cos(a)) for a in arc], 0.0014, m=M["steel"], segs=6),
+        obox("PipPost", (0.0018, 0.0018, EYE_Z - 0.0026 - DECK), (0, HOOP_Y, (EYE_Z - 0.0026 + DECK) / 2), (1, 0, 0), (0, 1, 0), bevel=0.0, m=M["steel"]),
+        box("PipFoot", (0.008, 0.008, 0.003), (0, HOOP_Y, DECK + 0.0015), bevel=0.001, m=M["dark"]),
         sphere("PipDot", 0.0028, (0, HOOP_Y - 0.0006, EYE_Z), m=M["cell"], segs=12, rings=8),
     ]
-    # The hoop's clips onto the loop's front rail (left, right, top).
-    for i, a in enumerate((math.pi / 2, math.pi, 3 * math.pi / 2)):
-        x, z = HOOP_R * math.sin(a), EYE_Z - HOOP_R * math.cos(a)
-        front.append(obox(f"PipClip{i}", (0.003, 0.012, 0.003), (x, HOOP_Y - 0.006, z), (1, 0, 0), (0, 1, 0), bevel=0.0008, m=M["steel"]))
+    # The hoop's clip onto the loop's crest (the carts ride clear of it).
+    front.append(obox("PipClip", (0.004, 0.012, 0.003), (0, HOOP_Y - 0.006, EYE_Z + HOOP_R + 0.001), (1, 0, 0), (0, 1, 0), bevel=0.0008, m=M["steel"]))
     return rear, front
 
 
@@ -416,51 +408,6 @@ def track(M, lamp_m, socket_m):
     parts.append(box("LoopFoot", (0.03, 0.03, 0.006), (0, LOOP_Y, DECK + 0.003), bevel=0.0015, m=M["dark"]))
     parts.append(xcyl("Hinge", 0.0035, 0.016, (HINGE[0] + 0.006, HINGE[1], HINGE[2]), m=M["steel"], segs=12))
     return parts, bulbs
-
-
-def guard_points(loc, tilt_deg, size, body_bottom, guard_len=0.1):
-    """weapon_kit.grip()'s trigger guard bow (the same sums), for the hand solver."""
-    _sx, sy, _sz = size
-    th = math.radians(tilt_deg)
-
-    def front_y(zw):
-        zl = (zw - loc[2] - (sy / 2) * math.sin(th)) / math.cos(th)
-        return loc[1] + (sy / 2) * math.cos(th) - zl * math.sin(th)
-    z_strap = body_bottom - 0.047
-    y0 = front_y(z_strap)
-    y1 = y0 + guard_len
-    pts = [(0, y0 - 0.01, z_strap), (0, y1 - 0.034, z_strap)]
-    for k in range(1, 6):
-        a = math.radians(-90 + 18 * k)
-        pts.append((0, y1 - 0.034 + math.cos(a) * 0.034, z_strap + 0.034 + math.sin(a) * 0.034))
-    pts.append((0, y1, body_bottom + 0.006))
-    return pts
-
-
-def hands(G, M):
-    """The right hand round the pistol grip (index on the trigger), the left
-    round the vertical foregrip."""
-    th = G["tilt"]
-    up = Vector((0.0, -math.sin(th), math.cos(th)))
-    fwd = Vector((0.0, math.cos(th), math.sin(th)))
-    loc = Vector(GRIP_LOC)
-    sx, sy, sz = GRIP_SIZE
-    grip_box = box_sdf(tuple(loc), (1, 0, 0), tuple(fwd), (sx / 2 + GRIP_PAD, sy / 2 + GRIP_PAD, sz / 2), corner=0.02)
-    y_trig, _z_trig = G["trigger"]
-    trig = box_sdf((0.0, y_trig + 0.004, REC_ZB - 0.02), (1, 0, 0), (0, 1, 0), (0.007, 0.008, 0.02), corner=0.004)
-    body = box_sdf((0.0, 0.0, (REC_ZB + DECK) / 2), (1, 0, 0), (0, 1, 0), (REC_HW + 0.002, 0.16, (DECK - REC_ZB) / 2 + 0.006), corner=0.01)
-    pts = guard_points(GRIP_LOC, GRIP_TILT, GRIP_SIZE, REC_ZB)
-    guard = [capsule_sdf(a, b, 0.0075) for a, b in zip(pts[:-1], pts[1:])]
-    c_r = loc + up * GRIP_AT
-    right = grip_hand("R", tuple(c_r), tuple(up), FOREARM_R, M, [grip_box], scale=HAND_SCALE, squeeze=0.0, roll=ROLL_R, tilt=TILT_R,
-                      extra_obstacles=[trig, body] + guard, finger_flex={"Index": INDEX_FLEX}, thumb_flex=THUMB_FLEX_R, thumb_dir=THUMB_DIR_R)
-    fore = [cylinder_sdf(FORE, (0, 0, 1), FORE_R + 0.0025)]
-    over = [box_sdf((0.0, FORE[1], REC_ZB - 0.002), (1, 0, 0), (0, 1, 0), (0.02, 0.027, 0.013), corner=0.006),
-            cylinder_sdf((0, 0.27, BORE_Z), (0, 1, 0), 0.018)]
-    c_l = Vector(FORE) + Vector((0, 0, 0.006))
-    left = grip_hand("L", tuple(c_l), (0, 0.12, 1.0), FOREARM_L, M, fore, scale=HAND_SCALE, squeeze=0.12, roll=-24.0, tilt=10.0,
-                     extra_obstacles=over)
-    return right, left
 
 
 def build_loop_de_loop():
@@ -506,7 +453,7 @@ def build_loop_de_loop():
         box("EjectPort", (0.004, 0.034, 0.014), (REC_HW + 0.0012, 0.06, 0.024), bevel=0.001, m=M["dark"]),
     ]
     shell += bolts("Pin", [(-REC_HW - 0.001, -0.1, 0.03), (REC_HW + 0.001, 0.11, 0.0), (-REC_HW - 0.001, 0.11, 0.0)], M["steel"], radius=0.0045, height=0.004)
-    lug, charm_point = charm_lug(-REC_HW, -0.118, -0.002, M)
+    lug, charm_point = charm_lug(-REC_HW - 0.006, -0.161, 0.03, M)
     shell += lug
     sight_rear, sight_front = sights(M)
 
@@ -528,7 +475,11 @@ def build_loop_de_loop():
 
     emblem = [(-0.012, -0.008), (0.012, -0.008), (0.012, 0.008), (-0.012, 0.008)]
     decal = [side_emblem("Emblem", emblem, -REC_HW - 0.001, -0.075, 0.03, M["decal"], depth=0.003)]
-    right, left = hands(G, M)
+    # The hands as on the Ticket Ripper (weapon_kit's kit hands): the right
+    # palm on the grip, fingers round its front under the guard, the index on
+    # the trigger, the thumb round the far side; the left round the foregrip.
+    arm_r, elbow_r = firing_hand(G, M, FOREARM_R)
+    arm_l, elbow_l = vertical_hand(FORE, FORE_R + 0.002, FORE_R + 0.002, FORE_LEN, M, FOREARM_L)
     groups = {
         "Shell": (shell, (0, 0, 0), None),
         "Cell": (cell, (0, 0.0, 0.032), None),
@@ -538,6 +489,8 @@ def build_loop_de_loop():
         "Track": (track_parts, HINGE, None),
         "RiderCart": (rider_parts, rider_fr, "Track"),
         "Decal": (decal, (0, 0, 0), None),
+        "ArmR": (arm_r, GRIP_LOC, None),
+        "ArmL": (arm_l, FORE, None),
     }
     for name, (parts, c) in bulbs.items():
         groups[name] = (parts, c, "Track")
@@ -555,8 +508,8 @@ def build_loop_de_loop():
         "SightFrame": ((0.0, LOOP_Y, LOOP_Z), "Track"),
         "CharmPoint": (charm_point, None),
     }
-    add_hand(groups, empties, right, "GripMain", "Shell")
-    add_hand(groups, empties, left, "GripFore", "Shell")
+    empties["ElbowR"] = (elbow_r, "ArmR")
+    empties["ElbowL"] = (elbow_l, "ArmL")
     finish("loop_de_loop", groups, empties)
 
 
