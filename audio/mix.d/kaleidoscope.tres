@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SoundMix" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/sound_mix.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+sound_category = Dictionary[StringName, StringName]({
+&"kd_": &"handling",
+&"kd_fire": &"weapon",
+&"kd_fire_b": &"weapon",
+&"kd_fire_c": &"weapon",
+&"kd_shatter": &"impact",
+&"kd_shatter_b": &"impact",
+&"kd_shatter_c": &"impact",
+&"kd_nova": &"impact"
+})
+sound_trim_db = Dictionary[StringName, float]({
+&"kd_shatter": -6.0,
+&"kd_shatter_b": -6.0,
+&"kd_shatter_c": -6.0,
+&"kd_reload": -5.0,
+&"kd_glint": -3.0
+})

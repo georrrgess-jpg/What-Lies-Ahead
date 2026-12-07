@@ -1,0 +1,80 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/requirement.gd" id="2"]
+[ext_resource type="PackedScene" path="res://art/models/kaleidoscope.glb" id="3"]
+[ext_resource type="Script" path="res://scripts/weapons/reloads/kaleidoscope_reload.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/weapons/views/kaleidoscope_view.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/weapons/modes/kaleidoscope_mode.gd" id="6"]
+
+[sub_resource type="Resource" id="unlock"]
+script = ExtResource("2")
+kind = 2
+target = &"bone_catacombs"
+
+[resource]
+script = ExtResource("1")
+id = &"kaleidoscope"
+sort_order = 139
+category = "Prism Hand Cannon"
+slot_class = "secondary"
+display_name = "Kaleidoscope"
+role = "A brass-and-glass hand cannon whose barrel is a kaleidoscope. Each pull lobs one heavy glass marble that shatters in a nova of coloured light: a big hit on the zombie it strikes, a splash that catches everything within three metres, and six prism shards that fan out round the burst and ricochet once. Five marbles to a cartridge and a deliberate pace: aim each one at the middle of a pack. Won by clearing Bone Catacombs."
+unlock = SubResource("unlock")
+magazine_size = 5
+reserve_start = 30
+reserve_max = 50
+reload_time = 2.0
+emergency_recharge_interval = 1.4
+automatic = false
+fire_interval = 0.6
+damage = 115.0
+pellets = 1
+spread_degrees = 0.3
+spread_bloom = 0.8
+spread_bloom_max = 2.0
+spread_recovery = 6.0
+max_range = 60.0
+falloff_start = 60.0
+falloff_end = 70.0
+falloff_min_scale = 1.0
+headshot_multiplier = 1.5
+boss_damage_scale = 0.85
+knockback = 3.0
+projectile_speed = 34.0
+projectile_gravity = 4.0
+projectile_loft = 1.0
+projectile_fuse = 2.0
+projectile_size = 0.075
+splash_radius = 3.2
+splash_edge_scale = 0.3
+splash_push = 5.0
+direct_hit_bonus = 85.0
+explosion_sound = &"kd_shatter"
+ads_fov_scale = 0.78
+ads_time = 0.2
+ads_spread_scale = 0.3
+ads_depth = 0.1
+first_shot_accurate = true
+reticle_style = "bracket"
+recoil_kick = 3.4
+recoil_yaw = 0.6
+view_kick = 0.1
+shake = 0.26
+tracer_color = Color(1, 0.5, 0.9, 1)
+tracer_width = 0.05
+viewmodel = ExtResource("3")
+view_position = Vector3(0.2, -0.205, -0.46)
+view_rotation_degrees = Vector3(0, 0, -2)
+reload_script = ExtResource("4")
+view_script = ExtResource("5")
+fire_sound = &"kd_fire"
+reload_sound = &"kd_reload"
+empty_sound = &"empty_click"
+equip_sound = &"kd_equip"
+fire_pitch_variance = 0.04
+move_speed_scale = 0.95
+equip_time = 0.4
+tracer_style = &"none"
+mode_script = ExtResource("6")
+rank_xp = PackedInt32Array(600, 1500, 3000, 5000, 7500)

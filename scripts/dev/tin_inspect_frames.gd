@@ -12,7 +12,7 @@ func run(shot: Node, director: RunDirector) -> void:
 	var player := director.player
 	var view := player.view
 	view.inspect_force_rare = shot._arg("rare", "0") == "1"
-	var reload := shot._arg("reload", "0") == "1"
+	var reload: bool = shot._arg("reload", "0") == "1"
 	await shot._wait(40)
 	var clock := 0.0
 	if reload:
