@@ -6,7 +6,7 @@ extends RefCounted
 ##             as the magazine empties the train rolls on round the loop and
 ##             into the tunnel over the chamber, cart by cart, sliding
 ##             smoothly and jolting forward a touch with each shot
-##   bulbs     the 24 chaser bulbs round the loop run a slow chase at rest,
+##   bulbs     the 32 chaser bulbs round the loop run a slow chase at rest,
 ##             chasing faster with the lift (LoopDeLoopMode.lift); at the
 ##             crest they run in pairs, and a Loop Round flashes them all
 ##   track     the loop rattles on its hinge with the rate of fire
@@ -20,23 +20,26 @@ extends RefCounted
 ## (scripts/weapons/reloads/loop_de_loop_reload.gd), which poses the same parts.
 
 const CARTS := 16
-const BULBS := 24
+const BULBS := 32
 ## Rounds a cart carries.
 const ROUNDS_PER_CART := 4
 ## The path (Blender space, the model's constants): loop centre (y, z) and
-## radius, rail height on the straights, drift, straights' lengths, carts'
-## spacing and lift, the Track node's hinge.
+## radius, rail height on the straights, the drift along the barrel over the
+## loop, the bends' radius and centres, the track's length before and after
+## the loop, carts' spacing and lift, the Track node's hinge.
 const LOOP_Y := -0.008
-const LOOP_R := 0.05
+const LOOP_R := 0.06
 const TRACK_Z := 0.064
 const LOOP_Z := TRACK_Z + LOOP_R
-const XS := 0.012
-## The loop's turn about the upright through its foot (degrees).
-const LOOP_YAW := 24.0
-const ENTRY_LEN := 0.1
-const EXIT_LEN := 0.075
-const CART_GAP := 0.0205
-const CART_LIFT := 0.0085
+const YS := 0.012
+const BEND_R := 0.022
+const BEND_LEN := BEND_R * PI / 2.0
+const BEND_IN_Y := LOOP_Y - YS - BEND_R
+const BEND_OUT_Y := LOOP_Y + YS + BEND_R
+const ENTRY_LEN := 0.11
+const EXIT_LEN := 0.1
+const CART_GAP := 0.024
+const CART_LIFT := 0.0095
 const HINGE := Vector3(-0.03, -0.008, 0.054)
 ## Where the tunnel swallows a cart (metres before the end of the exit straight).
 const FEED_BACK := 0.012
@@ -216,17 +219,24 @@ static func tail_s(q: float) -> float:
 	return feed_s() - CARTS * CART_GAP + q * CART_GAP
 
 
-## A point `s` along the rails' centre line in Blender space, its tangent and up.
+## A point `s` along the rails' centre line in Blender space, its tangent and
+## up: the straight from the station, the bend into the loop's foot, the loop
+## across the barrel, the bend out and the straight into the tunnel.
 static func path(s: float) -> Array:
 	var length := loop_len()
+	if s < -BEND_LEN:
+		return [Vector3(-BEND_R, BEND_IN_Y + s + BEND_LEN, TRACK_Z), Vector3(0, 1, 0), Vector3(0, 0, 1)]
 	if s < 0.0:
-		return [Vector3(-XS, LOOP_Y + s, TRACK_Z), Vector3(0, 1, 0), Vector3(0, 0, 1)]
-	if s > length:
-		return [Vector3(XS, LOOP_Y + s - length, TRACK_Z), Vector3(0, 1, 0), Vector3(0, 0, 1)]
-	var a := s / LOOP_R
-	var turn := Basis(Vector3(0, 0, 1), deg_to_rad(LOOP_YAW))
-	var p := turn * Vector3(-XS + 2.0 * XS * a / TAU, LOOP_R * sin(a), 0.0) + Vector3(0, LOOP_Y, LOOP_Z - LOOP_R * cos(a))
-	return [p, turn * Vector3(0, cos(a), sin(a)), turn * Vector3(0, -sin(a), cos(a))]
+		var f := (s + BEND_LEN) / BEND_R
+		return [Vector3(-BEND_R * cos(f), BEND_IN_Y + BEND_R * sin(f), TRACK_Z), Vector3(sin(f), cos(f), 0), Vector3(0, 0, 1)]
+	if s <= length:
+		var a := s / LOOP_R
+		var p := Vector3(LOOP_R * sin(a), LOOP_Y - YS + 2.0 * YS * a / TAU, LOOP_Z - LOOP_R * cos(a))
+		return [p, Vector3(cos(a), 0, sin(a)), Vector3(-sin(a), 0, cos(a))]
+	if s < length + BEND_LEN:
+		var g := (s - length) / BEND_R
+		return [Vector3(BEND_R * sin(g), BEND_OUT_Y - BEND_R * cos(g), TRACK_Z), Vector3(cos(g), sin(g), 0), Vector3(0, 0, 1)]
+	return [Vector3(BEND_R, BEND_OUT_Y + s - length - BEND_LEN, TRACK_Z), Vector3(0, 1, 0), Vector3(0, 0, 1)]
 
 
 ## A cart's transform in the Track node's space at `s` along the path.

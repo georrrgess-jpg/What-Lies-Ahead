@@ -13,6 +13,10 @@ extends Node3D
 ## (SightProfile) and the optic is raised on a riser, or the eye lifted, until
 ## nothing on the weapon covers the point of aim; iron-sight parts are hidden
 ## under an optic, and any that would cover the aim point are hidden too.
+## A part the iron sights look through (a ring round the sight line that is
+## not itself a sight, like a coaster loop magazine) carries a child empty
+## named "SightFrame*": the iron-sight outline leaves that part out, so the
+## eye stays on the sight line inside it; optics still clear it.
 
 ## The camera's near plane in model units (0.02 m at WeaponView.VIEW_SCALE).
 const NEAR := 0.1
@@ -179,7 +183,10 @@ func _place_riser(profile: SightProfile, mount: Vector3, raise: float) -> void:
 
 
 func _fit_irons(half: float) -> Vector3:
-	var profile := SightProfile.of(_model, _key("irons"), _sight_point.x, _irons)
+	var skip: Array[Node] = _irons.duplicate()
+	for frame in _model.find_children("SightFrame*", "Node3D", true, false):
+		skip.append(frame.get_parent())
+	var profile := SightProfile.of(_model, _key("irons"), _sight_point.x, skip)
 	var depth := (_weapon.ads_depth if _weapon else 0.11) / WeaponView.VIEW_SCALE
 	var eye_z := profile.clear_eye_z(_sight_point.z + depth, _sight_point.y, half * 1.05, NEAR, 0.4)
 	blocked = profile.needed_height(eye_z, CLEAR_IRONS, NEAR) > _sight_point.y
