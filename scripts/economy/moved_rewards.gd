@@ -19,6 +19,8 @@ const BATCHES := {
 	"u23": {&"finish_arcade_night": 29, &"charm_crown": 35},
 	# Update 24: Claw Grabber (33) and Bullseye Longbow (41).
 	"u24": {&"title_sunset_survivor": 33, &"finish_harlequin_tea": 41},
+	# Update 28: Loop-de-Loop (50).
+	"u28": {&"finish_grand_finale": 50},
 }
 
 
