@@ -148,6 +148,8 @@ func best_score(level_id: StringName) -> int:
 
 ## Returns true if this is a new best for the level.
 func record_score(level_id: StringName, value: int) -> bool:
+	if DevTools.cheating():
+		return false
 	var entry := level_entry(level_id)
 	if value > int(entry.get("best_score", 0)):
 		entry["best_score"] = value

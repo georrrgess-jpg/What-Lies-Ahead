@@ -351,7 +351,9 @@ func is_head_hit(world_position: Vector3, from := Vector3.INF) -> bool:
 func take_hit(amount: float, hit_position: Vector3, direction: Vector3, weapon_id: StringName, headshot: bool, push := 0.0, head_part := -1.0, body_position := Vector3.ZERO) -> bool:
 	if state == State.DEAD:
 		return false
+	amount *= DevTools.damage_scale
 	if head_part >= 0.0:
+		head_part *= DevTools.damage_scale
 		amount = _filter_hit(amount - head_part, body_position, false) + _filter_hit(head_part, hit_position, true)
 	else:
 		amount = _filter_hit(amount, hit_position, headshot)
@@ -457,6 +459,9 @@ func _physics_process(delta: float) -> void:
 	if _head_shape:
 		_head_shape.transform = global_transform.affine_inverse() * _head_world()
 	if not is_instance_valid(target):
+		return
+	if DevTools.freeze_zombies:
+		velocity = Vector3.ZERO
 		return
 	if state == State.EMERGE:
 		_idle_move(delta)

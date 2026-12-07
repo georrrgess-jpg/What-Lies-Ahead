@@ -30,6 +30,8 @@ enum Kind {
 ## `weapon_ctx`: the weapon being asked about (for weapon cosmetics), used by
 ## WEAPON_RANK requirements with an empty target ("rank N on this weapon").
 func is_met(weapon_ctx: StringName = &"") -> bool:
+	if DevTools.unlock_all:
+		return true
 	for r in all_of:
 		if r and not r.is_met(weapon_ctx):
 			return false

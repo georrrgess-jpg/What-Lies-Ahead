@@ -29,6 +29,7 @@ Wallet="*res://scripts/autoload/wallet.gd"
 Cosmetics="*res://scripts/autoload/cosmetics.gd"
 Sfx="*res://scripts/autoload/sfx.gd"
 Game="*res://scripts/autoload/game.gd"
+DevTools="*res://scripts/autoload/dev_tools.gd"
 
 [display]
 

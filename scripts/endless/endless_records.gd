@@ -48,6 +48,8 @@ static func opened_count(rules: EndlessRules) -> int:
 ## Wave `wave` was reached on difficulty `difficulty`: raises the bests.
 ## Returns true if it is a new best wave overall.
 static func note_wave(wave: int, difficulty: StringName) -> bool:
+	if DevTools.cheating():
+		return false
 	var sec := _sec()
 	var by: Dictionary = sec.get("best_by_difficulty", {})
 	by[String(difficulty)] = maxi(int(by.get(String(difficulty), 0)), wave)

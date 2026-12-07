@@ -385,6 +385,8 @@ func start_reload() -> bool:
 # --- per frame --------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
+	if DevTools.infinite_ammo:
+		DevTools.keep_ammo_full(self)
 	_since_shot += delta
 	if _since_shot > 0.35:
 		_burst_count = 0

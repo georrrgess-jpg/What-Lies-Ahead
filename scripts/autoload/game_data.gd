@@ -138,7 +138,7 @@ func is_level_unlocked(level_data: LevelData) -> bool:
 		return false
 	if level_data.requirement and not level_data.requirement.is_met():
 		return false
-	if level_data.requires_level == &"":
+	if level_data.requires_level == &"" or DevTools.unlock_all:
 		return true
 	return Profile.is_level_completed(level_data.requires_level)
 

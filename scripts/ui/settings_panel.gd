@@ -112,6 +112,9 @@ func _ready() -> void:
 		Settings.reset_to_defaults()
 		_refresh())
 	buttons.add_child(reset)
+	var dev := UiKit.soft_button("DEVELOPER")
+	dev.pressed.connect(func(): DevPinPad.open(self))
+	buttons.add_child(dev)
 	if show_controls:
 		add_child(UiKit.spacer(6))
 		add_child(controls_reference())

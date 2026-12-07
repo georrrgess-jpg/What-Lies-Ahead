@@ -938,7 +938,7 @@ func look_pitch() -> float:
 
 
 func take_damage(amount: float, source_position: Vector3) -> void:
-	if not alive or invulnerable or amount <= 0.0:
+	if not alive or invulnerable or DevTools.god_mode or amount <= 0.0:
 		return
 	# Roll the view away from whoever hit us.
 	head.hit_from(global_transform.basis.inverse() * (source_position - global_position))
