@@ -1,0 +1,85 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/requirement.gd" id="2"]
+[ext_resource type="PackedScene" path="res://art/models/loop_de_loop.glb" id="3"]
+[ext_resource type="Script" path="res://scripts/weapons/reloads/loop_de_loop_reload.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/weapons/modes/loop_de_loop_mode.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/weapons/views/loop_de_loop_view.gd" id="6"]
+
+[sub_resource type="Resource" id="level"]
+script = ExtResource("2")
+kind = 1
+amount = 50
+
+[sub_resource type="Resource" id="derby"]
+script = ExtResource("2")
+kind = 2
+target = &"demolition_derby"
+
+[sub_resource type="Resource" id="kills"]
+script = ExtResource("2")
+kind = 4
+amount = 20000
+
+[sub_resource type="Resource" id="unlock"]
+script = ExtResource("2")
+all_of = Array[ExtResource("2")]([SubResource("level"), SubResource("derby"), SubResource("kills")])
+
+[resource]
+script = ExtResource("1")
+id = &"loop_de_loop"
+sort_order = 121
+category = "SMG"
+display_name = "Loop-de-Loop"
+role = "The coaster SMG, the best of its kind: a neon loop rides on top with the train of carts that is its magazine (64 rounds, each cart four). Hard-hitting for an SMG and steady from the hip, best inside 15 m. Lift Hill: hold the trigger and the rate climbs from 11 to 20 a second over a second, the chain clacking faster as the bulbs chase round the loop. At the crest every 6th round is a Loop Round that rides on out of what it hits, loops the loop and dives into the nearest other zombie within 12 m for 1.5x damage. Let go and the train rolls back down the hill. Heavies shrug off a little of it, bosses more."
+unlock = SubResource("unlock")
+token_price = 25000
+slot_class = "primary"
+magazine_size = 64
+reserve_start = 320
+reserve_max = 512
+reload_time = 2.4
+emergency_recharge_interval = 0.7
+automatic = true
+fire_interval = 0.05
+damage = 18.0
+pellets = 1
+spread_degrees = 0.6
+spread_bloom = 0.035
+spread_bloom_max = 1.1
+spread_recovery = 10.0
+max_range = 50.0
+falloff_start = 12.0
+falloff_end = 32.0
+falloff_min_scale = 0.55
+headshot_multiplier = 1.4
+heavy_damage_scale = 0.85
+boss_damage_scale = 0.6
+knockback = 0.22
+ads_fov_scale = 0.85
+ads_time = 0.12
+ads_spread_scale = 0.5
+ads_depth = 0.03
+first_shot_accurate = true
+reticle_style = "bracket"
+recoil_kick = 0.24
+recoil_yaw = 0.16
+view_kick = 0.02
+shake = 0.035
+tracer_color = Color(0.3, 0.95, 1, 1)
+tracer_width = 0.03
+view_position = Vector3(0.24, -0.25, -0.6)
+view_rotation_degrees = Vector3(0, 3, -3)
+viewmodel = ExtResource("3")
+reload_script = ExtResource("4")
+view_script = ExtResource("6")
+fire_sound = &"ld_fire"
+reload_sound = &"ld_reload"
+empty_sound = &"empty_click"
+fire_pitch_variance = 0.05
+rank_xp = PackedInt32Array(600, 1500, 3000, 5000, 7500)
+move_speed_scale = 1.0
+equip_time = 0.28
+equip_sound = &"ld_equip"
+mode_script = ExtResource("5")
