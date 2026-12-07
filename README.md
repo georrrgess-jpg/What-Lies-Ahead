@@ -511,6 +511,25 @@ never hitches at a cut. Any key returns to the menu. A rendered copy is in
 see **[docs/SHOWREEL.md](docs/SHOWREEL.md)**; `tools/video_motion_report.py` flags
 repeated frames, hitches and speed jumps in a render).
 
+## Developer menu
+
+Settings has a DEVELOPER button. It asks for a four-digit access code on a keypad
+(typed digits work too), then opens the developer menu over whatever is on screen,
+the main menu or the paused game (open it from the pause menu's Settings to use it
+in a run). The code is stored as a SHA-256 hash in `scripts/autoload/dev_tools.gd`.
+It is a convenience lock only: anyone with the game files can get past it.
+
+| Tab | What it does |
+| --- | --- |
+| Player | God mode, infinite ammo, damage x5 / x25 / one hit, freeze zombies, move speed, moon jump, game speed 0.25x to 3x |
+| Run | Heal, refill ammo, kill every zombie, start the next wave, add tickets (disabled outside a run) |
+| Account | Add Sparks, set the player level, unlock everything (session), clear all worlds, grant all cosmetics |
+| Info | Live FPS, frame time, level, difficulty, world, wave, tickets, zombies alive, health, position, FPS overlay |
+
+Cheats last for the session and a pink DEV chip shows what is on. While one is on, best
+scores and Endless records are not kept. The Account buttons change the save for good.
+Probes: `scripts/dev/dev_menu_probe.gd` (Settings) and `scripts/dev/dev_cheats_probe.gd` (in a run).
+
 ## Editing the game data
 
 Everything you would normally tune is a Godot Resource under `data/`. Open a file in the
