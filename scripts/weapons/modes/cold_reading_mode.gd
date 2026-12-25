@@ -154,7 +154,7 @@ func arsenal_dps(_base: float) -> float:
 func _sync(count: int) -> void:
 	if not _loaded:
 		_loaded = true
-		var saved: Variant = controller.get_meta(DECK_META, null)
+		var saved: Variant = controller.get_meta(DECK_META) if controller.has_meta(DECK_META) else null
 		if saved is Array and (saved as Array).size() == count:
 			_deck = saved
 		else:

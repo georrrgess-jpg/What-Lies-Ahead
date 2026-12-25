@@ -80,9 +80,15 @@ CANDLE_X = 0.0125
 ## The crystal ball: its centre and radius (below the eye line, behind the rear sight).
 BALL = (0.0, -0.121, 0.0505)
 BALL_R = 0.025
-## Where its three claws stand round it (degrees from +X towards +Y): one at
-## the front and two on the flanks, clear of the eye's view of the glass.
-CLAWS = (72.0, 168.0, 336.0)
+## Where its three claws stand round it (degrees from +X towards +Y) and how
+## high up the glass each reaches (degrees of latitude): a tall one at the
+## front, and two on the flanks that stop under the ball's middle, so no claw
+## crosses the glass as the eye sees it, however the pistol is turned.
+CLAWS = ((72.0, 26.0), (168.0, -8.0), (336.0, -8.0))
+## The ball in menus: the tilt of its bands (degrees) and the colour of each
+## ring of the sphere from its top to its bottom (indices into its mists).
+BALL_TILT = (28.0, -18.0, 0.0)
+BALL_BANDS = (0, 0, 0, 1, 1, 2, 2, 4, 4, 5, 3, 3, 0, 0, 1, 2, 4, 4, 4, 5, 5, 3, 1, 1, 0, 0)
 ## The eye on the slope: its ring, the glowing ball inside, the lids' shell
 ## (inner, outer radius) and how deep the eye's centre sits under the slope.
 IRIS_RING = 0.0135
@@ -123,7 +129,7 @@ RIDGE_PAD = 0.0048
 def palette():
     """Antique brass shell, deep purple enamel, aubergine black, bright gilt, pale crystal."""
     mat("Shell", "#c9973a", rough=0.34, metal=0.5)
-    mat("Trim", "#42207a", rough=0.38)
+    mat("Trim", "#42207a", rough=0.72)
     mat("GunDark", "#1c1226", rough=0.55, metal=0.15)
     mat("GunSteel", "#f6d27a", rough=0.26, metal=0.45)
     mat("GunPink", "#dccdff", rough=0.15, emit=0.7)
@@ -212,6 +218,15 @@ def shoe_parts(M, shine):
         # The back wall of the chamber wears a dark felt.
         box("ChamberBack", (SHOE_W - 2 * WALL, 0.0016, z1 - z0 - 0.012), (0, c0 + 0.0006, (z0 + z1) / 2 - 0.004), bevel=0.0, m=M["dark"]),
     ]
+    # The right wall's inlay carries an eye: a gilt almond, a purple iris, a gilt pupil, dots above and below.
+    xe = hw + 0.0012
+    almond = ([(0.0165 * (1.0 - k / 7.0), 0.0078 * (1.0 - (1.0 - k / 7.0) ** 2)) for k in range(14)]
+              + [(0.0165 * (k / 7.0 - 1.0), -0.0078 * (1.0 - (k / 7.0 - 1.0) ** 2)) for k in range(14)])
+    parts.append(prism("WallEye", almond, 0.0014, (xe, yc, 0.046), rot=(0, 0, math.pi / 2), m=gold))
+    parts.append(cyl("WallEyeIris", 0.0058, 0.0022, (xe, yc, 0.046), rot=rad(0, 90, 0), segs=20, bevel=0.0004, m=M["trim"]))
+    parts.append(cyl("WallEyePupil", 0.0026, 0.003, (xe, yc, 0.046), rot=rad(0, 90, 0), segs=14, bevel=0.0004, m=gold))
+    for k, (dy, dz) in enumerate(((-0.012, 0.0105), (0.0, 0.0125), (0.012, 0.0105), (-0.012, -0.0105), (0.0, -0.0125), (0.012, -0.0105))):
+        parts.append(sphere(f"WallEyeDot{k}", 0.0012, (xe, yc + dy, 0.046 + dz), m=gold, segs=8, rings=5))
     # The gilt bezel of the left window, and two glints across its corner (it is glazed).
     xo = -hw - 0.0006
     wy0, wy1 = c0 + 0.001, c1 - 0.001
@@ -407,26 +422,32 @@ def ball_mount(M):
         cyl("BallBoss", 0.0075, 0.006, (0, -0.094, 0.011), rot=rad(-60, 0, 0), segs=12, bevel=0.0015, m=gold),
     ]
     r = BALL_R + 0.0034
-    for k, deg in enumerate(CLAWS):
+    for k, (deg, top) in enumerate(CLAWS):
         a = math.radians(deg)
         pts = []
         for i in range(12):
-            t = math.radians(-70 + 96 * i / 11)
+            t = math.radians(-70 + (top + 70) * i / 11)
             pts.append(b + r * Vector((math.cos(t) * math.cos(a), math.cos(t) * math.sin(a), math.sin(t))))
         parts.append(tube(f"Claw{k}", pts, 0.0033, m=M["shell"], segs=8, radius_end=0.0017))
         parts.append(sphere(f"ClawBead{k}", 0.0026, tuple(pts[-1]), m=gold, segs=10, rings=6))
     return parts
 
 
-def ball_parts(glass, mist):
-    """The ball as menus show it: violet glass with two bands of teal mist."""
-    b = Vector(BALL)
-    parts = [sphere("BallGlass", BALL_R, BALL, m=glass, segs=32, rings=20)]
-    for k, (axis, h, arc, start) in enumerate((((0.3, -0.2, 1.0), -0.006, 250.0, 20.0), ((-0.5, 0.4, 0.8), 0.009, 200.0, 190.0))):
-        u = Vector(axis).normalized()
-        r = math.sqrt((BALL_R + 0.0002) ** 2 - h * h)
-        parts.append(_aim(torus(f"BallMist{k}", r, 0.0017, m=mist, major_segs=40, minor_segs=6, arc=math.radians(arc), start=math.radians(start)), b + u * h, u))
-    return parts
+def ball_parts(mists):
+    """The ball as menus show it: glass with the violet and teal mist that
+    turns in it in first person (the view draws that itself) lying in bands
+    round a tilted axis, like a little gas giant. `mists` are its colours;
+    BALL_BANDS says which colour each ring of the sphere wears, pole to pole."""
+    ob = sphere("BallGlass", BALL_R, (0, 0, 0), m=None, segs=40, rings=len(BALL_BANDS))
+    for m in mists:
+        ob.data.materials.append(m)
+    for p in ob.data.polygons:
+        ring = min(len(BALL_BANDS) - 1, int((0.5 - math.asin(max(-1.0, min(1.0, p.center.normalized().z))) / math.pi) * len(BALL_BANDS)))
+        p.material_index = BALL_BANDS[ring]
+    ob.rotation_euler = rad(*BALL_TILT)
+    ob.location = BALL
+    bpy.context.view_layer.update()
+    return [ob]
 
 
 def ball_shine(shine):
@@ -574,12 +595,12 @@ def hands(G, M):
 def build_cold_reading():
     reset_scene()
     palette()
-    M = weapon_mats("#c79bff", emit=1.7)
+    M = weapon_mats("#b27bff", emit=1.15)
     velvet = mat("Velvet", "#7b2456", rough=1.0)
     wax = mat("Wax", "#f3e6c8", rough=0.6)
     flame = mat("Flame", "#ffb040", rough=0.4, emit=3.2)
-    glass = mat("BallGlass", "#7d46ff", rough=0.06, emit=1.2)
-    mist = mat("BallMist", "#3fe6ff", rough=0.1, emit=1.8)
+    mists = [mat(f"BallMist{k}", color, rough=0.08, emit=strength)
+             for k, (color, strength) in enumerate((("#9c46ff", 0.9), ("#6a2ed6", 0.7), ("#7f86ff", 0.9), ("#3f55cc", 0.7), ("#48e6ff", 0.9), ("#8fd0ff", 0.8)))]
     shine = mat("Shine", "#ffffff", rough=0.2, emit=1.0)
     iris_glow = mat("IrisGlow", "#62f0ff", rough=0.15, emit=2.2)
     card_back = mat("CardBack", "#3a1466", rough=0.5, emit=0.3)
@@ -590,6 +611,9 @@ def build_cold_reading():
     grip_parts = [p for p in grip_parts if p not in trig and "GripCapLight" not in p.name and p.name != "Guard" and "GripStud" not in p.name
                   and "GripPanel" not in p.name]
     grip_parts += planchette_guard(G, M)
+    for p in grip_parts:
+        if "BackRidge" in p.name:
+            p.data.materials[0] = M["shell"]     # brass ribs, not gilt bars: they show between the hands
     for p in trig:
         p.data.materials[0] = M["steel"]
         p.name = "Gilt" + p.name     # the export node takes the name "Trigger"
@@ -615,7 +639,7 @@ def build_cold_reading():
         "IronSightFront": (sight_front, (0, FRONT_SIGHT_Y, SHOE_Z[1]), None),
         "Lid": (lid_parts(M, shine), (0, CHAMBER_Y[1] - 0.0016, SHOE_Z[1] - 0.0004), None),
         "Cell": (follower(M), (0, DECK_Y, BORE_Z - CARD_PITCH * CARDS), None),
-        "Ball": (ball_parts(glass, mist), BALL, None),
+        "Ball": (ball_parts(mists), BALL, None),
         "BallShine": (ball_shine(shine), BALL, None),
         "IrisEye": (iris_eye, iris_c, None),
         "IrisLidU": (lid_u, iris_c, None),

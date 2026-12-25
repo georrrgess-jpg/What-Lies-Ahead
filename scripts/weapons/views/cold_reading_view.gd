@@ -37,17 +37,23 @@ const JESTER_RADIUS := 0.021
 const ORB_SHADER := preload("res://art/shaders/aura_fortune_orb.gdshader")
 const CARD_SHADER := preload("res://art/shaders/aura_fortune_card.gdshader")
 const JESTER_SHADER := preload("res://art/shaders/cold_reading_jester.gdshader")
-## The mist at rest (the orb shader's own violet and teal) and clouded over.
+## The mist at rest (the orb shader's own violet and teal), clouded over, and
+## round each sign (plain, Sun, Moon, Star): deep colours, so the sign's dark
+## medallion and the glass both keep their shape.
 const MIST_A := Color(0.62, 0.25, 1.0)
 const MIST_B := Color(0.2, 0.95, 1.0)
 const CLOUD := Color(0.78, 0.78, 0.9)
+const SIGN_MIST_A: Array[Color] = [Color(0.62, 0.25, 1.0), Color(1.0, 0.42, 0.06), Color(0.2, 0.34, 1.0), Color(0.6, 0.52, 1.0)]
+const SIGN_MIST_B: Array[Color] = [Color(0.2, 0.95, 1.0), Color(1.0, 0.82, 0.3), Color(0.62, 0.84, 1.0), Color(1.0, 1.0, 1.0)]
 ## Mist turn rates (rad/s): at rest, added by a shot, added while clouded.
 const TURN_IDLE := 0.5
 const TURN_SHOT := 3.2
 const TURN_CLOUD := 2.4
-## How far each lid of the eye turns back when it opens (degrees), and the eye at rest.
+## How far each lid of the eye turns back when it opens (degrees), the eye at
+## rest and how brightly it shines (low enough that the sign's colour survives).
 const IRIS_OPEN := 64.0
 const IRIS_IDLE := Color(0.38, 0.94, 1.0)
+const IRIS_ENERGY := 1.1
 const TRIGGER_TIME := 0.12
 ## The hum (dB) and how much higher it sits while a fated card is next (a whole tone).
 const HUM_SOUND := &"crd_hum"
@@ -117,6 +123,7 @@ var _hum: AudioStreamPlayer
 ## The sign in the ball (-1 none), how far it has risen (0-1), how much the
 ## mist has taken its colour and how clouded the ball is.
 var _kind := -1
+var _mist_kind := 0
 var _rise := 0.0
 var _fated := 0.0
 var _cloud := 0.0
@@ -157,6 +164,8 @@ func setup(v: WeaponView) -> void:
 		_cards.append(v.part("Card%d" % i))
 	_build_ball(v)
 	_iris_mat = _own_material(v.model.find_child("IrisEye", true, false) as MeshInstance3D, "IrisGlow")
+	if _iris_mat:
+		_iris_mat.emission_energy_multiplier = IRIS_ENERGY
 	_flame_mat = _own_material(v.model.find_child("IronSightRear", true, false) as MeshInstance3D, "Flame")
 	if _flame_mat:
 		_flame_base = _flame_mat.emission_energy_multiplier
@@ -260,27 +269,30 @@ func _build_ball(v: WeaponView) -> void:
 	_medal.visible = false
 
 
-## A disc one unit in radius facing +Z whose texture coordinates take the
-## middle of a card (the sign and its glow, none of the border), or the
-## Jester's whole face.
+## A disc facing +Z, at its full size in the ball (the sight fitting measures
+## every mesh under the model, so it is never bigger than it is drawn), whose
+## texture coordinates take the middle of a card (the sign and its glow, none
+## of the border), or the Jester's whole face.
 static func _disc(jester: bool) -> ArrayMesh:
 	if _sign_disc == null:
-		_sign_disc = _make_disc(Vector2.ZERO, 0.46)
-		_jester_disc = _make_disc(Vector2(0.0, -0.08), 0.84)
+		_sign_disc = _make_disc(Vector2.ZERO, 0.46, SIGN_RADIUS)
+		_jester_disc = _make_disc(Vector2(0.0, -0.08), 0.84, JESTER_RADIUS)
 	return _jester_disc if jester else _sign_disc
 
 
-## `centre` and `radius` are in the card shaders' own space (two units wide, 3.2 tall).
-static func _make_disc(centre: Vector2, radius: float) -> ArrayMesh:
+## `centre` and `crop` are in the card shaders' own space (two units wide, 3.2
+## tall); `radius` is the disc's size in the model.
+static func _make_disc(centre: Vector2, crop: float, radius: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var steps := 28
 	for i in steps:
-		for corner in [Vector2.ZERO, Vector2.from_angle(i * TAU / steps), Vector2.from_angle((i + 1) * TAU / steps)]:
-			var p: Vector2 = centre + corner * radius
+		# Clockwise from the front, so the card shader draws its face, not its back.
+		for corner in [Vector2.ZERO, Vector2.from_angle((i + 1) * TAU / steps), Vector2.from_angle(i * TAU / steps)]:
+			var p: Vector2 = centre + corner * crop
 			st.set_normal(Vector3.BACK)
 			st.set_uv(Vector2(0.5 + p.x * 0.5, 0.5 - p.y / 3.2))
-			st.add_vertex(Vector3(corner.x, corner.y, 0.0))
+			st.add_vertex(Vector3(corner.x, corner.y, 0.0) * radius)
 	return st.commit()
 
 
@@ -297,12 +309,13 @@ func _pose_ball(v: WeaponView, delta: float, kind: int, shuffling: bool) -> void
 			_rise = minf(_rise, 0.25)
 	_rise = move_toward(_rise, 1.0 if fated else 0.0, delta * (5.0 if fated else 7.0))
 	_fated = move_toward(_fated, 1.0 if fated else 0.0, delta * 4.0)
-	var tint: Color = ColdReadingMode.COLORS[kind] if fated else ColdReadingMode.COLORS[ColdReadingMode.PLAIN]
-	var a := MIST_A.lerp(tint, 0.8 * _fated).lerp(CLOUD, 0.85 * _cloud)
-	var b := MIST_B.lerp(tint.lerp(Color.WHITE, 0.45), 0.7 * _fated).lerp(CLOUD.lerp(Color.WHITE, 0.4), 0.85 * _cloud)
+	var sign_kind := kind if fated else _mist_kind
+	_mist_kind = sign_kind
+	var a := MIST_A.lerp(SIGN_MIST_A[sign_kind], _fated).lerp(CLOUD, 0.85 * _cloud)
+	var b := MIST_B.lerp(SIGN_MIST_B[sign_kind], _fated).lerp(CLOUD.lerp(Color.WHITE, 0.4), 0.85 * _cloud)
 	_orb_mat.set_shader_parameter("mist_a", a)
 	_orb_mat.set_shader_parameter("mist_b", b)
-	_orb_mat.set_shader_parameter("strength", 1.0 + 0.2 * _fated - 0.12 * _cloud)
+	_orb_mat.set_shader_parameter("strength", 1.0 - 0.1 * _fated - 0.12 * _cloud)
 	var churn := 0.0 if Settings.reduce_motion() else TURN_SHOT * exp(-4.0 * _since_shot) + TURN_CLOUD * _cloud
 	_orb.rotate_y((TURN_IDLE + churn) * delta)
 	if _jester > 0.0:
@@ -312,10 +325,10 @@ func _pose_ball(v: WeaponView, delta: float, kind: int, shuffling: bool) -> void
 	_medal.visible = k > 0.02
 	if _medal.visible:
 		_medal.position = BALL + Vector3(0.0, 0.0015 * sin(_time * 2.1), 0.0)
-		_face_eye(v, _medal, SIGN_RADIUS * k)
+		_face_eye(v, _medal, k)
 
 
-## Turns `node` (its face along +Z) toward the camera at `size`.
+## Turns `node` (its face along +Z) toward the camera, at `size` times its own size.
 func _face_eye(v: WeaponView, node: Node3D, size: float) -> void:
 	var cam := v.get_viewport().get_camera_3d() if v.is_inside_tree() else null
 	if cam == null:
@@ -556,4 +569,4 @@ func _show_jester(v: WeaponView, k: float) -> void:
 	_jester_mat.set_shader_parameter("grin", k)
 	_medal.visible = true
 	_medal.position = BALL
-	_face_eye(v, _medal, JESTER_RADIUS * (0.4 + 0.6 * k))
+	_face_eye(v, _medal, 0.4 + 0.6 * k)

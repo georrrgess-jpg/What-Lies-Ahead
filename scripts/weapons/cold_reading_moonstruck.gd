@@ -11,14 +11,17 @@ extends Node3D
 ## the front of the zombie's list takes the frame and keeps it still.
 
 const NODE_NAME := "Moonstruck"
-const MOON := Color(0.74, 0.86, 1.0)
+const MOON := Color(0.84, 0.92, 1.0)
+const MOON_EDGE := Color(0.13, 0.1, 0.36)
 ## The sway of the body (radians, cycles a second) and how soon it settles into it.
 const SWAY := 0.085
 const SWAY_RATE := 2.3
 const SETTLE := 0.4
-## The crescent: how far over the head it floats and how wide it is (metres).
-const MARK_LIFT := 0.42
-const MARK_SIZE := 0.34
+## The crescent: how far over the head it floats, how wide it is (metres) and
+## how wide its dark edge is (a share of its width).
+const MARK_LIFT := 0.36
+const MARK_SIZE := 0.56
+const MARK_EDGE := 0.035
 
 var zombie: Zombie
 var _left := 0.0
@@ -153,47 +156,52 @@ func _show_mark(on: bool) -> void:
 		_mark.visible = on
 
 
-## A crescent moon with two little four-pointed stars beside it, flat, one unit wide.
+## A crescent moon with two little four-pointed stars beside it, flat, one
+## unit wide, each on a dark edge a little bigger than itself (behind it), so
+## the mark reads against a pale sky as well as a dark wall.
 static func _crescent() -> ArrayMesh:
 	if _mark_mesh:
 		return _mark_mesh
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# The crescent: between an outer arc and a smaller circle set to its right.
-	var steps := 18
-	var inner_centre := Vector2(0.13, 0.05)
-	for i in steps:
-		var a0 := deg_to_rad(52.0 + 256.0 * i / steps)
-		var a1 := deg_to_rad(52.0 + 256.0 * (i + 1) / steps)
-		var o0 := Vector2(cos(a0), sin(a0)) * 0.36 + Vector2(-0.12, 0.0)
-		var o1 := Vector2(cos(a1), sin(a1)) * 0.36 + Vector2(-0.12, 0.0)
-		var b0 := deg_to_rad(72.0 + 216.0 * i / steps)
-		var b1 := deg_to_rad(72.0 + 216.0 * (i + 1) / steps)
-		var i0 := Vector2(cos(b0), sin(b0)) * 0.3 + inner_centre + Vector2(-0.12, 0.0)
-		var i1 := Vector2(cos(b1), sin(b1)) * 0.3 + inner_centre + Vector2(-0.12, 0.0)
-		for p in [o0, i0, o1, o1, i0, i1]:
-			st.add_vertex(Vector3(p.x, p.y, 0.0))
-	for star in [[Vector2(0.3, 0.2), 0.11], [Vector2(0.4, -0.12), 0.07]]:
-		var c: Vector2 = star[0]
-		var r: float = star[1]
-		for i in 8:
-			var a0 := i * TAU / 8.0
-			var a1 := (i + 1) * TAU / 8.0
-			var r0 := r if i % 2 == 0 else r * 0.3
-			var r1 := r * 0.3 if i % 2 == 0 else r
-			st.add_vertex(Vector3(c.x, c.y, 0.0))
-			st.add_vertex(Vector3(c.x + cos(a1) * r1, c.y + sin(a1) * r1, 0.0))
-			st.add_vertex(Vector3(c.x + cos(a0) * r0, c.y + sin(a0) * r0, 0.0))
+	for layer in 2:
+		var grow := MARK_EDGE if layer == 0 else 0.0
+		var depth := -0.02 if layer == 0 else 0.0
+		st.set_color(MOON_EDGE if layer == 0 else MOON)
+		# The crescent: between an outer arc and a smaller circle set to its right.
+		var steps := 18
+		var middle := Vector2(-0.12, 0.0)
+		var inner_centre := middle + Vector2(0.13, 0.05)
+		var spread := grow * 120.0
+		for i in steps:
+			var o: Array[Vector2] = []
+			var n: Array[Vector2] = []
+			for j in [i, i + 1]:
+				var a := deg_to_rad(52.0 - spread + (256.0 + spread * 2.0) * j / steps)
+				var b := deg_to_rad(72.0 - spread + (216.0 + spread * 2.0) * j / steps)
+				o.append(Vector2.from_angle(a) * (0.36 + grow) + middle)
+				n.append(Vector2.from_angle(b) * (0.3 - grow) + inner_centre)
+			for p in [o[0], n[0], o[1], o[1], n[0], n[1]]:
+				st.add_vertex(Vector3(p.x, p.y, depth))
+		for star in [[Vector2(0.3, 0.2), 0.11], [Vector2(0.4, -0.12), 0.07]]:
+			var c: Vector2 = star[0]
+			var r: float = star[1] + grow * 1.6
+			for i in 8:
+				var r0 := r if i % 2 == 0 else r * 0.36
+				var r1 := r * 0.36 if i % 2 == 0 else r
+				st.add_vertex(Vector3(c.x, c.y, depth))
+				for p in [c + Vector2.from_angle((i + 1) * TAU / 8.0) * r1, c + Vector2.from_angle(i * TAU / 8.0) * r0]:
+					st.add_vertex(Vector3(p.x, p.y, depth))
 	_mark_mesh = st.commit()
 	return _mark_mesh
 
 
-## Pale, unlit, turned to the camera.
+## Unlit in the mark's own colours, turned to the camera.
 static func _material() -> StandardMaterial3D:
 	if _mark_mat == null:
 		_mark_mat = StandardMaterial3D.new()
 		_mark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_mark_mat.albedo_color = MOON
+		_mark_mat.vertex_color_use_as_albedo = true
 		_mark_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_mark_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		_mark_mat.billboard_keep_scale = true
