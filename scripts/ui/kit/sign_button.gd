@@ -8,6 +8,19 @@ extends Button
 ## the top half, a rim light and a darker lip (tools/gen_ui_textures.py).
 ## Make one through UiKit (sign_button, back_button, icon_button,
 ## toggle_button) or SignButton.make().
+##
+## A button whose action is not open yet is locked, not disabled:
+##
+##   deploy.set_locked("CLEAR NEON SKYLINE", "Finish world 2 to open this one.")
+##   deploy.locked_pressed.connect(_explain)     # optional: pressed never fires while locked
+##   deploy.set_locked("")                        # open again, as it was
+##
+## It then shows a padlock and what unlocks it on a dark face in an amber
+## pin-stripe, still takes focus (so a pad player can read why), and answers
+## a press with a rattle and a shake.
+
+## The player pressed the button while it is locked (set_locked).
+signal locked_pressed
 
 enum Kind {
 	## Pink: the one action a screen is about (PLAY, DEPLOY, EQUIP).
@@ -32,9 +45,12 @@ var shine := -1.0:
 	set(v):
 		shine = v
 		queue_redraw()
-var _lifted := false
+## What set_locked() replaced, to put back when the button opens.
+var _unlocked := {}
 
 static var _tab_boxes := {}
+## Locked faces by state and padding (_locked_box).
+static var _locked_boxes := {}
 var _shine_points := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 
 
@@ -96,10 +112,9 @@ static func _narrow(box: StyleBoxTexture) -> StyleBoxTexture:
 
 func _init() -> void:
 	focus_mode = Control.FOCUS_ALL
-	mouse_entered.connect(_update_lift.bind(true))
-	mouse_exited.connect(_update_lift.bind(false))
-	focus_entered.connect(_update_lift.bind(true))
-	focus_exited.connect(_update_lift.bind(false))
+	KitHover.attach(self, UiFx.HOVER_SCALE, true, _on_lift)
+	for sig: Signal in [mouse_entered, mouse_exited, focus_entered, focus_exited]:
+		sig.connect(_refresh_locked)
 	button_down.connect(_on_down)
 	pressed.connect(_on_pressed)
 
@@ -138,25 +153,117 @@ func _style() -> void:
 	_fit_frames()
 
 
-func _update_lift(entering: bool) -> void:
-	var want := (is_hovered() or has_focus()) and not disabled
-	if disabled:
-		shine = -1.0
-	if want == _lifted:
+## KitHover lifted or dropped the button: a lifted sign catches a band of light.
+func _on_lift(lifted: bool) -> void:
+	if not lifted or kind == Kind.ICON:
 		return
-	_lifted = want
-	UiFx.hover(self, want)
-	if want and entering:
-		UiSound.hover()
-		if kind != Kind.ICON:
-			shine = 0.0
-			var tw := create_tween()
-			tw.tween_property(self, "shine", 1.0, 0.32)
-			tw.tween_callback(func(): shine = -1.0)
+	shine = 0.0
+	var tw := create_tween()
+	tw.tween_property(self, "shine", 1.0, 0.32)
+	tw.tween_callback(func(): shine = -1.0)
+
+
+# --- the locked state -------------------------------------------------------------------
+
+## Locks the button behind `requirement` ("LEVEL 20", "CLEAR NEON SKYLINE"):
+## padlock and requirement on the locked face; `hint` is the longer reason,
+## shown as its tip. An icon button keeps to the padlock and puts both in the
+## tip. "" opens the button again with the face it had.
+func set_locked(requirement: String, hint := "") -> void:
+	if requirement == "":
+		if _unlocked.is_empty():
+			return
+		text = _unlocked["text"]
+		icon = _unlocked["icon"]
+		disabled = _unlocked["disabled"]
+		tooltip_text = _unlocked["tooltip"]
+		add_theme_stylebox_override("disabled", _unlocked["box"])
+		for item in ["font_disabled_color", "icon_disabled_color"]:
+			remove_theme_color_override(item)
+		_unlocked = {}
+		_fit_frames()
+		queue_redraw()
+		return
+	if _unlocked.is_empty():
+		var rest := get_theme_stylebox("normal")
+		_unlocked = {"text": text, "icon": icon, "disabled": disabled, "tooltip": tooltip_text,
+			"box": get_theme_stylebox("disabled"), "rest": rest.get_meta(&"kit_base", rest)}
+	disabled = true
+	shine = -1.0
+	if kind == Kind.ICON:
+		icon = KitTex.tex(&"icon_lock")
+		tooltip_text = requirement if hint == "" else "%s. %s" % [requirement, hint]
+	else:
+		icon = null
+		text = requirement
+		tooltip_text = hint
+	add_theme_color_override("font_disabled_color", UiKit.AMBER)
+	add_theme_color_override("icon_disabled_color", Color.WHITE)
+	_refresh_locked()
+	queue_redraw()
+
+
+## Whether set_locked() holds the button shut.
+func is_locked() -> bool:
+	return not _unlocked.is_empty()
+
+
+## The locked face answers the pointer and focus with its lit pin-stripe.
+func _refresh_locked() -> void:
+	if _unlocked.is_empty():
+		return
+	add_theme_stylebox_override("disabled", _locked_box(&"hover" if KitHover.is_pointed(self) or has_focus() else &"normal"))
+	_fit_frames()
+
+
+## The locked face in `state`, padded as this button is (a tab stays a tab,
+## an icon button stays square) plus the room the padlock takes before the text.
+func _locked_box(state: StringName) -> StyleBoxTexture:
+	var rest: StyleBox = _unlocked["rest"]
+	var room := 0.0 if kind == Kind.ICON else _padlock_size() + _padlock_gap()
+	var margins := [rest.get_margin(SIDE_LEFT) + room, rest.get_margin(SIDE_TOP), rest.get_margin(SIDE_RIGHT), rest.get_margin(SIDE_BOTTOM)]
+	var key := "%s %s" % [state, margins]
+	if not _locked_boxes.has(key):
+		var sb: StyleBoxTexture = KitTex.button(&"btn", &"locked", state).duplicate()
+		for side in 4:
+			sb.set_content_margin(side, margins[side])
+		_locked_boxes[key] = sb
+	return _locked_boxes[key]
+
+
+func _padlock_size() -> float:
+	return roundf(get_theme_font_size("font_size") * 0.92)
+
+
+func _padlock_gap() -> float:
+	return roundf(get_theme_font_size("font_size") * 0.28)
+
+
+## The padlock, just before the requirement (the pair is centred on the face).
+func _draw_padlock() -> void:
+	var box := get_theme_stylebox("disabled")
+	var side := _padlock_size()
+	var left := box.get_margin(SIDE_LEFT)
+	var room := size.x - left - box.get_margin(SIDE_RIGHT)
+	var text_width := get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size")).x
+	var text_left := left + maxf(0.0, (room - text_width) * 0.5)
+	var middle := box.get_margin(SIDE_TOP) + (size.y - box.get_margin(SIDE_TOP) - box.get_margin(SIDE_BOTTOM)) * 0.5
+	draw_texture_rect(KitTex.tex(&"icon_lock"), Rect2(text_left - _padlock_gap() - side, middle - side * 0.5, side, side), false)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if _unlocked.is_empty():
+		return
+	var click := event as InputEventMouseButton
+	if (click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT) or event.is_action_pressed(&"ui_accept"):
+		accept_event()
+		UiSound.locked()
+		UiFx.shake(self)
+		locked_pressed.emit()
 
 
 func _on_down() -> void:
-	UiFx.squash(self, UiFx.HOVER_SCALE if _lifted else 1.0)
+	UiFx.squash(self, UiFx.HOVER_SCALE if KitHover.is_lifted(self) else 1.0)
 	# The paint flashes as it is struck.
 	self_modulate = Color(1.3, 1.3, 1.3)
 	create_tween().tween_property(self, "self_modulate", Color.WHITE, 0.18).set_ease(Tween.EASE_OUT)
@@ -172,6 +279,8 @@ func _on_pressed() -> void:
 
 
 func _draw() -> void:
+	if not _unlocked.is_empty() and kind != Kind.ICON:
+		_draw_padlock()
 	if shine < 0.0 or shine > 1.0:
 		return
 	var lean := size.y * 0.5

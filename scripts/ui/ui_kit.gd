@@ -9,7 +9,10 @@ extends RefCounted
 ##   root.theme = UiKit.theme()            # or UiKit.apply(root)
 ##   var deploy := UiKit.sign_button("DEPLOY")
 ##   var panel := UiKit.signboard()
-##   UiKit.toast("Loadout saved")
+##   UiKit.notify("LOADOUT SAVED")
+##
+## Every component in every state is on the kit gallery (KitGallery):
+##   godot --path . -- --shot=out.png --shot-kit=cards
 
 const PINK := Color("ff3fa4")
 const PINK_LIGHT := Color("ff7cc6")
@@ -92,6 +95,7 @@ static func box(fill: Color, border := Color.TRANSPARENT, radius := 18, border_w
 static func apply(root: Control) -> void:
 	root.theme = theme()
 	root.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	KitTip.install()
 
 
 static func theme() -> Theme:
@@ -173,7 +177,12 @@ static func theme() -> Theme:
 	t.set_color("clear_button_color", "LineEdit", MUTED)
 	t.set_color("clear_button_color_pressed", "LineEdit", CYAN)
 
-	t.set_stylebox("panel", "TooltipPanel", box(INK, CYAN, 12, 2, 12))
+	# Hover text: the flat twin of the floating plate KitTip draws (a tooltip
+	# is its own small window, so it cannot carry the plate's shadow).
+	var tip := box(Color("201541"), Color(CREAM, 0.9), 12, 2, 10)
+	tip.content_margin_left = 16
+	tip.content_margin_right = 16
+	t.set_stylebox("panel", "TooltipPanel", tip)
 	t.set_color("font_color", "TooltipLabel", CREAM)
 	t.set_font_size("font_size", "TooltipLabel", 22)
 	_theme = t
@@ -329,6 +338,29 @@ static func item_card(title: String, card_size := Vector2(220, 250)) -> ItemCard
 	return ItemCard.make(title, card_size)
 
 
+## Gold button that spends Arcade Tokens: the word and the price on a dark
+## plate, red while the player is short. Connect buy_requested. See BuyButton.
+static func buy_button(price: int, word := "BUY", font_size := SIZE_BUTTON) -> BuyButton:
+	return BuyButton.make_buy(price, word, font_size)
+
+
+## The lock panel: padlock, what opens it, a line of detail and optionally
+## how far the player is (fraction 0-1 with its text). See KitLock.
+static func lock_plate(requirement: String, detail := "", fraction := -1.0, progress_text := "") -> KitLock:
+	return KitLock.plate(requirement, detail, fraction, progress_text)
+
+
+## The lock pill for a corner, a row or a tab: padlock and requirement.
+static func lock_chip(requirement: String, font_size := SIZE_SMALL) -> KitLock:
+	return KitLock.chip(requirement, font_size)
+
+
+## What a list, grid or panel shows when it has nothing to show: a glyph,
+## what is missing, how to change that and optionally the button that does.
+static func empty_state(icon_name: StringName, title: String, text := "", action_text := "", on_action := Callable()) -> KitEmpty:
+	return KitEmpty.make(icon_name, title, text, action_text, on_action)
+
+
 ## Chip / tag. `pointed` gives it the arrow ends of the reference chips.
 static func chip(text: String, color := CYAN, font_size := 20, pointed := true) -> KitChip:
 	return KitChip.make(text, color, font_size, pointed)
@@ -358,6 +390,13 @@ static func progress(value: float, height := 18.0, fill_color := CYAN) -> Progre
 	bar.add_theme_stylebox_override("background", box(Color(INK, 0.95), Color("4a3b86"), radius, 2 if height >= 12.0 else 1, 0))
 	bar.add_theme_stylebox_override("fill", bar_fill(fill_color, height))
 	return bar
+
+
+## A meter with ticks, milestones, a caption line and a gain chunk; it reads
+## as a meter even when empty. set_value(), set_gain(), set_segments(),
+## set_milestones(), set_text(). See KitMeter.
+static func meter(height := 18.0, fill_color := CYAN) -> KitMeter:
+	return KitMeter.make(height, fill_color)
 
 
 ## The fill style of progress(): `color` with a lighter gloss line on top.
@@ -420,6 +459,17 @@ static func price_tag(amount: int, font_size := SIZE_LABEL, affordable := true) 
 	return row
 
 
+## A number as the game writes it everywhere: "12,500".
+static func num(n: int) -> String:
+	return Wallet.format(n)
+
+
+## A figure that rolls to its new value with ticks, floats the change off it
+## ("+250") and lands with a pop: counter.set_value(n). See KitCounter.
+static func counter(font_size := SIZE_HEADING, color := CREAM, icon_name: StringName = &"") -> KitCounter:
+	return KitCounter.make(font_size, color, icon_name)
+
+
 ## The player's Sparks balance; follows the Wallet and counts up on change.
 static func sparks_chip() -> SparksChip:
 	return SparksChip.new()
@@ -448,6 +498,13 @@ static func toast(text: String, accent := AMBER, icon_name: StringName = &"", se
 	KitToast.show_toast(text, accent, icon_name, seconds)
 
 
+## A toast with a kind (its colour, glyph and sound), a title, a line of text
+## and optionally a picture: UiKit.notify("LEVEL 60", "New weapon unlocked",
+## KitToast.Kind.REWARD, thumbnail). See KitToast.
+static func notify(title: String, text := "", kind := KitToast.Kind.INFO, art: Control = null, seconds := 4.0) -> void:
+	KitToast.notify(title, text, kind, art, seconds)
+
+
 ## Modal yes/no question over `host`; `on_yes` runs if the player confirms.
 ## Focus starts on the safe answer. Returns the dialog (signals confirmed,
 ## cancelled).
@@ -455,9 +512,24 @@ static func confirm(host: Node, title: String, text: String, yes_text: String, o
 	return KitDialog.ask(host, title, text, yes_text, on_yes, no_text)
 
 
-## Sets the hover text of `control` (styled by the theme).
+## Asks before a purchase: the item's picture, name and kind, the price, what
+## the player has and what is left, CANCEL and the gold BuyButton. `spec`:
+## {title, price, on_yes} plus optional kicker, texture or art, accent,
+## was_price, balance, note, yes_text (KitDialog.purchase lists them).
+static func purchase(host: Node, spec: Dictionary) -> KitDialog:
+	return KitDialog.purchase(host, spec)
+
+
+## Sets the one-line hover text of `control`. It also shows when the control
+## holds keyboard or pad focus (KitTip), so it is never mouse-only.
 static func tooltip(control: Control, text: String) -> void:
 	control.tooltip_text = text
+
+
+## A rich tip on hover and on keyboard / pad focus: a title, a line of body
+## text and rows of [name, value] or [name, value, delta]. See KitTip.
+static func tip(control: Control, title: String, body_text := "", rows: Array = [], accent := CYAN) -> void:
+	KitTip.attach(control, title, body_text, rows, accent)
 
 
 static func rank_name(rank: int, max_rank: int) -> String:

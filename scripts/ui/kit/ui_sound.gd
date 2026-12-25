@@ -75,3 +75,23 @@ static func sparks() -> void:
 ## A page changed.
 static func page() -> void:
 	Sfx.play(&"ui_whoosh", -14.0, 1.3)
+
+
+## A warning toast (softer than deny(): nothing was refused).
+static func warn() -> void:
+	Sfx.play(&"ui_warn", -7.0)
+
+
+## A reward toast; a prize landed.
+static func reward() -> void:
+	Sfx.play(&"ui_reward", -6.0)
+
+
+## A meter passed a milestone (KitMeter).
+static func milestone() -> void:
+	Sfx.play(&"ui_milestone", -7.0)
+
+
+## A locked button was pressed (SignButton.set_locked).
+static func locked() -> void:
+	Sfx.play(&"ui_locked", -4.0)

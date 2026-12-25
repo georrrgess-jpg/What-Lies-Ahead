@@ -22,6 +22,16 @@ const STAGGER_MAX := 0.3
 ## How far pages slide.
 const SLIDE := 70.0
 const HOVER_SCALE := 1.04
+## Most ticks a second a rolling number plays (count_up with `tick`).
+const TICK_RATE := 20
+
+
+## True while Reduce menu motion is on (Settings > Comfort): decorative motion
+## (slides, pops, shimmer, rolling numbers) is skipped or made instant, and
+## feedback for a press stays. Every kit animation asks here, so the setting
+## is honoured in one place.
+static func calm() -> bool:
+	return Settings.reduce_motion()
 
 
 ## Slides and fades `page` in. `direction` 1 enters from the right, -1 from the left.
@@ -110,20 +120,33 @@ static func pulse(c: Control, amount := 1.18) -> void:
 
 ## Side-to-side shake: the action was refused (locked, cannot afford).
 static func deny(c: Control) -> void:
+	shake(c)
+	UiSound.deny()
+
+
+## The shake of deny() without its sound (for a refusal with its own cue).
+static func shake(c: Control) -> void:
 	var home := c.position.x
 	var tw := c.create_tween()
 	for dx in [-9.0, 8.0, -6.0, 4.0, 0.0]:
 		tw.tween_property(c, "position:x", home + dx, 0.04)
-	UiSound.deny()
 
 
 ## Rolls the number in `label` from `from` to `to`. `format` (optional) turns
-## the integer into text; the default adds thousands separators.
-static func count_up(label: Label, from: int, to: int, seconds := 0.5, format := Callable()) -> Tween:
+## the integer into text; the default adds thousands separators. With `tick`
+## the roll ticks as the number changes (at most TICK_RATE ticks a second).
+static func count_up(label: Label, from: int, to: int, seconds := 0.5, format := Callable(), tick := false) -> Tween:
 	var tw := label.create_tween()
+	var last := [from, 0]
 	var show := func(v: float):
 		var n := int(round(v))
 		label.text = format.call(n) if format.is_valid() else Wallet.format(n)
+		if tick and n != last[0]:
+			var now := Time.get_ticks_msec()
+			if now - int(last[1]) >= 1000 / TICK_RATE:
+				last[1] = now
+				UiSound.tick()
+			last[0] = n
 	if from == to:
 		show.call(float(to))
 		# A tween with nothing to do is an error: give it an empty step.

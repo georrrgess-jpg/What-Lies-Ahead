@@ -661,6 +661,95 @@ def icons():
         save(a, name, w, h)
 
 
+# --- update 30, kit lane: floating plates, the lock look, feedback icons -----
+
+def float_plate():
+    """Small floating plate for toasts and tips: a dark face in a thin cream
+    trim with a soft drop shadow. Margin 30, pad 12."""
+    w = h = 96
+    pad = 12
+    a = blank(w, h)
+    body = rrect(w, h, (pad, pad, w - pad, h - pad), 14)
+    inner = rrect(w, h, (pad + 2.5, pad + 2.5, w - pad - 2.5, h - pad - 2.5), 11.5)
+    over(a, hexc("#05020f", 0.6), blur(shift(body, 0, 4), 5))
+    over(a, hexc("#1a0b22"), rrect(w, h, (pad - 1.5, pad - 1.5, w - pad + 1.5, h - pad + 1.5), 15.5))
+    over(a, lit(body, CREAM, depth=2.0, hi=0.3, lo=0.3), body)
+    over(a, hexc("#201541"), inner)
+    over(a, hexc("#0b0620", 0.55), np.clip(inner - rrect(w, h, (pad + 4, pad + 4.5, w - pad - 4, h - pad - 3.5), 10), 0, 1))
+    gy = np.linspace(0.14, 0.0, h * SS)[:, None]
+    over(a, hexc("#b9a2ff"), inner * gy)
+    save(a, "float_plate", w, h)
+
+
+def lock_plate():
+    """The lock plate: a dark face in an amber rim with a soft amber glow
+    (KitLock). The amber is painted in, so the face stays neutral. Margin 36, pad 12."""
+    w, h = 128, 96
+    pad = 12
+    a = blank(w, h)
+    body = rrect(w, h, (pad, pad, w - pad, h - pad), 14)
+    inner = rrect(w, h, (pad + 3, pad + 3, w - pad - 3, h - pad - 3), 11)
+    over(a, hexc("#ffb23e", 0.4), blur(body, 5))
+    over(a, hexc("#1a0b22"), rrect(w, h, (pad - 1.5, pad - 1.5, w - pad + 1.5, h - pad + 1.5), 15.5))
+    over(a, lit(body, "#ffc24a", depth=2.0, hi=0.35, lo=0.3), body)
+    over(a, hexc("#1b1230"), inner)
+    over(a, hexc("#ffc24a", 0.16), blur(np.clip(body - inner, 0, 1), 3) * inner)
+    save(a, "lock_plate", w, h)
+
+
+def locked_button(name, state):
+    """The locked state of a sign button (SignButton.set_locked): the same
+    shape and lip as sign_button(), but a matt dark face in an amber pin-stripe,
+    so it reads as closed, not as a greyed-out action. Margins as `btn`."""
+    w, h = 128, 104
+    pad, lip_h = 10, 8
+    a = blank(w, h)
+    drop = 5 if state == "pressed" else 0
+    full = rrect(w, h, (pad, pad, w - pad, h - pad), 20)
+    face_box = (pad, pad + drop, w - pad, h - pad - lip_h + drop)
+    face = rrect(w, h, face_box, 20)
+    if state == "hover":
+        over(a, hexc("#ffc24a", 0.5), blur(full, 6))
+    else:
+        over(a, hexc("#000000", 0.5 if state == "normal" else 0.3), blur(shift(full, 0, 5 if state == "normal" else 2), 4))
+    over(a, hexc("#1a0b22"), rrect(w, h, (pad - 3, pad - 3 + drop, w - pad + 3, h - pad + 3), 23))
+    lip_m = rrect(w, h, (pad, pad + 14, w - pad, h - pad), 20)
+    over(a, lit(lip_m, "#140d2a", depth=3.0, hi=0.2, lo=0.4), lip_m)
+    col = {"normal": "#2a2048", "hover": "#352a5a", "pressed": "#231a3c"}[state]
+    over(a, lit(face, col, depth=4.0, hi=0.22, lo=0.3), face)
+    s_out = rrect(w, h, (pad + 5, pad + 5 + drop, w - pad - 5, h - pad - lip_h - 5 + drop), 15)
+    s_in = rrect(w, h, (pad + 7.5, pad + 7.5 + drop, w - pad - 7.5, h - pad - lip_h - 7.5 + drop), 12.5)
+    over(a, hexc("#ffc24a", 0.95 if state == "hover" else 0.8), np.clip(s_out - s_in, 0, 1))
+    save(a, name, w, h)
+
+
+def kit30_icons():
+    """White glyphs for toasts, tips and empty states."""
+    w = h = 64
+    white_icon("icon_info", np.maximum(circle(w, h, 32, 14, 6.5), stroke(w, h, [(32, 29), (32, 51)], 10)))
+    bang = poly(w, h, [(25, 8), (39, 8), (36, 39), (28, 39)])
+    white_icon("icon_warn", np.maximum(blur((blur(bang, 1.6) > 0.5).astype(np.float64), 0.5), circle(w, h, 32, 51, 6.5)))
+    # Gift: a lidded box with a ribbon and a bow.
+    box = np.maximum(rrect(w, h, (11, 30, 53, 59), 5), rrect(w, h, (6, 19, 58, 31), 4))
+    ribbon = rrect(w, h, (28.5, 19, 35.5, 59), 0)
+    bow = np.maximum(circle(w, h, 23, 12, 8.5) - circle(w, h, 23, 12, 3.8), circle(w, h, 41, 12, 8.5) - circle(w, h, 41, 12, 3.8))
+    seam = rrect(w, h, (11, 30.5, 53, 33), 0)
+    white_icon("icon_gift", np.maximum(np.clip(box - ribbon * 0.999 - seam, 0, 1) + ribbon * 0.0, np.clip(bow, 0, 1)))
+    # Empty box: an open carton, drawn in outline.
+    carton = stroke(w, h, [(12, 27), (52, 27), (52, 55), (12, 55)], 5.5, closed=True)
+    flaps = np.maximum(stroke(w, h, [(12, 27), (4, 14), (26, 12)], 5.5), stroke(w, h, [(52, 27), (60, 14), (38, 12)], 5.5))
+    white_icon("icon_box", np.maximum(carton, flaps))
+
+
+def kit30():
+    float_plate()
+    lock_plate()
+    for state in ("normal", "hover", "pressed"):
+        locked_button("btn_locked_%s" % state, state)
+    kit30_icons()
+
+
+
 def want_mipmaps(import_path):
     """UI textures are drawn smaller than authored when the window is below
     1080p, so they are imported with mipmaps (UiKit.apply() selects the
@@ -703,6 +792,7 @@ def main():
     icon_credit()
     icon_lock()
     icons()
+    kit30()
     names = [f for f in os.listdir(OUT) if f.endswith(".png")]
     for name in names:
         want_mipmaps(os.path.join(OUT, name + ".import"))

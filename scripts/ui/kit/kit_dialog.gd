@@ -6,6 +6,12 @@ extends Control
 ##
 ##   UiKit.confirm(self, "LEAVE THE RUN?", "You go back to the main menu.", "LEAVE", _leave)
 ##   KitDialog.notice(self, "SAVED", "Your settings were saved.")
+##   UiKit.purchase(self, {"title": "COMET TRAIL", "kicker": "EPIC TRACER", "texture": thumb,
+##       "accent": rarity_colour, "price": 4500, "on_yes": _buy})
+##
+## The purchase dialog shows what is bought (picture, name, kind), the price,
+## what the player has and what is left, and answers with the gold BuyButton:
+## spending always looks the same and is never a pink button.
 
 signal confirmed
 signal cancelled
@@ -14,6 +20,8 @@ signal cancelled
 static var open_count := 0
 ## Above the pause menu (30), results (40) and toasts (80); below the loading screen (100).
 const LAYER := 90
+## Side of the picture in a purchase dialog.
+const PURCHASE_ART := 232.0
 
 var _on_yes := Callable()
 var _panel: KitPanel
@@ -41,6 +49,28 @@ static func notice(host: Node, title: String, text: String, ok_text := "OK") -> 
 	return d
 
 
+## Asks before a purchase. `spec` keys (all but title and price optional):
+##   title      the item's name
+##   kicker     what it is, on a chip ("EPIC TRACER")
+##   texture    its picture (Texture2D), or
+##   art        any Control to show as its picture
+##   accent     its colour (a rarity colour): the chip and the picture's glow
+##   price      in Arcade Tokens
+##   was_price  the price before a sale (shown struck through)
+##   balance    what the player has (default: the Wallet's balance)
+##   note       one line under the name ("It goes to your Locker.")
+##   yes_text   the word on the gold button (default "BUY")
+##   on_yes     runs when the player confirms
+## Focus starts on CANCEL. Short of tokens, the dialog says by how much and
+## the gold button refuses. See UiKit.purchase.
+static func purchase(host: Node, spec: Dictionary) -> KitDialog:
+	var d := KitDialog.new()
+	d._on_yes = spec.get("on_yes", Callable())
+	d._build_purchase(spec)
+	_attach(host, d)
+	return d
+
+
 ## Shows `d` on its own layer above everything (pause menu, results, the
 ## Prizes overlays), covering the whole window. The layer lives under `host`,
 ## so the dialog goes when its screen does; added straight to `host`, a
@@ -54,6 +84,24 @@ static func _attach(host: Node, d: KitDialog) -> void:
 
 
 func _build(title: String, text: String, yes_text: String, no_text: String) -> void:
+	var col := _shell(620.0)
+	var head := UiKit.sign_label(title, 52, UiKit.AMBER)
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(head)
+	if text != "":
+		var info := UiKit.body(text, 600, UiKit.SIZE_LABEL)
+		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(info)
+	col.add_child(UiKit.spacer(UiKit.GAP_S))
+	var yes: SignButton = null
+	if yes_text != "":
+		yes = UiKit.sign_button(yes_text, SignButton.Kind.PRIMARY)
+		yes.pressed.connect(_close.bind(true))
+	_answers(col, no_text, yes)
+
+
+## The dim, the centred signboard and the column the dialog's content goes in.
+func _shell(width: float) -> VBoxContainer:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	UiKit.apply(self)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -68,16 +116,14 @@ func _build(title: String, text: String, yes_text: String, no_text: String) -> v
 	center.add_child(_panel)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", UiKit.GAP_M)
-	col.custom_minimum_size.x = 620
+	col.custom_minimum_size.x = width
 	_panel.add_child(col)
-	var head := UiKit.sign_label(title, 52, UiKit.AMBER)
-	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(head)
-	if text != "":
-		var info := UiKit.body(text, 600, UiKit.SIZE_LABEL)
-		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(info)
-	col.add_child(UiKit.spacer(UiKit.GAP_S))
+	return col
+
+
+## The row of answers: the safe one (teal, where focus starts) and, when
+## there is one, the confirming button `yes`.
+func _answers(col: VBoxContainer, no_text: String, yes: SignButton) -> void:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", UiKit.GAP_L)
@@ -87,15 +133,104 @@ func _build(title: String, text: String, yes_text: String, no_text: String) -> v
 	no.pressed.connect(_close.bind(false))
 	row.add_child(no)
 	_safe = no
-	if yes_text != "":
-		var yes := UiKit.sign_button(yes_text, SignButton.Kind.PRIMARY)
-		yes.custom_minimum_size.x = 250
-		yes.pressed.connect(_close.bind(true))
+	if yes:
+		yes.custom_minimum_size.x = maxf(250.0, yes.custom_minimum_size.x)
 		row.add_child(yes)
 		_trap(no, yes)
 		_trap(yes, no)
 	else:
 		_trap(no, no)
+
+
+func _build_purchase(spec: Dictionary) -> void:
+	var accent: Color = spec.get("accent", UiKit.AMBER)
+	var price := int(spec.get("price", 0))
+	var balance := int(spec.get("balance", Wallet.balance()))
+	var col := _shell(780.0)
+	var head := UiKit.sign_label("CONFIRM PURCHASE", 40, UiKit.AMBER)
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(head)
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", UiKit.GAP_L)
+	col.add_child(body)
+	body.add_child(_purchase_art(spec, accent))
+	var side := VBoxContainer.new()
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	side.add_theme_constant_override("separation", UiKit.GAP_XS)
+	body.add_child(side)
+	var kicker := String(spec.get("kicker", ""))
+	if kicker != "":
+		var chip := UiKit.chip(kicker, accent, UiKit.SIZE_SMALL)
+		chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		side.add_child(chip)
+	var name_label := UiKit.sign_label(String(spec.get("title", "")), UiKit.SIZE_HEADING)
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_label.add_theme_constant_override("line_spacing", -10)
+	side.add_child(name_label)
+	var note := String(spec.get("note", ""))
+	if note != "":
+		var note_label := UiKit.body(note, 0.0, 22, UiKit.MUTED)
+		note_label.add_theme_constant_override("line_spacing", -6)
+		side.add_child(note_label)
+	side.add_child(UiKit.spacer(UiKit.GAP_S))
+	side.add_child(_money_row("PRICE", price, Wallet.COLOR, int(spec.get("was_price", 0))))
+	side.add_child(_money_row("YOU HAVE", balance, UiKit.CREAM))
+	var rule := ColorRect.new()
+	rule.color = Color(UiKit.CREAM, 0.22)
+	rule.custom_minimum_size.y = 2
+	side.add_child(rule)
+	if balance >= price:
+		side.add_child(_money_row("AFTER", balance - price, UiKit.CREAM))
+	else:
+		side.add_child(_money_row("YOU NEED", price - balance, UiKit.RED))
+	col.add_child(UiKit.spacer(UiKit.GAP_XS))
+	var buy := UiKit.buy_button(price, String(spec.get("yes_text", "BUY")))
+	buy.set_balance(balance)
+	buy.buy_requested.connect(_close.bind(true))
+	_answers(col, "CANCEL", buy)
+
+
+## The item's picture on a dark card with a glow in its colour.
+func _purchase_art(spec: Dictionary, accent: Color) -> Control:
+	var frame := PanelContainer.new()
+	frame.custom_minimum_size = Vector2(PURCHASE_ART, PURCHASE_ART)
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	frame.add_theme_stylebox_override("panel", KitTex.box_copy(&"card", Color.WHITE, Vector2(14, 14)))
+	var glow := UiKit.box(Color.TRANSPARENT, Color(accent, 0.9), 14, 3, 0)
+	glow.draw_center = false
+	glow.shadow_color = Color(accent, 0.4)
+	glow.shadow_size = 16
+	frame.draw.connect(func() -> void: frame.draw_style_box(glow, Rect2(Vector2.ZERO, frame.size)))
+	var art: Control = spec.get("art")
+	if art == null:
+		var picture := TextureRect.new()
+		picture.texture = spec.get("texture")
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art = picture
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(art)
+	return frame
+
+
+## One line of the sum: a caption on the left, an amount with the token on the right.
+func _money_row(caption: String, amount: int, color: Color, was := 0) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", UiKit.GAP_S)
+	var name_label := UiKit.label(caption, 22, UiKit.MUTED, true)
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(name_label)
+	if was > amount:
+		var old := UiKit.label(UiKit.num(was), 22, UiKit.MUTED, true)
+		old.draw.connect(func() -> void: old.draw_line(Vector2(-2.0, old.size.y * 0.52), Vector2(old.size.x + 2.0, old.size.y * 0.52), UiKit.RED, 3.0, true))
+		row.add_child(old)
+	row.add_child(UiKit.spark_icon(30.0))
+	var value := UiKit.label(UiKit.num(amount), 30, color, true)
+	value.custom_minimum_size.x = 96
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(value)
+	return row
 
 
 ## Focus cannot leave the dialog's buttons.

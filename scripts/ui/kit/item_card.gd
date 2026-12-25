@@ -9,10 +9,18 @@ extends Button
 ##   card.set_image(thumbnail)
 ##   card.set_locked("Lv 5")            # padlock and requirement, picture dimmed
 ##   card.set_price(450)                # or: Spark icon and a price
-##   card.set_tag("EQUIPPED")           # corner tag
-##   card.set_new(true)                 # NEW badge
+##   card.set_tag("EQUIPPED")           # tag, in the row reserved over the picture
+##   card.set_new(true)                 # NEW mark, at the right of that row
 ##   card.set_rarity(rarity_colour)     # coloured line under the picture
+##   card.set_glow(rarity_colour)       # soft glow around the card on hover, focus and when selected
+##   card.set_marks(3)                  # three of five marks along the card's foot
+##   card.set_skeleton(true)            # placeholder until the card is filled
 ##   card.pressed.connect(_select.bind(item))
+##
+## The tag and the NEW mark sit in a row of their own (TAG_ROW) at the kit's
+## text floor, so they never cover the picture and never shrink. Hover is
+## KitHover's; nothing the card draws outside itself (glow, focus ring) is
+## laid out, so a grid of cards stays put.
 
 const LOCKED_TINT := Color(0.34, 0.31, 0.46)
 ## Title font size, and the smallest it shrinks to so a long word still fits.
@@ -33,6 +41,32 @@ const NARROW_WIDTH := 120.0
 const STATUS_MIN_SCALE := 0.5
 ## Past this much shrinking the padlock goes, so the text can stay bigger.
 const STATUS_ICON_SCALE := 0.8
+## The row reserved over the picture for the tag (left) and the NEW mark
+## (right): its height, and where it starts below the card's top edge.
+const TAG_ROW := 28.0
+const TAG_TOP := 6.0
+## Lettering of the tag and the NEW mark (the kit's text floor), and the
+## padding beside it.
+const TAG_FONT := UiKit.SIZE_SMALL
+const TAG_PAD := 8.0
+## Space between the tag and the NEW mark; when both do not fit at TAG_FONT
+## the tag keeps its words and NEW becomes a dot of this radius.
+const TAG_GAP := 6.0
+const NEW_DOT := 7.0
+## How far the glow of set_glow() reaches outside the card, and the scale of
+## a hovered or focused card.
+const GLOW_SIZE := 18
+const LIFT := 1.035
+## Height of the row of marks (set_marks) along the card's foot.
+const MARK_ROW := 20.0
+## How much of its contents a disabled card keeps.
+const DISABLED_ALPHA := 0.42
+
+## Paints one mark of set_marks(): mark_painter.call(canvas, centre, radius,
+## earned). Unset, a mark is a small diamond; a lane with its own glyph (the
+## Ascension star) sets this once.
+static var mark_painter := Callable()
+static var _glow_box: StyleBoxFlat
 
 ## Whether this card is the selected one of its group.
 var selected: bool:
@@ -42,7 +76,10 @@ var selected: bool:
 		if v and button_group:
 			for other in button_group.get_buttons():
 				other.set_pressed_no_signal(false)
+				if other is ItemCard and other != self:
+					(other as ItemCard)._refresh_glow()
 		set_pressed_no_signal(v)
+		_refresh_glow()
 var _picture: TextureRect
 var _holder: Control
 ## Title font size before shrinking to fit (cards may set a smaller one).
@@ -61,8 +98,32 @@ var _rarity: ColorRect
 var _frame: RarityFrame
 ## The band of a cosmetic thumbnail that fills the art area (fill_with_thumbnail()).
 var _thumb_band := Vector2.ONE
-var _lifted := false
 var _inset := INSET
+## The reserved row of the tag and the NEW mark.
+var _tags: Control
+var _tag_text := ""
+var _new_on := false
+## NEW is drawn as a dot (the tag left it no room for the word).
+var _new_dot := false
+var _glow_layer: Control
+var _glow_color := Color.TRANSPARENT
+## Strength of the glow, 0-1 (tweened).
+var _glow := 0.0:
+	set(v):
+		_glow = v
+		if _glow_layer:
+			_glow_layer.queue_redraw()
+var _glow_tween: Tween
+var _marks: Control
+var _mark_count := 0
+var _mark_total := 0
+var _skeleton: Control
+## Where the placeholder's band of light is, 0-1.
+var _shimmer := 0.0:
+	set(v):
+		_shimmer = v
+		if _skeleton:
+			_skeleton.queue_redraw()
 
 
 static func make(title: String, card_size := Vector2(220, 250)) -> ItemCard:
@@ -84,9 +145,16 @@ func _build(title: String) -> void:
 	_col = VBoxContainer.new()
 	var col := _col
 	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, int(INSET))
+	col.offset_top = TAG_TOP
 	col.add_theme_constant_override("separation", 0)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(col)
+	_tags = Control.new()
+	_tags.custom_minimum_size.y = TAG_ROW
+	_tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tags.resized.connect(_fit_tags)
+	_tags.draw.connect(_draw_tags)
+	col.add_child(_tags)
 	_holder = Control.new()
 	_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -119,11 +187,19 @@ func _build(title: String) -> void:
 	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status.visible = false
 	col.add_child(_status)
-	mouse_entered.connect(_update_lift.bind(true))
-	mouse_exited.connect(_update_lift.bind(false))
-	focus_entered.connect(_update_lift.bind(true))
-	focus_exited.connect(_update_lift.bind(false))
+	KitHover.attach(self, LIFT, true, _on_lift)
+	toggled.connect(_refresh_glow.unbind(1))
 	pressed.connect(UiSound.select)
+
+
+## A disabled card (sold out, not for this slot) reads as switched off: its
+## contents fade. Button redraws when `disabled` changes, so this follows it.
+func _draw() -> void:
+	if _skeleton:
+		return
+	var want := DISABLED_ALPHA if disabled else 1.0
+	if not is_equal_approx(_col.modulate.a, want):
+		_col.modulate.a = want
 
 
 func set_title(text: String) -> void:
@@ -224,29 +300,84 @@ func set_price(amount: int, affordable := true) -> void:
 	_fit_status()
 
 
-## Corner tag at the top left ("EQUIPPED", "1ST"). "" hides it.
+## The tag at the left of the reserved row ("EQUIPPED", "1ST"). "" hides it.
+## A tag wider than the card closes its wide gaps, then ends in "…"; it is
+## never made smaller.
 func set_tag(text: String, color := UiKit.CYAN) -> void:
 	if _tag == null:
-		_tag = KitChip.make("", color, 16, false)
-		add_child(_tag)
-		_tag.position = Vector2(8, 8)
+		_tag = KitChip.make("", color, TAG_FONT, false)
+		_tag.set_padding(TAG_PAD)
+		_tags.add_child(_tag)
+	_tag_text = text
 	_tag.visible = text != ""
-	_tag.set_text(text)
 	_tag.set_color(color)
+	_fit_tags()
 
 
-## NEW badge at the top right.
+## The NEW mark at the right of the reserved row.
 func set_new(is_new: bool) -> void:
+	_new_on = is_new
 	if _new == null:
 		if not is_new:
 			return
-		_new = KitChip.make("NEW", UiKit.PINK, 16, false)
-		add_child(_new)
-		_new.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-		_new.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		_new.position.y = 8
-		_new.offset_right = -8
-	_new.visible = is_new
+		_new = KitChip.make("NEW", UiKit.PINK, TAG_FONT, false)
+		_new.set_padding(TAG_PAD)
+		_tags.add_child(_new)
+	_fit_tags()
+
+
+## Whether the card keeps the tag row's height while it shows no tag and no
+## NEW mark (the default, so the pictures of a grid line up). A grid whose
+## cards never carry either gives the room back to the picture with false.
+func set_tag_row(reserved: bool) -> void:
+	_tags.set_meta(&"reserved", reserved)
+	_fit_tags()
+
+
+## Places the tag and the NEW mark in their row. Both keep TAG_FONT: when
+## they do not fit side by side the tag keeps its words and NEW becomes a
+## dot; a tag wider than the row is cut with "…".
+func _fit_tags() -> void:
+	var tagged := _tag != null and _tag.visible
+	_tags.visible = tagged or _new_on or bool(_tags.get_meta(&"reserved", true))
+	var room := _tags.size.x
+	if room <= 0.0:
+		return
+	var new_w := 0.0
+	_new_dot = false
+	if _new:
+		_new.visible = _new_on
+		if _new_on:
+			_new.reset_size()
+			new_w = _new.size.x
+	if tagged:
+		_tag.set_max_width(0.0)
+		_tag.set_text(_tag_text)
+		_tag.reset_size()
+		if new_w > 0.0 and _tag.size.x + TAG_GAP + new_w > room:
+			_new.visible = false
+			_new_dot = true
+			new_w = NEW_DOT * 2.0
+		var tag_room := room - (new_w + TAG_GAP if new_w > 0.0 else 0.0)
+		if _tag.size.x > tag_room:
+			# "NEXT  ·  LV 100" reads the same as "NEXT · LV 100".
+			_tag.set_text(" ".join(_tag_text.split(" ", false)))
+			_tag.reset_size()
+		_tag.set_max_width(tag_room)
+		_tag.reset_size()
+		_tag.position = Vector2.ZERO
+	if _new and _new.visible:
+		_new.position = Vector2(room - new_w, 0.0)
+	_tags.queue_redraw()
+
+
+func _draw_tags() -> void:
+	if not _new_dot:
+		return
+	var at := Vector2(_tags.size.x - NEW_DOT - 2.0, TAG_ROW * 0.5 - 2.0)
+	_tags.draw_circle(at, NEW_DOT + 2.0, Color(UiKit.INK, 0.9))
+	_tags.draw_circle(at, NEW_DOT, UiKit.PINK)
+	_tags.draw_circle(at - Vector2(2.0, 2.5), 2.0, Color(1, 1, 1, 0.7))
 
 
 ## Coloured line under the picture. Color.TRANSPARENT hides it.
@@ -359,11 +490,155 @@ func _clear_status() -> void:
 	_status.visible = false
 
 
-func _update_lift(entering: bool) -> void:
-	var want := (is_hovered() or has_focus()) and not disabled
-	if want == _lifted:
+## KitHover lifted or dropped the card. A lifted card wears the face the
+## pointer gives it (so pad focus looks like a hover), and the glow follows.
+func _on_lift(lifted: bool) -> void:
+	if lifted:
+		if not has_meta(&"rest_face"):
+			set_meta(&"rest_face", get_theme_stylebox(&"normal"))
+		add_theme_stylebox_override(&"normal", KitTex.box(&"card_hover"))
+	elif has_meta(&"rest_face"):
+		add_theme_stylebox_override(&"normal", get_meta(&"rest_face"))
+		remove_meta(&"rest_face")
+	_refresh_glow()
+
+
+# --- glow, marks, placeholder ---------------------------------------------------------
+
+## A soft glow in `color` around the card while it is hovered, focused or
+## selected (a rarity colour, an accent). Color.TRANSPARENT removes it. It is
+## drawn behind the card and outside its rectangle, so it moves no layout.
+func set_glow(color: Color) -> void:
+	_glow_color = color
+	if _glow_layer == null:
+		if color.a <= 0.0:
+			return
+		_glow_layer = Control.new()
+		_glow_layer.show_behind_parent = true
+		_glow_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_glow_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_glow_layer.draw.connect(_draw_glow)
+		add_child(_glow_layer)
+		move_child(_glow_layer, 0)
+	_refresh_glow(false)
+
+
+## Tweens the glow to what the card's state asks for: full while lifted,
+## softer while selected, none otherwise.
+func _refresh_glow(animate := true) -> void:
+	if _glow_layer == null:
 		return
-	_lifted = want
-	UiFx.hover(self, want, 1.035)
-	if want and entering:
-		UiSound.hover()
+	var want := 0.0
+	if _glow_color.a > 0.0 and not disabled:
+		want = 1.0 if KitHover.is_lifted(self) else (0.6 if button_pressed else 0.0)
+	if _glow_tween:
+		_glow_tween.kill()
+	if not animate or not is_inside_tree():
+		_glow = want
+		return
+	_glow_tween = create_tween()
+	_glow_tween.tween_property(self, "_glow", want, UiFx.FAST if want > _glow else UiFx.FAST * 2.0)
+
+
+func _draw_glow() -> void:
+	if _glow <= 0.01:
+		return
+	if _glow_box == null:
+		_glow_box = StyleBoxFlat.new()
+		_glow_box.draw_center = false
+		_glow_box.set_corner_radius_all(14)
+		_glow_box.shadow_size = GLOW_SIZE
+		_glow_box.anti_aliasing = true
+	_glow_box.shadow_color = Color(_glow_color, 0.62 * _glow * _glow_color.a)
+	_glow_layer.draw_style_box(_glow_box, Rect2(Vector2.ZERO, size).grow(-2.0))
+
+
+## A row of `total` marks along the card's foot, `count` of them earned
+## (stars of an ascended weapon, steps of a set). total 0 removes the row.
+func set_marks(count: int, total := 5) -> void:
+	_mark_count = count
+	_mark_total = total
+	if _marks == null:
+		if total <= 0:
+			return
+		_marks = Control.new()
+		_marks.custom_minimum_size.y = MARK_ROW
+		_marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_marks.draw.connect(_draw_marks)
+		_col.add_child(_marks)
+	_marks.visible = total > 0
+	_marks.queue_redraw()
+
+
+func _draw_marks() -> void:
+	var radius := MARK_ROW * 0.36
+	var step := minf(radius * 2.9, _marks.size.x / maxf(1.0, _mark_total))
+	var x := (_marks.size.x - step * (_mark_total - 1)) * 0.5
+	for i in _mark_total:
+		var at := Vector2(x + step * i, MARK_ROW * 0.5)
+		if mark_painter.is_valid():
+			mark_painter.call(_marks, at, radius, i < _mark_count)
+		else:
+			_draw_mark(_marks, at, radius, i < _mark_count)
+
+
+## The default mark: a small diamond, amber when earned, a dark socket when not.
+static func _draw_mark(canvas: CanvasItem, at: Vector2, radius: float, earned: bool) -> void:
+	var outer := PackedVector2Array([at + Vector2(0, -radius - 1.5), at + Vector2(radius + 1.5, 0), at + Vector2(0, radius + 1.5), at + Vector2(-radius - 1.5, 0)])
+	canvas.draw_colored_polygon(outer, Color("1a0b22"))
+	var inner := PackedVector2Array([at + Vector2(0, -radius), at + Vector2(radius, 0), at + Vector2(0, radius), at + Vector2(-radius, 0)])
+	canvas.draw_colored_polygon(inner, UiKit.AMBER if earned else Color("3a2d6b"))
+	if earned:
+		canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -radius), at + Vector2(radius, 0), at + Vector2(-radius, 0)]), Color(1, 1, 1, 0.28))
+
+
+## Shows the card as a placeholder (blocks where the picture, the name and
+## the line under it will be, with a band of light passing over them) until
+## it is filled: set_skeleton(true) when the card is made, false once its
+## picture and texts are set. Under Reduce motion the blocks stay still.
+func set_skeleton(on: bool) -> void:
+	if on == (_skeleton != null):
+		return
+	if not on:
+		_skeleton.queue_free()
+		_skeleton = null
+		if is_inside_tree() and not UiFx.calm():
+			UiFx.fade_in(_col, 0.15)
+		else:
+			_col.modulate.a = 1.0
+		return
+	_col.modulate.a = 0.0
+	_skeleton = Control.new()
+	_skeleton.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_skeleton.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_skeleton.draw.connect(_draw_skeleton)
+	add_child(_skeleton)
+	_shimmer = 0.3
+	if not UiFx.calm():
+		var tw := _skeleton.create_tween().set_loops()
+		tw.tween_property(self, "_shimmer", 1.0, 1.1).from(0.0)
+		tw.tween_interval(0.25)
+
+
+func _draw_skeleton() -> void:
+	var w := size.x
+	var h := size.y
+	var art := Rect2(INSET, TAG_TOP + TAG_ROW, w - 2.0 * INSET, h * 0.5)
+	var name_bar := Rect2(w * 0.16, art.end.y + 16.0, w * 0.68, 16.0)
+	var line_bar := Rect2(w * 0.3, name_bar.end.y + 12.0, w * 0.4, 12.0)
+	var band := lerpf(-0.35, 1.35, _shimmer) * w
+	for block: Rect2 in [art, name_bar, line_bar]:
+		var box := UiKit.box(Color("362a6b"), Color.TRANSPARENT, 8 if block == art else int(block.size.y * 0.5), 0, 0)
+		_skeleton.draw_style_box(box, block)
+		# The band of light, cut to the block.
+		var x0 := clampf(band - w * 0.18, block.position.x, block.end.x)
+		var x1 := clampf(band + w * 0.18, block.position.x, block.end.x)
+		var mid := clampf(band, x0, x1)
+		var lit := Color(0.78, 0.7, 1.0, 0.24)
+		var none := Color(0.72, 0.64, 1.0, 0.0)
+		var y0 := block.position.y + 1.0
+		var y1 := block.end.y - 1.0
+		if mid - x0 > 1.0:
+			_skeleton.draw_polygon(PackedVector2Array([Vector2(x0, y0), Vector2(mid, y0), Vector2(mid, y1), Vector2(x0, y1)]), PackedColorArray([none, lit, lit, none]))
+		if x1 - mid > 1.0:
+			_skeleton.draw_polygon(PackedVector2Array([Vector2(mid, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(mid, y1)]), PackedColorArray([lit, none, none, lit]))

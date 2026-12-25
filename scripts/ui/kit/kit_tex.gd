@@ -24,6 +24,9 @@ const SPECS := {
 	&"focus_ring": [30, 30, 14, 0, 0],
 	&"shadow": [40, 40, 16, 0, 0],
 	&"keycap": [20, 20, 2, 14, 6],
+	# Update 30: the floating plate of toasts and tips, the lock plate (KitLock).
+	&"float_plate": [30, 30, 12, 22, 14],
+	&"lock_plate": [36, 36, 12, 20, 14],
 }
 ## Button families: [margin_x, margin_y, pad, content_x, content_top, content_bottom, press_drop]
 const BUTTONS := {
@@ -133,7 +136,7 @@ static func box_copy(name: StringName, tint := Color.WHITE, content := Vector2(-
 
 
 ## The box of one state of a button family: button(&"btn", &"pink", &"hover").
-## Families: btn (colours pink, teal, gold, purple, grey), sign_back, btn_icon.
+## Families: btn (colours pink, teal, gold, purple, grey, locked), sign_back, btn_icon.
 static func button(family: StringName, color: StringName, state: StringName) -> StyleBoxTexture:
 	var file := String(family) + ("_" + String(color) if color != &"" else "") + "_" + String(state)
 	var key := StringName(file)

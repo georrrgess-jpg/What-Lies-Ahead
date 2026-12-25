@@ -8,6 +8,10 @@ extends Node
 ##   --shot-level=<id>     level to load (default prize_pier)
 ##   --shot-scene=level|intro|menu|results|defeat|pause|kiosk|kit|loading|<any menu page id: play, settings, locker, arsenal, career, ...>
 ##                         (kit = the UI kit gallery, scripts/ui/kit/kit_gallery.gd)
+##   --shot-kit=<page>[:<stage>]   the UI kit gallery on that page (basics, cards, meters,
+##                         feedback, spend ...: KitGallery.PAGES), with one of the page's stages run
+##                         (feedback:toasts, spend:dialog). Every page, stage and size in one
+##                         run: --shot-scene=menu --shot-run=res://scripts/dev/kit_gallery_shots.gd
 ##   --shot-keys=a,b,...   on a menu page: press these in turn before the capture and print the
 ##                         page and the focused control after each (keyboard-only navigation
 ##                         check). Each is an input action (ui_down, ui_accept, ui_cancel) or
@@ -155,6 +159,9 @@ func _key_event(token: String, pressed: bool) -> InputEvent:
 
 func _run() -> void:
 	var scene_kind := _arg("scene", "level")
+	# --shot-kit names a gallery page: the scene is the kit gallery.
+	if args.has("kit"):
+		scene_kind = "kit"
 	await _wait(3)
 	if scene_kind == "intro":
 		# Startup intro at a given time (--shot-frames at 60 fps).
@@ -189,8 +196,8 @@ func _run() -> void:
 		var menu := get_tree().current_scene
 		await _wait_backdrop(menu)
 		if scene_kind == "kit":
-			# The UI kit's gallery: every component on one screen.
-			menu.add_child(KitGallery.new())
+			# The UI kit's gallery: every component, one page per family.
+			KitGallery.open(menu, _arg("kit", ""))
 		elif scene_kind == "loading":
 			# The loading card over the menu, caught before the level swaps in.
 			LoadingScreen.start(get_tree(), GameData.level(StringName(_arg("level", "prize_pier"))))

@@ -4,7 +4,8 @@ extends RefCounted
 ## of the window (or out of the box that lays it out). Run it through the
 ## screenshot launcher (scripts/dev/screenshot.gd):
 ##
-##   # every menu page (and the tabs of the Locker, Prizes, Career and Shop):
+##   # every menu page (and the tabs of the Locker, Prizes, Career and Shop), then
+##   # every page of the UI kit gallery:
 ##   godot --headless --path . -- --profile=<copy> --shot=/tmp/x.png --shot-scene=menu \
 ##       --shot-run=res://scripts/dev/ui_layout_probe.gd
 ##   # an in-level screen: results, defeat, pause or kiosk (the station panel);
@@ -67,6 +68,19 @@ func _menu(menu: Node) -> void:
 		var page: Node = menu.page(id)
 		await _walk_tabs(page.get_parent() if page else null, id, {})
 	await _rarity_screens(menu)
+	await _kit_gallery(menu)
+
+
+## The UI kit gallery (KitGallery): each of its pages is a screen.
+func _kit_gallery(menu: Node) -> void:
+	var gallery := KitGallery.open(menu)
+	for id: StringName in KitGallery.page_ids():
+		gallery.show_page(id)
+		await _settle()
+		print("[layout] screen kit/%s" % id)
+		await _check_all_sizes("kit/%s" % id)
+	gallery.close()
+	await _settle()
 
 
 ## The Locker's signboard showing the longest description, and the Rarity

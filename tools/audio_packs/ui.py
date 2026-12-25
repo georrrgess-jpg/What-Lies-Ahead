@@ -108,7 +108,50 @@ def ui_sparks():
     return out
 
 
+# --- update 30, kit lane: toast kinds, meters, locks ---------------------------
+
+def ui_warn():
+    """Two soft notes stepping down a tone: a warning toast (softer than deny)."""
+    out = silence(0.34)
+    place(out, soft(note(14), 0.14, "tri", 0.12), 0.0, 0.5)
+    place(out, soft(note(10), 0.2, "tri", 0.18), 0.1, 0.5)
+    return filt(out, low=3600)
+
+
+def ui_reward():
+    """A quick rising run with a bell on top: a reward toast, a prize landing."""
+    out = silence(0.6)
+    for i, semi in enumerate((12, 16, 19, 24)):
+        place(out, soft(note(semi), 0.11, "square", 0.09), i * 0.05, 0.26)
+    place(out, soft(note(31), 0.36, "sine", 0.32), 0.2, 0.42)
+    place(out, soft(note(36), 0.3, "sine", 0.26), 0.2, 0.16)
+    return filt(out, low=7000)
+
+
+def ui_milestone():
+    """One bright bell with a short glint: a meter passed a milestone."""
+    out = silence(0.42)
+    place(out, click(0.014, 3400, 0.4), 0.0)
+    place(out, soft(note(24), 0.34, "sine", 0.3), 0.0, 0.5)
+    place(out, soft(note(31), 0.26, "sine", 0.2), 0.03, 0.22)
+    return out
+
+
+def ui_locked():
+    """A padlock rattled: two short metal knocks (a locked button was pressed)."""
+    out = silence(0.2)
+    place(out, clunk(300, 0.05, 0.5), 0.0)
+    place(out, click(0.02, 2600, 0.8), 0.004)
+    place(out, soft(note(9), 0.05, "tri", 0.04), 0.006, 0.3)
+    place(out, clunk(260, 0.06, 0.45), 0.075)
+    place(out, click(0.02, 2200, 0.7), 0.08)
+    place(out, soft(note(5), 0.07, "tri", 0.06), 0.082, 0.3)
+    return filt(out, low=5200)
+
+
 SOUNDS = [ui_back, ui_tab, ui_select, ui_equip, ui_deny, ui_confirm, ui_open, ui_toast, ui_tick, ui_purchase, ui_sparks]
+# Update 30, kit lane.
+SOUNDS += [ui_warn, ui_reward, ui_milestone, ui_locked]
 VARIANTS = []
 
 # gen_audio exports a MUSIC folder path via *; this pack has no music or loops.
