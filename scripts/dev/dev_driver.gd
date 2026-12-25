@@ -650,6 +650,10 @@ func _do_fight(delta: float) -> void:
 	if escape != Vector3.ZERO:
 		# An alpha is rearing up for a slam with the bot inside the ring: back out.
 		_walk_to(_player.global_position + escape * 4.0, delta, false)
+	# --- lane whip: a melee weapon fought at a distance says where to stand ---
+	elif target != null and w.mode != null and w.mode.has_method("bot_spacing"):
+		_keep_spacing(int(w.mode.bot_spacing(target)), target, ring, delta)
+	# --- end lane whip ---
 	elif target != null and w.current.slot_class == "melee":
 		# A melee weapon in hand never reaches from the ring: close in on the target.
 		_walk_to(target.global_position, delta, false)
@@ -725,6 +729,32 @@ func _do_fight(delta: float) -> void:
 		_tap("reload")
 	if switch_on_reload and w.is_reloading() and w.reload_progress() < 0.5:
 		_switch_slot(w)
+
+
+# --- lane whip ---
+## Holds a melee weapon's distance from `target` (the String Theory's crack
+## band): `spacing` 1 closes in, 0 stands, -1 backs off to the ring point
+## that lies most directly away from it.
+func _keep_spacing(spacing: int, target: Zombie, ring: Array, delta: float) -> void:
+	if spacing > 0:
+		_walk_to(target.global_position, delta, false)
+		return
+	if spacing == 0:
+		_stop_moving()
+		return
+	var away := _flat(_player.global_position - target.global_position).normalized()
+	var best := _player.global_position + away * 4.0
+	var best_score := 0.35
+	for point: Vector3 in ring:
+		var to := _flat(point - _player.global_position)
+		if to.length() < 2.5:
+			continue
+		var score := to.normalized().dot(away)
+		if score > best_score:
+			best_score = score
+			best = point
+	_walk_to(best, delta, false)
+# --- end lane whip ---
 
 
 ## How close a target must be before the bot opens fire with this weapon.

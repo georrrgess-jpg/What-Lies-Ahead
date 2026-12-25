@@ -1,0 +1,178 @@
+extends RefCounted
+## String Theory stills (a --shot-run script for a level scene): full-size
+## frames of the whip at rest and frozen at chosen moments of its lashes, at
+## several fields of view, in one run. Stage the zombies with the harness
+## (--shot-zombies=1 --shot-enemies=... --shot-enemy-dist=...); run with
+## --fixed-fps 30 so the moments land the same every time:
+##
+##   godot --path . --fixed-fps 30 --resolution 1600x900 -- --shot=/tmp/out/st.png \
+##       --shot-weapon=string_theory --shot-zombies=1 --shot-enemies=tourist_shambler \
+##       --shot-enemy-dist=4.6 --shot-run=res://scripts/dev/string_theory_shots.gd \
+##       [--shot-set=swing|heavy|rest|equip|inspect|rare|all] [--shot-fovs=60,100] [--shot-low=1]
+##
+## Saves <shot>_fov<deg>_<moment>.png: swing = rest, cock, roll, contact,
+## after, slack; heavy = whirl (twice), over, crack, after; equip = five
+## frames of the draw; inspect and rare = seven frames of each inspect; rest
+## = the coil alone. Sets may be listed with commas. --shot-low=1 uses the Low
+## graphics preset (no glow). Zombies are healed and put back between sets.
+
+## [input held, phase, share of it, name] in the order they are frozen.
+const SETS := {
+	"rest": [],
+	"swing": [
+		["fire", MeleeMode.Phase.LIGHT, 0.08, "cock"],
+		["fire", MeleeMode.Phase.LIGHT, 0.26, "roll"],
+		["fire", MeleeMode.Phase.LIGHT, 0.37, "contact"],
+		["fire", MeleeMode.Phase.LIGHT, 0.5, "after"],
+		["fire", MeleeMode.Phase.LIGHT, 0.8, "slack"],
+	],
+	"heavy": [
+		["aim", MeleeMode.Phase.WINDUP, 0.45, "whirl_a"],
+		["aim", MeleeMode.Phase.WINDUP, 1.0, "whirl_b"],
+		["", MeleeMode.Phase.HEAVY, 0.14, "over"],
+		["", MeleeMode.Phase.HEAVY, 0.23, "crack"],
+		["", MeleeMode.Phase.HEAVY, 0.4, "after"],
+	],
+}
+## Seconds after the draw at which the equip set takes its frames.
+const EQUIP_TIMES := [0.1, 0.3, 0.55, 0.74, 1.3]
+## Seconds into the inspect (the rare one) at which those sets take their frames.
+const INSPECT_TIMES := {
+	"inspect": [0.9, 1.5, 2.0, 2.6, 3.1, 3.6, 4.4],
+	"rare": [0.8, 1.2, 1.6, 2.1, 2.5, 3.2, 4.2],
+}
+## Seconds for the cable to be gathered and still after a set.
+const SETTLE := 2.6
+
+var _shot: Node
+var _homes := {}
+
+
+func run(shot: Node, director: RunDirector) -> void:
+	_shot = shot
+	var tree := shot.get_tree()
+	var player := director.player
+	player.invulnerable = true
+	if shot._arg("low", "0") == "1":
+		Profile.data["settings"]["graphics"] = "low"
+		Settings.apply_all()
+	for z: Zombie in director.alive_enemies():
+		_homes[z] = z.global_transform
+	var wanted := String(shot._arg("set", "swing"))
+	var sets: Array = ["equip", "swing", "heavy"] if wanted == "all" else Array(wanted.split(","))
+	for fov_text in String(shot._arg("fovs", "60,100")).split(","):
+		var fov := float(fov_text)
+		Profile.data["settings"]["fov"] = fov
+		player._apply_settings()
+		player.camera.fov = fov
+		_go(player, true)
+		for set_name: String in sets:
+			if set_name == "equip":
+				await _equip(tree, player, fov)
+				continue
+			if INSPECT_TIMES.has(set_name):
+				await _inspect(tree, player, fov, set_name)
+				continue
+			_restore(director)
+			shot._aim_at_nearest(director, player)
+			await _seconds(tree, SETTLE)
+			if set_name == "swing" or set_name == "rest":
+				await _save(tree, player, fov, "rest")
+			for moment: Array in SETS.get(set_name, []):
+				_go(player, true)
+				await _freeze_at(tree, player, moment[0], moment[1], moment[2])
+				await _save(tree, player, fov, moment[3])
+			_go(player, true)
+			shot._press("fire", false)
+			shot._press("aim", false)
+	print("[st] done")
+
+
+## Away and back: the draw, frozen at EQUIP_TIMES.
+func _equip(tree: SceneTree, player: Player, fov: float) -> void:
+	var id := player.weapons.current.id
+	player.weapons.equip(&"pulse_pistol")
+	await _seconds(tree, 0.8)
+	player.weapons.equip(id)
+	var clock := 0.0
+	for i in EQUIP_TIMES.size():
+		while clock < float(EQUIP_TIMES[i]):
+			await tree.physics_frame
+			clock += 1.0 / Engine.physics_ticks_per_second
+		await _grab(fov, "equip%d" % i)
+
+
+## The inspect (the rare one for the "rare" set), caught at INSPECT_TIMES as it plays.
+func _inspect(tree: SceneTree, player: Player, fov: float, set_name: String) -> void:
+	var view := player.view
+	view.inspect_force_rare = set_name == "rare"
+	_go(player, true)
+	await _seconds(tree, SETTLE)
+	if not view.inspect():
+		print("[st] the inspect could not start")
+		return
+	var times: Array = INSPECT_TIMES[set_name]
+	for i in times.size():
+		while view.is_inspecting() and view._inspect.clock < float(times[i]):
+			await tree.process_frame
+		await _grab(fov, "%s%d" % [set_name, i])
+	while view.is_inspecting():
+		await tree.process_frame
+	view.inspect_force_rare = false
+
+
+## Holds `action` until the melee mode is `share` of the way through `phase`
+## (a wind-up: its charge), then freezes the weapon and the player.
+func _freeze_at(tree: SceneTree, player: Player, action: String, phase: int, share: float) -> void:
+	if action != "":
+		_shot._press(action, true)
+	for i in 300:
+		await tree.physics_frame
+		var mode := player.weapons.mode as MeleeMode
+		if mode == null:
+			break
+		if action == "" and mode.phase == MeleeMode.Phase.WINDUP:
+			_shot._press("aim", false)
+		if action == "fire" and mode.phase == MeleeMode.Phase.LIGHT:
+			_shot._press("fire", false)
+		var k := mode.charge if phase == MeleeMode.Phase.WINDUP else mode.progress()
+		if int(mode.phase) == phase and k >= share:
+			break
+	_go(player, false)
+
+
+func _go(player: Player, on: bool) -> void:
+	player.weapons.set_physics_process(on)
+	player.set_physics_process(on)
+	player.controls_enabled = on
+
+
+func _restore(director: RunDirector) -> void:
+	for z: Zombie in director.alive_enemies():
+		if _homes.has(z):
+			z.global_transform = _homes[z]
+			z.health = z.max_health
+
+
+func _seconds(tree: SceneTree, seconds: float) -> void:
+	var clock := 0.0
+	while clock < seconds:
+		await tree.physics_frame
+		clock += 1.0 / Engine.physics_ticks_per_second
+
+
+## Freezes the weapon and saves the frame.
+func _save(tree: SceneTree, player: Player, fov: float, name: String) -> void:
+	_go(player, false)
+	await tree.process_frame
+	await tree.process_frame
+	await _grab(fov, name)
+
+
+## Saves the frame being drawn now (nothing is frozen).
+func _grab(fov: float, name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var file := "%s_fov%d_%s.png" % [String(_shot.path).get_basename(), int(fov), name]
+	var img: Image = _shot.get_viewport().get_texture().get_image()
+	img.save_png(file)
+	print("[st] saved %s (%dx%d)" % [file, img.get_width(), img.get_height()])
