@@ -347,7 +347,9 @@ def build_string_theory():
     braid_b = mat("Braid", "#b7262c", rough=0.7)
     tinsel = mat("Tinsel", "#ffcf4a", rough=0.24, metal=0.85, emit=0.5)
     tinsel_b = mat("TinselSilver", "#eef2ff", rough=0.2, metal=0.9, emit=0.35)
-    lit = [mat(f"FestoonLit{i}", c[0], rough=0.25, emit=4.2) for i, c in enumerate(COLOURS)]
+    # Lit at a strength that keeps each colour on a pedestal (no glow, no tone
+    # mapping); the view (string_theory_view.gd EMIT) drives it brighter in play.
+    lit = [mat(f"FestoonLit{i}", c[0], rough=0.25, emit=1.2) for i, c in enumerate(COLOURS)]
     dim = [mat(f"FestoonDim{i}", c[1], rough=0.16, metal=0.15) for i, c in enumerate(COLOURS)]
 
     handle = handle_parts(M, cream)
