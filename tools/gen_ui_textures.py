@@ -531,8 +531,8 @@ BADGE_DARK = "#170b22"
 BADGE_GOLD = "#ffc94f"
 BADGE_SILVER = "#e4ebf7"
 
-## rim: the painted rim (levels 1-50) or the band inside the metal edge.
-## edge: the metal edge of the prestige tiers. top / side / studs: the trim.
+# rim: the painted rim (levels 1-50) or the band inside the metal edge.
+# edge: the metal edge of the prestige tiers. top / side / studs: the trim.
 BADGE_TIERS = [
     dict(rim="#35d8f0", face="#241d63"),
     dict(rim="#5be368", face="#1c2a5c", pin=True),
@@ -567,7 +567,7 @@ def badge_round(m, r):
     return blur((blur(m, r) > 0.5).astype(np.float64), 0.45)
 
 
-## The shield every tier shares, clockwise from its peak.
+# The shield every tier shares, clockwise from its peak.
 BADGE_SHIELD = [(80.0, 30.0), (140.0, 47.0), (140.0, 101.0), (80.0, 152.0), (20.0, 101.0), (20.0, 47.0)]
 
 

@@ -117,11 +117,14 @@ func _show_xp(value: float) -> void:
 func _show_level_texts(xp: int) -> void:
 	var lvl := Progression.level_for_xp(xp)
 	if lvl >= Progression.MAX_LEVEL:
-		_xp_label.text = "%s XP  ·  max level" % ProgStyle.num(xp)
+		_xp_label.text = "%s XP  ·  top level" % ProgStyle.num(xp)
 		_next_label.text = ""
 		return
 	_xp_label.text = "%s / %s XP" % [ProgStyle.num(xp - Progression.xp_for_level(lvl)), ProgStyle.num(Progression.xp_for_level(lvl + 1) - Progression.xp_for_level(lvl))]
-	_next_label.text = "Level %d: %s" % [lvl + 1, Progression.reward_text(lvl + 1)]
+	# Every level pays Tokens; most also give a weapon or a cosmetic.
+	var pay := "+%d %s" % [Progression.level_sparks(lvl + 1), Wallet.CURRENCY_SHORT]
+	var reward := Progression.reward_text(lvl + 1)
+	_next_label.text = "Level %d: %s" % [lvl + 1, pay if reward == "" else "%s  ·  %s" % [reward, pay]]
 
 
 func _on_level_reached(lvl: int) -> void:

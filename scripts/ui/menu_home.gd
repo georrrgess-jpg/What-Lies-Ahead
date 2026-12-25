@@ -406,7 +406,10 @@ func _refresh_news() -> void:
 func _career_card() -> Button:
 	if Progression.level() < Progression.MAX_LEVEL:
 		var next := Progression.level() + 1
-		var card := _news_card(null, "LEVEL %d  ·  %s XP TO GO" % [next, Wallet.format(Progression.xp_to_next())], Progression.reward_text(next), UiKit.AMBER, "career")
+		var reward := Progression.reward_text(next)
+		if reward == "":
+			reward = "+%d %s" % [Progression.level_sparks(next), Wallet.CURRENCY]
+		var card := _news_card(null, "LEVEL %d  ·  %s XP TO GO" % [next, Wallet.format(Progression.xp_to_next())], reward, UiKit.AMBER, "career")
 		card.find_child("Icon", true, false).add_child(_pinned_badge(next))
 		return card
 	var best: Dictionary = {}

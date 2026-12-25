@@ -106,6 +106,7 @@ func _ready() -> void:
 	if _follow:
 		_level = Progression.level()
 		Progression.level_up.connect(_on_level_up)
+		Progression.xp_changed.connect(_on_xp_changed)
 	_refresh()
 
 
@@ -147,3 +148,10 @@ func _on_level_up(new_level: int) -> void:
 	if is_visible_in_tree():
 		flash()
 		UiFx.pulse(self, 1.25)
+
+
+## Keeps the number right when the XP is set outright (the dev menu).
+func _on_xp_changed(_xp: int) -> void:
+	if _follow and Progression.level() != _level:
+		_level = Progression.level()
+		_refresh()

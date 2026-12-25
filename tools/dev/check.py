@@ -32,6 +32,11 @@ Exit status 0 when every check passed. Suites:
             the frame strips and grip sheets to look at (tools/throw_sheet.gd,
             then sheet.py), and a bot clear of Prize Pier on Standard throwing
             every throwable in turn (--throws=all)
+  cap       the level cap of 100: each test profile (fresh, level50, veteran,
+            level40) from load to menu with scripts/dev/cap_probe.gd (its level,
+            the Tokens the cap rise pays once, the LEVEL CAP 100 card, the
+            Career road in chapters), the layout probe part way up the road
+            (level 69) and a bot clear of Prize Pier that levels up to 70
 """
 import argparse
 import datetime
@@ -116,7 +121,7 @@ def suites(args, out):
     s = {}
     imp = Check("import", godot(["--import"]), lambda log: (True, "imported"), timeout=1200)
     s["boot"] = [
-        Check("boot menu", godot(["--quit-after", "600"]), no_script_errors, timeout=600, profile="level40"),
+        Check("boot menu", godot(["--quit-after", "600"]), no_script_errors, timeout=600, profile="veteran"),
         Check("boot level", godot(["--fixed-fps", "60", "--", "--autoplay=clear", "--level=prize_pier", "--max-seconds=20"]),
               no_script_errors, timeout=600, profile="level40"),
     ]
@@ -169,6 +174,20 @@ def suites(args, out):
         Check("rarity: bot prize_pier (Legendary kit)", godot(["--fixed-fps", "60", "--", "--autoplay=clear", "--level=prize_pier",
                                                                 "--difficulty=standard", "--wear=" + wear]),
               _rarity_bot, timeout=1500, profile="level40"),
+    ]
+    # The level cap of 100 (update 30): each test profile from load to menu
+    # (level, Tokens paid once, the LEVEL CAP 100 card, the Career road), the
+    # menus laid out part way up the road, and a clear that levels up past 50.
+    s["cap"] = [
+        Check(f"cap: {name} loads at {level}", godot(["--", "--shot=" + os.path.join(out, f"cap_{name}.png"), "--shot-scene=menu",
+                                                      "--shot-run=res://scripts/dev/cap_probe.gd", f"--shot-fixture={name}",
+                                                      f"--shot-expect={level},{paid},{card}"]),
+              has(r"\[cap\] DONE (\d+) checks, (\d+) failed", lambda m: m.group(2) == "0"), timeout=1500, profile=name)
+        for name, level, paid, card in (("fresh", 1, 0, 0), ("level50", 50, 0, 1), ("veteran", 69, 6950, 1), ("level40", 100, 22375, 1))
+    ] + [
+        Check("cap: layout probe at level 69", s["ui"][0].cmd, s["ui"][0].passed, timeout=2400, profile="veteran"),
+        Check("cap: bot prize_pier levels up to 70", godot(["--fixed-fps", "60", "--", "--autoplay=clear", "--level=prize_pier", "--difficulty=standard"]),
+              has(r"\[dev\] RESULT victory=(\w+).*? level=(\d+)", lambda m: m.group(1) == "true" and int(m.group(2)) >= 70), timeout=1500, profile="veteran"),
     ]
     s["release"] = s["boot"] + s["ui"] + s["economy"] + s["sound"] + [bot("prize_pier", None, "standard", "bot prize_pier")]
     for item in args.suites:
