@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SoundMix" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/sound_mix.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+sound_category = Dictionary[StringName, StringName]({
+&"crd_": &"handling",
+&"crd_fire": &"weapon",
+&"crd_fire_b": &"weapon",
+&"crd_fire_c": &"weapon",
+&"crd_sun_cast": &"weapon",
+&"crd_moon_cast": &"weapon",
+&"crd_star_cast": &"weapon",
+&"crd_sun_burst": &"impact",
+&"crd_moon_hush": &"impact",
+&"crd_star_hit": &"impact"
+})
+sound_trim_db = Dictionary[StringName, float]({
+&"crd_sun_cast": -3.0,
+&"crd_moon_cast": -3.0,
+&"crd_star_cast": -3.0,
+&"crd_sun_burst": -3.0,
+&"crd_equip": 3.0,
+&"crd_jester": -2.0,
+&"crd_hum": -17.0
+})

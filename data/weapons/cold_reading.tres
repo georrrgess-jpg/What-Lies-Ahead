@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/requirement.gd" id="2"]
+[ext_resource type="PackedScene" path="res://art/models/cold_reading.glb" id="3"]
+[ext_resource type="Script" path="res://scripts/weapons/reloads/cold_reading_reload.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/weapons/views/cold_reading_view.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/weapons/modes/cold_reading_mode.gd" id="6"]
+
+[sub_resource type="Resource" id="unlock"]
+script = ExtResource("2")
+kind = 1
+amount = 61
+
+[resource]
+script = ExtResource("1")
+id = &"cold_reading"
+sort_order = 140
+category = "Fortune Dealer"
+slot_class = "secondary"
+display_name = "Cold Reading"
+role = "A fortune teller's card pistol with a crystal ball where the hammer should be. FIRE deals the top card of a nine-card deck, dead straight, three a second; AIM steadies it for heads. Six cards in every deck are plain. One is The Sun: it bursts in a flare and leaves what it catches burning. One is The Moon: the zombie it strikes and every one near it stand moonstruck for a moment. One is The Star: it flies through three zombies and hits twice as hard. The ball, and the sign under the crosshair, always show the card that is next, so keep each fated card for the zombie that deserves it. A reload is a reshuffle: tap reload to throw a bad deal away. Plain cards are modest, heavies only slow under the Moon and bosses ignore it."
+unlock = SubResource("unlock")
+magazine_size = 9
+reserve_start = 63
+reserve_max = 90
+reload_time = 1.9
+emergency_recharge_interval = 1.0
+automatic = false
+fire_interval = 0.3
+damage = 66.0
+pellets = 1
+spread_degrees = 0.25
+spread_bloom = 0.5
+spread_bloom_max = 1.4
+spread_recovery = 7.0
+max_range = 45.0
+falloff_start = 45.0
+falloff_end = 60.0
+falloff_min_scale = 1.0
+headshot_multiplier = 1.7
+boss_damage_scale = 0.85
+knockback = 0.9
+projectile_speed = 60.0
+projectile_fuse = 0.75
+projectile_size = 0.1
+seek_cone_degrees = 2.0
+ads_fov_scale = 0.78
+ads_time = 0.16
+ads_spread_scale = 0.3
+ads_depth = 0.1
+first_shot_accurate = true
+reticle_style = "dot"
+recoil_kick = 1.3
+recoil_yaw = 0.3
+view_kick = 0.05
+shake = 0.1
+tracer_color = Color(0.72, 0.52, 1, 1)
+tracer_width = 0.04
+viewmodel = ExtResource("3")
+view_position = Vector3(0.2, -0.205, -0.46)
+view_rotation_degrees = Vector3(0, 0, -2)
+reload_script = ExtResource("4")
+view_script = ExtResource("5")
+fire_sound = &"crd_fire"
+reload_sound = &"crd_reload"
+empty_sound = &"empty_click"
+equip_sound = &"crd_equip"
+fire_pitch_variance = 0.05
+move_speed_scale = 1.0
+equip_time = 0.3
+tracer_style = &"none"
+mode_script = ExtResource("6")
+rank_xp = PackedInt32Array(600, 1500, 3000, 5000, 7500)
