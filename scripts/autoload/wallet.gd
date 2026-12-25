@@ -7,7 +7,7 @@ extends Node
 ## The zombies hoard the arcade's tokens: every one carries a token it took
 ## from the midway. Popping a zombie drops its token, and the player banks
 ## it. Tokens are earned by playing (kills, waves, clears, level-ups, mastery,
-## contracts, leftover tickets) and spent in the shop on cosmetics that are
+## contracts, Ascension stars, leftover tickets) and spent in the shop on cosmetics that are
 ## for sale (CosmeticItem.price > 0). They never buy power: weapons and
 ## anything that changes combat come from progression.
 ##
@@ -51,6 +51,8 @@ func _ready() -> void:
 	Events.run_finished.connect(settle)
 	Progression.level_up.connect(_on_level_up)
 	Mastery.rank_up.connect(_on_rank_up)
+	Mastery.lap_rank_up.connect(func(weapon: WeaponData, rank: int, _stars: int): _on_rank_up(weapon, rank))
+	Mastery.ascended.connect(_on_ascended)
 
 
 func _sec() -> Dictionary:
@@ -167,3 +169,8 @@ func _on_level_up(new_level: int) -> void:
 
 func _on_rank_up(_weapon: WeaponData, rank: int) -> void:
 	earn(rules.rank_sparks(rank), &"mastery")
+
+
+## The ASCEND press pays the star's Tokens (Mastery.ascend saves the profile).
+func _on_ascended(_weapon: WeaponData, stars: int) -> void:
+	earn(rules.star_sparks_for(stars), &"mastery")

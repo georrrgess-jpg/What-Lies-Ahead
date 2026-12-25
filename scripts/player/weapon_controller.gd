@@ -840,7 +840,7 @@ func _apply_hits(hits: Dictionary, data: WeaponData) -> Array:
 		var zombie: Zombie = entry["zombie"]
 		if not is_instance_valid(zombie) or zombie.is_dead():
 			continue
-		var scale := StatusEffects.damage_scale(zombie) * damage_multiplier * target_scale(data, zombie)
+		var scale := StatusEffects.damage_scale(zombie) * damage_scale_of(data) * target_scale(data, zombie)
 		var dmg := float(entry["damage"]) * scale
 		# A blast that hit both head and body: armour sees each part separately.
 		var heads := int(entry["heads"])
@@ -852,6 +852,14 @@ func _apply_hits(hits: Dictionary, data: WeaponData) -> Array:
 		any_kill = any_kill or killed
 		any_head = any_head or bool(entry["head"])
 	return [any_hit, any_kill, any_head]
+
+
+## The damage factor of a hit dealt by `data`: the run's multiplier (station
+## boost, Endless bench) times the dealing weapon's own Star Power, so a
+## projectile that lands after a weapon switch keeps its own weapon's bonus.
+## Lingering effects that deal their own damage (a puddle, a whirl) use it too.
+func damage_scale_of(data: WeaponData) -> float:
+	return damage_multiplier * (Mastery.damage_scale(data.id) if data else 1.0)
 
 
 ## `data`'s damage share against `z`: boss_damage_scale on a boss,

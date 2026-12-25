@@ -28,6 +28,8 @@ extends Node
 ##                        --throwable=<id> it carries that one; --throws=all
 ##                        carries every throwable in turn
 ##   --sight=<id>         every weapon wears this sight for the session (data/cosmetics/sights)
+##   --ascension=<0-5>    every weapon holds this many Ascension stars for the run (Star
+##                        Power included; docs/ASCENSION.md), in memory only
 ##   --god                bot takes no damage (for flow tests, not for tuning)
 ##   --then=retry|menu|next   after the results screen, press Retry / Main Menu /
 ##                        Next World once
@@ -121,6 +123,8 @@ var _tutorial: TutorialBot
 var _endless: EndlessBot
 var _throws: ThrowBot
 var scene_override := ""
+## Stars every weapon holds for this run (--ascension=), or -1 when not asked.
+var _ascension_stars := -1
 
 
 func _ready() -> void:
@@ -183,6 +187,8 @@ func _ready() -> void:
 			snap_until = arg.trim_prefix("--snap-until=")
 		elif arg.begins_with("--wear="):
 			_wear(arg.trim_prefix("--wear=").split(","))
+		elif arg.begins_with("--ascension="):
+			_ascension(int(arg.trim_prefix("--ascension=")))
 		elif arg == "--dump-profile":
 			print("[dev] PROFILE recovered_from_bad_save=%s data=%s" % [Profile.recovered_from_bad_save, JSON.stringify(Profile.data)])
 			get_tree().quit.call_deferred()
@@ -922,6 +928,17 @@ func _tap(action: String) -> void:
 	get_tree().create_timer(0.05, true, true).timeout.connect(func(): _set_held(action, false))
 
 
+# --- ascension ---------------------------------------------------------------------
+
+## --ascension=<0-5>: every weapon holds that many Ascension stars for this
+## run (Star Power included), in memory only. The run's log says what the
+## weapons held: "[dev] ASCENSION stars=5 scale=x1.10".
+func _ascension(star_count: int) -> void:
+	_ascension_stars = clampi(star_count, 0, Mastery.max_stars())
+	for w in GameData.weapons():
+		DevTools.set_stars(w, _ascension_stars, false)
+
+
 # --- results ---------------------------------------------------------------------
 
 func _after_run() -> void:
@@ -948,6 +965,11 @@ func _after_run() -> void:
 				_director.enemies_remaining()])
 		for line in rows:
 			print("[dev]   ", line)
+		if _ascension_stars >= 0:
+			var held := PackedStringArray()
+			for row in r["weapons"]:
+				held.append("%s=%d(x%.2f)" % [row["weapon"].id, row["stars"], Mastery.damage_scale(row["weapon"].id)])
+			print("[dev] ASCENSION stars=%d scale=x%.2f weapons %s" % [_ascension_stars, 1.0 + Mastery.curve.star_damage * _ascension_stars, " ".join(held)])
 		if _endless:
 			_endless.report(false)
 		if use_ads:

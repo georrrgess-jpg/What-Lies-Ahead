@@ -342,7 +342,7 @@ func spiral_velocity(z: Zombie) -> Vector3:
 func _spin_damage(z: Zombie) -> void:
 	var dmg := WHIRL_TICK_DAMAGE * Soak.damage_scale(z) * StatusEffects.damage_scale(z)
 	if is_instance_valid(controller):
-		dmg *= controller.damage_multiplier
+		dmg *= controller.damage_scale_of(weapon)
 	if dmg < z.health:
 		z.health -= dmg
 		return

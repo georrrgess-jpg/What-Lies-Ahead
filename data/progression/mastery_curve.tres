@@ -56,3 +56,7 @@ tiers = Array[ExtResource("2")]([SubResource("bronze"), SubResource("silver"), S
 headshot_bonus = 0.5
 multi_kill_bonus = 12
 longshot_bonus = 10
+star_names = PackedStringArray("Opening Act", "Crowd Favourite", "Main Attraction", "Showstopper", "Five-Star Act")
+star_damage = 0.02
+star_color = Color(1, 0.788, 0.235, 1)
+star_highlight = Color(1, 0.949, 0.69, 1)
