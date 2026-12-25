@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/requirement.gd" id="2"]
+[ext_resource type="PackedScene" path="res://art/models/star_turn.glb" id="3"]
+[ext_resource type="Script" path="res://scripts/weapons/reloads/star_turn_reload.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/weapons/views/star_turn_view.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/weapons/modes/star_turn_mode.gd" id="6"]
+
+[sub_resource type="Resource" id="unlock"]
+script = ExtResource("2")
+kind = 1
+amount = 73
+
+[resource]
+script = ExtResource("1")
+id = &"star_turn"
+sort_order = 122
+category = "Orrery Rifle"
+display_name = "Star Turn"
+role = "A toy planetarium built into a marksman rifle: three brass rings turn round a little sun, and the six glass planets riding them are its magazine. FIRE flings the next planet down the open barrel, hard and dead straight; AIM lays the rings flat under the sights for a closer, steadier look. A planet that strikes a zombie stays as its moon: it circles that zombie for five seconds and knocks every other zombie it sweeps through, up to three moons round one host and six in the sky. When the host falls its moons swing over to the nearest zombie, or fly off through the crowd. Start an orbit in the middle of a pack. Six shots at a deliberate pace, and a lone boss has nobody for its moons to hit."
+unlock = SubResource("unlock")
+slot_class = "primary"
+magazine_size = 6
+reserve_start = 42
+reserve_max = 60
+reload_time = 2.4
+emergency_recharge_interval = 5.0
+automatic = false
+fire_interval = 0.55
+damage = 150.0
+pellets = 1
+spread_degrees = 0.0
+spread_bloom = 0.0
+spread_bloom_max = 0.0
+max_range = 90.0
+falloff_start = 90.0
+falloff_end = 100.0
+falloff_min_scale = 1.0
+headshot_multiplier = 1.6
+boss_damage_scale = 0.8
+knockback = 4.0
+projectile_speed = 80.0
+projectile_gravity = 0.0
+projectile_fuse = 1.125
+projectile_size = 0.07
+ads_fov_scale = 0.7
+ads_time = 0.2
+ads_spread_scale = 0.0
+ads_depth = 0.1
+first_shot_accurate = true
+reticle_style = "circle"
+recoil_kick = 3.6
+recoil_yaw = 0.4
+view_kick = 0.12
+shake = 0.24
+tracer_color = Color(1, 0.82, 0.36, 1)
+tracer_width = 0.05
+view_position = Vector3(0.2, -0.25, -0.45)
+view_rotation_degrees = Vector3(0, 0, -2)
+reload_script = ExtResource("4")
+view_script = ExtResource("5")
+fire_sound = &"stt_fire"
+reload_sound = &"stt_reload"
+empty_sound = &"stt_dry"
+fire_pitch_variance = 0.03
+move_speed_scale = 0.92
+equip_time = 0.5
+equip_sound = &"stt_equip"
+tracer_style = &"none"
+impact_style = &"spark"
+viewmodel = ExtResource("3")
+mode_script = ExtResource("6")
+rank_xp = PackedInt32Array(600, 1500, 3000, 5000, 7500)
