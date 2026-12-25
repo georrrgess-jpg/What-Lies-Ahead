@@ -16,8 +16,8 @@ extends MeleeView
 ##           as it charges; the lamps light up along the cable with the charge
 ##   heavy   brought over the top and cracked straight down the lane, every
 ##           lamp lit; three lamps pop one after another from the tip
-##   equip   the knife switch is thrown, the coils drop off the hook, the
-##           lamps come on one by one and the cable is flicked out in a test
+##   equip   the knife switch is thrown, the lamps come on one by one in
+##           the coils, which drop off the hook and are flicked out in a test
 ##           crack
 ##
 ## After a lash the cable falls slack and is gathered back on to the hook.
@@ -103,12 +103,13 @@ const SWAY_ARM := 0.25
 const SWAY_SPRING := Vector2(58.0, 5.5)
 const SWAY_CARRY := 0.3
 const SWAY_MAX := 0.16
-## The equip (seconds after the weapon is taken): the switch is thrown, the
+## The equip (seconds after the weapon is taken): the switch is thrown and
+## the lamps come on one by one in the coils as they rise into view, the
 ## coils drop, the test crack is thrown and lands, and the cable is let go.
 const EQUIP_SWITCH := 0.12
-const EQUIP_DROP := 0.16
-const EQUIP_CRACK := Vector2(0.52, 0.76)
-const EQUIP_END := 0.86
+const EQUIP_DROP := 0.56
+const EQUIP_CRACK := Vector2(0.62, 0.86)
+const EQUIP_END := 0.96
 const EQUIP_TIP := Vector3(0.06, -0.4, -2.5)
 ## Degrees the knife switch stands open before it is thrown.
 const SWITCH_OPEN := 58.0
@@ -146,9 +147,10 @@ const GLOW_FOLLOW := 22.0
 ## Seconds the tip lamp stays dark after a crack, and the seconds between the heavy's three pops.
 const TIP_DARK := 0.5
 const POP_GAP := 0.075
-## A lit lamp's emission against the model's (at no glow, at full), its halo's
+## A lit lamp's emission energy in play (at no glow, at full; in menus the
+## model keeps its own, which holds its colour on a pedestal), its halo's
 ## size against its glass (at no glow, at full) and strength at full glow.
-const EMIT := Vector2(0.22, 0.6)
+const EMIT := Vector2(0.92, 2.5)
 const HALO_SIZE := Vector2(3.6, 6.4)
 const HALO_STRENGTH := 0.42
 ## A crack's burst of light at the tip: how much bigger and stronger the tip's halo gets, and its fade (1/s).
@@ -411,7 +413,7 @@ func _lay(view: WeaponView, mode: StringTheoryMode, anchor: Vector3, hook: Vecto
 			rope.lay_whirl(anchor, WHIRL_AXIS.normalized(), _whirl, deg_to_rad(WHIRL_CONE), WHIRL_LAG)
 			return WHIRL_FOLLOW
 	if view.is_inspecting():
-		var trick := tricks.lay(rope, anchor, down, _handle_point(view))
+		var trick := tricks.lay(rope, anchor)
 		if trick != Vector2.ZERO:
 			# Let go by the trick, the cable is gathered straight back on to the hook.
 			_rested = GATHER_WAIT
@@ -457,6 +459,11 @@ func _lash_time(mode: MeleeMode, contact: float) -> float:
 ## The middle of the grip in the view's space.
 func _handle_point(view: WeaponView) -> Vector3:
 	return view.global_transform.affine_inverse() * _handle.global_position
+
+
+## Lamp `i`'s glass in the model's own space (where a trick's sparks start).
+func lamp_point(view: WeaponView, i: int) -> Vector3:
+	return view.model.global_transform.affine_inverse() * (view.global_transform * _glass[i])
 
 
 ## Where the lash in progress lands its tip (the view's space).
@@ -638,7 +645,7 @@ func _show_lights() -> void:
 		var colour: Color = GOLD if gold else LAMPS[(BULBS - 1 - i) % LAMPS.size()]
 		var m := _lit_mats[i]
 		if m:
-			m.emission_energy_multiplier = _lit_energy[i] * lerpf(EMIT.x, EMIT.y, k)
+			m.emission_energy_multiplier = lerpf(EMIT.x, EMIT.y, k) if _live else _lit_energy[i]
 			if gold or m.emission != colour:
 				m.emission = colour
 				m.albedo_color = colour

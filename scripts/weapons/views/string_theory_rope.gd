@@ -11,7 +11,8 @@ extends RefCounted
 ##              lies in one arc from the hand over on to the target, tip first
 ##   lay_whirl  the heavy's wind-up, whirled on a cone over the head
 ##   lay_slack  let go: down from the hand and out along the ground
-##   lay_points any shape a trick gives
+##   lay_helix  a trick: the cable wound into a corkscrew
+##   lay_skip   a trick: an arc turned like a skipping rope
 ##
 ## follow() moves the points towards the guide in fixed STEP steps, the near
 ## end quicker than the far end, so the cable trails, settles and sways the
@@ -128,21 +129,20 @@ func end() -> Vector3:
 
 ## The coils at rest: from `anchor` (the gland) into `hook`, three coils
 ## hanging along `down` in planes that face along `across` (fanned), and the
-## tail. `bulge` pushes the lead out, clear of the handle. A trick hangs the
-## coils somewhere else: `lead` metres of cable reach it, the coils `shrink`.
-func lay_coil(anchor: Vector3, hook: Vector3, down: Vector3, across: Vector3, bulge: Vector3, lead := LEAD, shrink := 1.0) -> void:
+## tail. `bulge` pushes the lead out, clear of the handle.
+func lay_coil(anchor: Vector3, hook: Vector3, down: Vector3, across: Vector3, bulge: Vector3) -> void:
 	var out := down.cross(across)
 	for i in SEGMENTS + 1:
 		var s := i * SEG
-		if s <= lead:
-			var t := s / lead
+		if s <= LEAD:
+			var t := s / LEAD
 			var mid := (anchor + hook) * 0.5 + bulge
 			goal[i] = anchor * (1.0 - t) * (1.0 - t) + mid * 2.0 * t * (1.0 - t) + hook * t * t
 			continue
-		s -= lead
+		s -= LEAD
 		var placed := false
 		for k in LOOPS.size():
-			var c: float = LOOPS[k] * shrink
+			var c: float = LOOPS[k]
 			if s <= c:
 				var a := deg_to_rad(float(LOOP_FAN[k]))
 				var side := across * cos(a) + out * sin(a)
@@ -269,9 +269,3 @@ func lay_slack(anchor: Vector3, down: Vector3, ahead: Vector3, side: Vector3, dr
 		if below > 0.0:
 			at -= down * below
 		goal[i + 1] = at
-
-
-## Any shape: `points` (SEGMENTS + 1 of them) in the view's space.
-func lay_points(points: PackedVector3Array) -> void:
-	for i in mini(points.size(), SEGMENTS + 1):
-		goal[i] = points[i]

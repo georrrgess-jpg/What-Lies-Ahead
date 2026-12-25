@@ -13,9 +13,12 @@ extends RefCounted
 ## Saves <shot>_fov<deg>_<moment>.png: swing = rest, cock, roll, contact,
 ## after, slack; heavy = whirl (twice), over, crack, follow; equip = five
 ## frames of the draw; inspect and rare = seven frames of each inspect; rest
-## = the coil alone. Sets may be listed with commas. --shot-low=1 uses the Low
-## graphics preset (no glow). Zombies are healed and put back between sets,
-## and cannot be killed unless --shot-tough=0.
+## = the coil alone; gimmick = the lash (roll, contact) and the heavy's crack
+## against a crowd and against a bruiser, with glow and then on the Low
+## graphics preset (it stages its own zombies). Sets may be listed with
+## commas. --shot-low=1 uses the Low graphics preset (no glow) throughout.
+## Zombies are healed and put back between sets, and cannot be killed unless
+## --shot-tough=0.
 
 ## [input held, phase, share of it, name] in the order they are frozen.
 const SETS := {
@@ -35,11 +38,24 @@ const SETS := {
 		["", MeleeMode.Phase.HEAVY, 0.4, "follow"],
 	],
 }
+## The gimmick set: who stands in front of the whip ([name, enemy ids, metres apart]),
+## how far away, and the moments caught of each.
+const STAGES := [
+	["crowd", "tourist_shambler,lifeguard_runner,tourist_shambler", "1.25"],
+	["bruiser", "boardwalk_bruiser", "1.0"],
+]
+const STAGE_DIST := "4.3"
+const GIMMICK := [
+	["fire", MeleeMode.Phase.LIGHT, 0.26, "roll"],
+	["fire", MeleeMode.Phase.LIGHT, 0.37, "contact"],
+	["aim", MeleeMode.Phase.WINDUP, 1.0, ""],
+	["", MeleeMode.Phase.HEAVY, 0.23, "crack"],
+]
 ## Seconds after the draw at which the equip set takes its frames.
-const EQUIP_TIMES := [0.1, 0.3, 0.55, 0.74, 1.3]
+const EQUIP_TIMES := [0.3, 0.45, 0.56, 0.74, 0.86]
 ## Seconds into the inspect (the rare one) at which those sets take their frames.
 const INSPECT_TIMES := {
-	"inspect": [0.9, 1.5, 2.0, 2.6, 3.1, 3.6, 4.4],
+	"inspect": [0.9, 1.5, 2.0, 2.6, 3.05, 3.5, 4.4],
 	"rare": [0.8, 1.2, 1.6, 2.1, 2.5, 3.2, 4.2],
 }
 ## Seconds for the cable to be gathered and still after a set.
@@ -78,6 +94,9 @@ func run(shot: Node, director: RunDirector) -> void:
 			if INSPECT_TIMES.has(set_name):
 				await _inspect(tree, player, fov, set_name)
 				continue
+			if set_name == "gimmick":
+				await _gimmick(tree, director, player, fov)
+				continue
 			_restore(director)
 			shot._aim_at_nearest(director, player)
 			await _seconds(tree, SETTLE)
@@ -91,6 +110,42 @@ func run(shot: Node, director: RunDirector) -> void:
 			shot._press("fire", false)
 			shot._press("aim", false)
 	print("[st] done")
+
+
+## The lash and the heavy against each of STAGES, with glow and then without.
+func _gimmick(tree: SceneTree, director: RunDirector, player: Player, fov: float) -> void:
+	for low: bool in [false, true]:
+		Profile.data["settings"]["graphics"] = "low" if low else "high"
+		Settings.apply_all()
+		for stage: Array in STAGES:
+			_stage(director, player, stage[1], stage[2])
+			_shot._aim_at_nearest(director, player)
+			_go(player, true)
+			await _seconds(tree, SETTLE)
+			for moment: Array in GIMMICK:
+				_go(player, true)
+				await _freeze_at(tree, player, moment[0], moment[1], moment[2])
+				if moment[3] != "":
+					await _save(tree, player, fov, "%s_%s_%s" % [stage[0], "low" if low else "glow", moment[3]])
+			_go(player, true)
+			_shot._press("fire", false)
+			_shot._press("aim", false)
+
+
+## Clears the zombies and stages `ids` (commas) `gap` metres apart in front of the player.
+func _stage(director: RunDirector, player: Player, ids: String, gap: String) -> void:
+	for z: Zombie in director.alive_enemies():
+		z.queue_free()
+	director._alive.clear()
+	_homes.clear()
+	_shot.args["enemies"] = ids
+	_shot.args["enemy-gap"] = gap
+	_shot.args["enemy-dist"] = STAGE_DIST
+	_shot._stage_zombies(director, player)
+	for z: Zombie in director.alive_enemies():
+		_homes[z] = z.global_transform
+		z.max_health = 100000.0
+		z.health = z.max_health
 
 
 ## Away and back: the draw, frozen at EQUIP_TIMES.
@@ -110,7 +165,8 @@ func _equip(tree: SceneTree, player: Player, fov: float) -> void:
 ## The inspect (the rare one for the "rare" set), caught at INSPECT_TIMES as it plays.
 func _inspect(tree: SceneTree, player: Player, fov: float, set_name: String) -> void:
 	var view := player.view
-	view.inspect_force_rare = set_name == "rare"
+	var tricks: StringTheoryTricks = view._view_driver.tricks
+	tricks.force = StringTheoryTricks.Trick.SKIP if set_name == "rare" else StringTheoryTricks.Trick.CORKSCREW
 	_go(player, true)
 	await _seconds(tree, SETTLE)
 	if not view.inspect():
@@ -123,7 +179,7 @@ func _inspect(tree: SceneTree, player: Player, fov: float, set_name: String) -> 
 		await _grab(fov, "%s%d" % [set_name, i])
 	while view.is_inspecting():
 		await tree.process_frame
-	view.inspect_force_rare = false
+	tricks.force = -1
 
 
 ## Holds `action` until the melee mode is `share` of the way through `phase`

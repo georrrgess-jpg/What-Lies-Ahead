@@ -7,9 +7,9 @@ extends RefCounted
 ## view which lamps to hold dark or turn gold.
 ##
 ##   CORKSCREW  the handle is twirled and the cable winds into a turning
-##              corkscrew of light in front of the eye; it is caught and
-##              looped over the forearm, where one lamp is out: the thumb
-##              taps the plug twice, the lamp flickers and comes on
+##              corkscrew of light in front of the eye; it is caught back in
+##              its ring and held up, and the first lamp is out: the thumb
+##              taps the plug twice, the lamp buzzes, flickers and comes on
 ##   SKIP       (one inspect in RARE_ODDS) the whip is swung as a skipping
 ##              rope, two full loops of light round the eye; on the first
 ##              every lamp turns gold and stays gold for the rest of it
@@ -33,19 +33,16 @@ const SCREW_AXIS := Vector3(-0.78, 0.2, -0.3)
 const SCREW_RADIUS := 0.15
 const SCREW_PITCH := 0.3
 const SCREW_SPIN := 8.5
-## The loop over the forearm: until when (seconds), how far behind the grip
-## and below it the coils hang (view units), how much cable reaches them and
-## how much smaller the coils are.
-const ARM_UNTIL := 4.0
-const ARM_BACK := 0.2
-const ARM_DROP := 0.05
-const ARM_LEAD := 0.62
-const ARM_SHRINK := 0.86
-## The lamp that is out, when it goes out, the thumb's two taps and when it comes on.
-const DEAD_LAMP := 2
-const DEAD_FROM := 1.9
-const TAPS: Array[float] = [2.95, 3.25]
-const DEAD_ON := 3.4
+## The lamp that is out (the first out of the plug: the biggest, at the edge
+## of the coils), when it goes out, the thumb's two taps, when it starts to
+## flicker and when it comes on (st_tap's two taps, buzz and ding).
+const DEAD_LAMP := 0
+const DEAD_FROM := 2.15
+const TAPS: Array[float] = [3.0, 3.14]
+const DEAD_FLICKER := 3.2
+const DEAD_ON := 3.33
+## The sparks off the lamp as it comes on.
+const LAMP_SPARKS: Array[Color] = [Color(0.16, 0.9, 0.36), Color(0.8, 1.0, 0.85), Color(1, 1, 1)]
 ## The skipping rope: when it turns (seconds), where its far end is held
 ## (the view's space: off to the left, so the arc passes ahead of the eye,
 ## under it, behind it and over it), how far its middle trails (radians),
@@ -62,8 +59,10 @@ var trick: int = Trick.CORKSCREW
 ## How much faster than at rest the chaser runs along the lamps.
 var chase := 1.0
 
+## Dev captures: the Trick every inspect plays (-1: picked by chance).
+var force := -1
+
 var _rng := RandomNumberGenerator.new()
-var _force := -1
 var _view: WeaponView
 var _owner: Object
 var _rig: HandRig
@@ -77,7 +76,7 @@ func _init() -> void:
 	# Dev captures (scripts/dev/inspect_strip.gd): --shot-trick=<Trick> plays that trick every time.
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shot-trick="):
-			_force = int(arg.trim_prefix("--shot-trick="))
+			force = int(arg.trim_prefix("--shot-trick="))
 
 
 func setup(view: WeaponView, owner_view: Object) -> void:
@@ -88,8 +87,8 @@ func setup(view: WeaponView, owner_view: Object) -> void:
 ## Picks the next inspect's trick; returns its length (seconds).
 func choose() -> float:
 	var rare := _view != null and _view.inspect_force_rare
-	if _force >= 0:
-		trick = _force
+	if force >= 0 and force < LENGTHS.size():
+		trick = force
 	elif rare or _rng.randi_range(1, RARE_ODDS) == 1:
 		trick = Trick.SKIP
 	else:
@@ -147,14 +146,14 @@ func apply(v: WeaponView) -> void:
 			var a := t * SCREW_SPIN
 			turn = Vector3(9.0 * sin(a), 0.0, 9.0 * cos(a)) * k
 			wrist = Vector3(0.008 * cos(a), 0.008 * sin(a), 0.0) * k
-			# The catch: a dip of the hand as the cable comes round the forearm.
+			# The catch: a dip of the hand as the cable drops back into its ring.
 			var caught := WeaponInspect.hump(t, SCREW.y - 0.1, SCREW.y + 0.5)
 			turn += Vector3(-16.0, 0.0, 10.0) * caught
 			wrist += Vector3(0.0, -0.02, 0.0) * caught
 			chase = lerpf(1.0, 3.5, k)
 			var dead := t >= DEAD_FROM and t < DEAD_ON
-			# The second tap: it flickers before it holds.
-			if t >= TAPS[1] and t < DEAD_ON:
+			# After the second tap it flickers before it holds.
+			if t >= DEAD_FLICKER and t < DEAD_ON:
 				dead = fmod(t * 22.0, 2.0) < 1.0
 			_owner.set("dead_lamp", DEAD_LAMP if dead else -1)
 		Trick.SKIP:
@@ -171,25 +170,19 @@ func apply(v: WeaponView) -> void:
 
 
 ## Lays the cable for the trick now. Returns how fast (1/s) its near and far
-## end follow, or Vector2.ZERO while the trick leaves it on the hook.
-func lay(rope: StringTheoryRope, anchor: Vector3, down: Vector3, grip: Vector3) -> Vector2:
+## end follow, or Vector2.ZERO while the trick leaves it on the hook (before
+## it is thrown, and once it is caught).
+func lay(rope: StringTheoryRope, anchor: Vector3) -> Vector2:
 	if not _active:
 		return Vector2.ZERO
 	var t := _t
 	match trick:
 		Trick.CORKSCREW:
-			if t < SCREW.x or t >= ARM_UNTIL:
+			if t < SCREW.x or t >= SCREW.y:
 				return Vector2.ZERO
-			if t < SCREW.y:
-				var open := WeaponInspect.window(t, SCREW.x, SCREW.x + 0.5)
-				rope.lay_helix(anchor, SCREW_AXIS.normalized(), t * SCREW_SPIN, SCREW_RADIUS * lerpf(0.5, 1.0, open), SCREW_PITCH)
-				return Vector2(26.0, 12.0)
-			# Caught: the coils hang over the forearm, behind the grip.
-			var back := (grip - anchor).normalized()
-			var arm := grip + back * ARM_BACK + down * ARM_DROP
-			var across := down.cross(-arm.normalized()).normalized()
-			rope.lay_coil(anchor, arm, down, across, -arm.normalized() * 0.09 - down * 0.05, ARM_LEAD, ARM_SHRINK)
-			return Vector2(13.0, 7.0)
+			var open := WeaponInspect.window(t, SCREW.x, SCREW.x + 0.5)
+			rope.lay_helix(anchor, SCREW_AXIS.normalized(), t * SCREW_SPIN, SCREW_RADIUS * lerpf(0.5, 1.0, open), SCREW_PITCH)
+			return Vector2(26.0, 12.0)
 		Trick.SKIP:
 			if t < SKIP.x or t >= SKIP.y:
 				return Vector2.ZERO
@@ -223,7 +216,7 @@ func _hand(t: float) -> void:
 	var thumb := 1.0
 	if trick == Trick.CORKSCREW:
 		for at in TAPS:
-			thumb -= 0.75 * WeaponInspect.hump(t, at - 0.16, at + 0.02)
+			thumb -= 0.75 * WeaponInspect.hump(t, at - 0.1, at + 0.03)
 	_rig.set_curl(&"R", &"Thumb", clampf(thumb, 0.0, 1.0))
 
 
@@ -237,6 +230,9 @@ func _cues(v: WeaponView, t: float) -> void:
 				Sfx.play(&"st_slap", -12.0, 1.2)
 			if _passed(TAPS[0], t):
 				Sfx.play(&"st_tap", -6.0, 1.0)
+			if _passed(DEAD_ON, t):
+				var lamp: Vector3 = _owner.call("lamp_point", v, DEAD_LAMP)
+				v.spark_burst(lamp, Vector3.UP, LAMP_SPARKS, 9, 0.9, 0.4, 0.008)
 		Trick.SKIP:
 			if _passed(SKIP.x, t):
 				Sfx.play(&"st_skip", -7.0, 1.0)
