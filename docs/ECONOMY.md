@@ -391,7 +391,7 @@ Cell, 50 Grand Finale (animated finish, `finish_fireworks.gdshader`) and Living 
 
 **Levels 51-100** (update 30). No level below 50 costs one XP more or less than it did
 (the economy probe checks every one); past 50 the cost climbs in a straight line, so a
-level takes a typical player about two clears at 51 and three at 99. Level Arcade Tokens
+level takes a typical player about two clears at 51 and two and a half at 99. Level Arcade Tokens
 follow the same rule (305 at 51 up to 650 at 100: 22,375 for the fifty levels). The
 Career page shows the road in ten chapters of ten levels (`LevelChapters`): Opening Day,
 Penny Arcade, Sideshow Alley, Grand Parade, Main Event, then Midnight Midway 51-60,
