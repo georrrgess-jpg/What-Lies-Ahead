@@ -490,6 +490,10 @@ func stage(stage_name: String) -> void:
 	...                                           # set the moment up; awaited before the still
 ```
 
+A pad or the keyboard drives the gallery too: the first navigation press lands on the page
+tabs, down moves into the page (`--shot-kit=cards --shot-keys=ui_down,ui_right` prints where
+each press left the focus).
+
 A new widget is not done until it is in the gallery in every state, looked at full size at
 1600x900 and 960x540, and `python3 tools/dev/check.py ui` passes (the probe reports
 gallery pages as `kit/<page>`). Rules a widget must keep so that it passes anywhere:

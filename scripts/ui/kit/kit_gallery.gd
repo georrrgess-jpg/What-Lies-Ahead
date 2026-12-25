@@ -101,6 +101,28 @@ func _ready() -> void:
 	show_page(_first)
 
 
+## A pad or the keyboard drives the gallery, not the screen under it: with
+## nothing of the gallery focused (as it opens, so that a still shows the
+## page at rest), the first navigation press lands on the selected tab.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouse or KitDialog.open_count > 0 or not _is_navigation(event):
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus and is_ancestor_of(focus):
+		return
+	var tab := _tabs.button(_tabs.current)
+	if tab:
+		get_viewport().set_input_as_handled()
+		tab.grab_focus()
+
+
+func _is_navigation(event: InputEvent) -> bool:
+	for action in [&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_focus_next", &"ui_focus_prev"]:
+		if event.is_action_pressed(action):
+			return true
+	return false
+
+
 ## Shows the page `id` (see PAGES) and returns it.
 func show_page(id: StringName) -> KitGalleryPage:
 	if _page:
