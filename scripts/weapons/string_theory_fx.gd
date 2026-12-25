@@ -29,7 +29,7 @@ static func crack(parent: Node, at: Vector3, toward: Vector3, heavy: bool, on_zo
 	if parent == null or not parent.is_inside_tree():
 		return
 	var k := 1.0 if on_zombie else 0.55
-	WeaponFx.flash(parent, at, FLASH, (1.5 if heavy else 0.95) * k, 0.14)
+	WeaponFx.flash(parent, at, FLASH, (0.55 if heavy else 0.36) * k, 0.12)
 	ring(parent, at, (1.5 if heavy else 0.9) * k)
 	WeaponFx.burst(parent, at, toward, LAMPS, ((18 if heavy else 11) if on_zombie else 5), 5.0, 0.34, 0.04, 85.0)
 	WeaponFx.burst(parent, at, Vector3.UP, GLASS, 8 if on_zombie else 4, 2.6, 0.5, 0.022, 70.0, Vector3(0, -7.0, 0))
@@ -48,7 +48,7 @@ static func crack(parent: Node, at: Vector3, toward: Vector3, heavy: bool, on_zo
 static func pop(parent: Node, at: Vector3, toward: Vector3) -> void:
 	if not is_instance_valid(parent) or not parent.is_inside_tree():
 		return
-	WeaponFx.flash(parent, at, FLASH, 0.6, 0.12)
+	WeaponFx.flash(parent, at, FLASH, 0.26, 0.1)
 	ring(parent, at, 0.5)
 	WeaponFx.burst(parent, at, toward, LAMPS, 5, 3.6, 0.3, 0.032, 85.0)
 

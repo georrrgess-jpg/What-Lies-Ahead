@@ -12,8 +12,8 @@ const GOLD := Color(1.0, 0.82, 0.25)
 const CREAM := Color(1.0, 0.96, 0.86)
 const SHADOW := Color(0.08, 0.04, 0.03, 0.55)
 ## Pixels (at 1080p) from the crosshair down to the pip, and the pip's radius.
-const DROP := 27.0
-const RADIUS := 4.5
+const DROP := 26.0
+const RADIUS := 5.5
 ## Seconds the ring of a crack that landed lasts.
 const PULSE_TIME := 0.28
 
@@ -65,4 +65,4 @@ func _draw() -> void:
 	if _gold > 0.0:
 		for side: float in [-1.0, 1.0]:
 			var d := Vector2(side, 0.0)
-			draw_line(c + d * (r + 3.5 * s), c + d * (r + 3.5 * s + 6.0 * s * _gold), Color(GOLD, a * _gold), 2.0 * s, true)
+			draw_line(c + d * (r + 3.5 * s), c + d * (r + 3.5 * s + 9.0 * s * _gold), Color(GOLD, a * _gold), 2.5 * s, true)

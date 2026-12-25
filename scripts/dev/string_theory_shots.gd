@@ -11,10 +11,11 @@ extends RefCounted
 ##       [--shot-set=swing|heavy|rest|equip|inspect|rare|all] [--shot-fovs=60,100] [--shot-low=1]
 ##
 ## Saves <shot>_fov<deg>_<moment>.png: swing = rest, cock, roll, contact,
-## after, slack; heavy = whirl (twice), over, crack, after; equip = five
+## after, slack; heavy = whirl (twice), over, crack, follow; equip = five
 ## frames of the draw; inspect and rare = seven frames of each inspect; rest
 ## = the coil alone. Sets may be listed with commas. --shot-low=1 uses the Low
-## graphics preset (no glow). Zombies are healed and put back between sets.
+## graphics preset (no glow). Zombies are healed and put back between sets,
+## and cannot be killed unless --shot-tough=0.
 
 ## [input held, phase, share of it, name] in the order they are frozen.
 const SETS := {
@@ -31,7 +32,7 @@ const SETS := {
 		["aim", MeleeMode.Phase.WINDUP, 1.0, "whirl_b"],
 		["", MeleeMode.Phase.HEAVY, 0.14, "over"],
 		["", MeleeMode.Phase.HEAVY, 0.23, "crack"],
-		["", MeleeMode.Phase.HEAVY, 0.4, "after"],
+		["", MeleeMode.Phase.HEAVY, 0.4, "follow"],
 	],
 }
 ## Seconds after the draw at which the equip set takes its frames.
@@ -58,6 +59,10 @@ func run(shot: Node, director: RunDirector) -> void:
 		Settings.apply_all()
 	for z: Zombie in director.alive_enemies():
 		_homes[z] = z.global_transform
+		if shot._arg("tough", "1") == "1":
+			# They stand through every lash, so each set meets the same crowd.
+			z.max_health = 100000.0
+			z.health = z.max_health
 	var wanted := String(shot._arg("set", "swing"))
 	var sets: Array = ["equip", "swing", "heavy"] if wanted == "all" else Array(wanted.split(","))
 	for fov_text in String(shot._arg("fovs", "60,100")).split(","):

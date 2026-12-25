@@ -186,7 +186,8 @@ func _strike(heavy: bool) -> void:
 ## cracks first (the zombie in the band nearest the aim), then the nearest.
 func _sweep(heavy: bool) -> void:
 	var cap := HEAVY_TARGETS if heavy else data.melee_max_targets
-	if _struck.size() >= cap:
+	# Nothing lands before the contact moment: the tip is not there yet.
+	if not _connected or _struck.size() >= cap:
 		return
 	var found := _reachable(heavy)
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])

@@ -88,8 +88,8 @@ const COIL_FOLLOW := Vector2(24.0, 13.0)
 ## The whirl: its axis in the view (up, leaning forward and a little left), the
 ## cone (degrees), how far the far end trails (radians), the turn rate (rad/s)
 ## from no charge to full, and the rate with Reduce motion.
-const WHIRL_AXIS := Vector3(-0.12, 0.96, -0.26)
-const WHIRL_CONE := 60.0
+const WHIRL_AXIS := Vector3(-0.1, 0.93, -0.36)
+const WHIRL_CONE := 66.0
 const WHIRL_LAG := 1.3
 const WHIRL_SPIN := Vector2(7.0, 13.0)
 const WHIRL_CALM := 4.5
@@ -157,10 +157,10 @@ const CRACK_FADE := 9.0
 ## The ribbons: samples kept for each lamp (one every StringTheoryRope.STEP), the
 ## lamp speeds (view units a second) at which a ribbon starts and is fully lit,
 ## its width against the glass, and its brightness.
-const RIBBON_SAMPLES := 12
+const RIBBON_SAMPLES := 18
 const RIBBON_SPEED := Vector2(3.0, 11.0)
-const RIBBON_WIDTH := 1.9
-const RIBBON_ALPHA := 0.62
+const RIBBON_WIDTH := 3.0
+const RIBBON_ALPHA := 0.8
 ## Seconds between the faint buzzes and clinks at rest.
 const IDLE_SOUND := Vector2(5.0, 10.0)
 
@@ -380,7 +380,7 @@ func _lay(view: WeaponView, mode: StringTheoryMode, anchor: Vector3, hook: Vecto
 		MeleeMode.Phase.LIGHT:
 			_rested = 0.0
 			_gathered = 0.0
-			var t := maxf(0.0, mode.progress() - _lag)
+			var t := _lash_time(mode, LIGHT_CONTACT)
 			if t > LIGHT_CONTACT + LIGHT_HOLD:
 				rope.lay_slack(anchor, down, ahead, side, SLACK_DROP)
 				return SLACK_FOLLOW
@@ -394,7 +394,7 @@ func _lay(view: WeaponView, mode: StringTheoryMode, anchor: Vector3, hook: Vecto
 		MeleeMode.Phase.HEAVY:
 			_rested = 0.0
 			_gathered = 0.0
-			var t := maxf(0.0, mode.progress() - _lag)
+			var t := _lash_time(mode, HEAVY_CONTACT)
 			if t > HEAVY_CONTACT + HEAVY_HOLD:
 				rope.lay_slack(anchor, down, ahead, side, SLACK_DROP)
 				return SLACK_FOLLOW
@@ -444,6 +444,14 @@ func _lay(view: WeaponView, mode: StringTheoryMode, anchor: Vector3, hook: Vecto
 	rope.lay_coil(anchor, hook, hang, across, (anchor - _handle_point(view)).normalized() * 0.035)
 	var k := ease_in_out(_gathered)
 	return Vector2(lerpf(7.0, COIL_FOLLOW.x, k), lerpf(3.5, COIL_FOLLOW.y, k))
+
+
+## How far through its lash the cable is: the swing's own time held back by
+## the hit-stop, but never to before the contact once the mode has struck
+## (the tip is on the target on the frame the crack shows).
+func _lash_time(mode: MeleeMode, contact: float) -> float:
+	var t := maxf(0.0, mode.progress() - _lag)
+	return maxf(t, contact) if mode.progress() >= contact else t
 
 
 ## The middle of the grip in the view's space.
@@ -582,7 +590,7 @@ func _lights(view: WeaponView, mode: StringTheoryMode, delta: float) -> void:
 	match phase:
 		MeleeMode.Phase.LIGHT:
 			# Lit one after another from the handle: the last, at the tip, on the contact frame.
-			var t := maxf(0.0, mode.progress() - _lag)
+			var t := _lash_time(mode, LIGHT_CONTACT)
 			var reached := BULBS * pow(clampf(t / LIGHT_CONTACT, 0.0, 1.0), 1.4)
 			for i in BULBS:
 				_want[i] = 1.0 if float(i) < reached else UNLIT_GLOW
