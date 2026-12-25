@@ -22,6 +22,8 @@ extends SceneTree
 ## Script mode compiles this file before the autoloads exist, so it only uses
 ## untyped references to game classes. It never touches the real save.
 
+## The last level whose reward (a weapon or a cosmetic) is in the game.
+const REWARD_TRACK_END := 50
 const FIXTURES := "res://tools/fixtures/economy"
 const SCRATCH := "user://economy_probe.json"
 ## The dearest shop items that must each have their own price.
@@ -146,10 +148,12 @@ func _rules() -> void:
 	_check("rules: level 2 pays 60 Sparks, level 5 (milestone) 175, level 40 350, level 50 400",
 		[rules.level_sparks(2), rules.level_sparks(5), rules.level_sparks(40), rules.level_sparks(50)] == [60, 175, 350, 400])
 	var empty := []
-	for lvl in range(2, progression.MAX_LEVEL + 1):
+	# Levels 51-100 pay Sparks and four of them unlock weapons; their cosmetic rewards arrive
+	# with the second part of update 30, and this rule then covers every level again.
+	for lvl in range(2, REWARD_TRACK_END + 1):
 		if progression.level_weapons(lvl).is_empty() and progression.level_rewards(lvl).is_empty():
 			empty.append(lvl)
-	_check("rules: every level from 2 to %d gives a weapon or a cosmetic" % progression.MAX_LEVEL, empty.is_empty(), str(empty))
+	_check("rules: every level from 2 to %d gives a weapon or a cosmetic" % REWARD_TRACK_END, empty.is_empty(), str(empty))
 	_check_prices(rules)
 	var sections := []
 	for section in Shop.sections():

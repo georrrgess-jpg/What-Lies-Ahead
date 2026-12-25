@@ -283,6 +283,7 @@ sub and a longer tail, fast autos stay tight and sit under the big single shots
 | Swirl Smasher | Melee | Sugar shards | Level 25 | Giant rainbow swirl lollipop club; wide sweeps of 68 (0.75 s, up to four zombies in a 2.7 m, 65-degree cone, strong knockback); hold AIM (the candy spins up) and release for a smash up to 150 that cracks the candy: sugar shards slow every zombie within 3.2 m for up to 2.6 s and deal 18 to the others; heavies, alphas and bosses take 60% |
 | High Striker | Melee | Ground slam | Level 39 | The strongman mallet; very slow (90% move speed): a light swing of 98 every 1.0 s hits up to three zombies in 2.9 m; hold AIM to haul it overhead (the puck creeps up the scale) and release to slam the ground, up to 225 on a direct hit, while the puck rings the bell and the shock stuns (interrupts, slows 1.6 s) and hurts every zombie within 4.2 m; heavies, alphas and bosses take 60% |
 | Jester's Jinglestar | Melee | Encore | 500 melee kills | Court jester's flail: a star-ball bell on a simulated gold chain; figure-eight swings of 60 (0.68 s, three zombies, 2.85 m, 58°); hold AIM to whirl it overhead, release to slam up to 160; ENCORE: hits within 1.6 s stack 4 steps (7% faster each), and at full every hit rings a 3 m jingle shockwave (24); a miss or a pause resets it; heavies, alphas and bosses take 55% |
+| String Theory | Melee | Reach and spacing | Player level 52 | Festoon whip: a rope of fairground bulbs that reaches 4.6 m and catches up to three zombies; the last 1.3 m (the tip) cracks for far more damage and a stagger, the middle hits normally, and a slap at point-blank is weak; hold AIM for an overhead crack down a lane; heavies, alphas and bosses take 55% |
 | Pulse Pistol | Secondary | Precision | Start | Three body shots or two headshots drop a tourist; a rested shot flies dead centre |
 | Comet Hand Cannon | Secondary | Mid-range burst | Player level 2 | Three-round burst that knocks standard zombies out of their swing |
 | Dunk Tank | Secondary | Soak and push | Player level 7 | Full-auto water jet (under 24 m) that pierces one zombie and pushes; soaked zombies are slowed and take +25% damage from every weapon for 3 s |
@@ -300,6 +301,7 @@ sub and a longer tail, fast autos stay tight and sit under the big single shots
 | Flare Fun | Secondary | Fire and light | Clear Night Conservatory | Break-action flare pistol (135 a hit): each flare sets a zombie alight (the fire catches on its neighbours) and burns 5 s where it lands, lighting the area; snap-open reload; rare confetti inspect |
 | Kaleidoscope | Secondary | Prism hand cannon: a lobbed glass marble for 200 direct that bursts in a 3.2 m kaleidoscope nova (a rainbow mandala on the floor) and throws 6 homing prism shards that ricochet once; the best crowd-clearer of its tier | Clear Bone Catacombs | Brass and glass, its tube of coloured glass turns as it fires; 5-marble cartridge, 0.6 s a shot, 2.0 s reload; rare inspect blooms the kaleidoscope |
 | Loop-de-Loop | Primary (SMG) | The strongest SMG: Lift Hill ramps it from 11 to 20 shots a second while you hold the trigger, and at the crest every 6th round loops through the air into a second zombie for 1.5x | Player level 50 + clear Demolition Derby + 20,000 kills, or 25,000 Arcade Tokens | A coaster car with a neon loop-the-loop magazine of glowing carts (the carts are your ammo) that you aim through; mag 64; took level 50's Grand Finale finish (now in the Shop for 3,000) |
+| Light Fantastic | Primary (laser) | A laser light show: from the hip five coloured beams fan across the crowd (at most two count on one zombie); aim and the fan snaps shut into one white beam for single targets | Player level 86 | A stage-lighting truss with a mirror-ball magazine and five moving-head lamps; first-pass build from update 30 part one, polish and balance review continue in part two |
 | Grand Prize | Secondary | The best secondary in the game | Clear Demolition Derby | Gold-plated .50 hand cannon: one-shots regulars, two hits on bruisers; 7 rounds, a long ported barrel with marquee bulbs, heavy kick and a slow reload are its only cost; hologram-magazine reload; rare JACKPOT inspect |
 
 `python3 tools/balance_report.py` prints each weapon's time-to-kill, sustained DPS and
@@ -354,6 +356,15 @@ Pick and buy them in the Arsenal's **THROWABLES** category. They are data (`Thro
 item without cutting into it, the palm faces it and the joints stay within human limits.
 
 ## Progression, Arcade Tokens and the Shop
+
+**Update 30, part one.** The player level cap is 100 (levels 2-50 cost what they did; from 50 each
+level costs 21,400 XP plus 150 per level above 50). XP that a save banked past level 50 counts in full:
+on first load the Tokens for the new levels are paid once and a "LEVEL CAP 100" card says what
+changed. Levels 51-100 pay Tokens, and levels 52 and 86 unlock String Theory and Light Fantastic;
+their cosmetic rewards, two more weapons (Cold Reading at 61, Star Turn at 73) and the menu rebuild
+arrive in part two. **Ascension:** a weapon at mastery rank 10 can be ascended in the Arsenal, up to
+five stars. Nothing owned is reset; only the shown rank restarts. Each star gives that weapon +2%
+damage and pays Tokens. Rules and numbers: `docs/ASCENSION.md`.
 
 - **Prize Prints.** The **Prizes** page has five tabs: **Capsules** (the machine, with
   OPEN, OPEN 5 and BUY), **Collection**, **Trade-Up**, **Credit Counter** and **Odds &
