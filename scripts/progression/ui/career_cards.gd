@@ -7,6 +7,10 @@ extends RefCounted
 
 const ROAD_CARD := Vector2(172, 200)
 const MASTERY_CARD := Vector2(236, 150)
+## Height of the tier meter on a mastery card.
+const METER_HEIGHT := 10.0
+## Font size of a starred weapon's billing ("Crowd Favourite" beside the badge).
+const BILLING_SIZE := 18
 const CONTRACT_TILE := Vector2(210, 164)
 const MILESTONE_TILE := Vector2(54, 54)
 
@@ -186,10 +190,16 @@ static func milestone_tile(ch: Challenge) -> CareerTile:
 
 # --- weapon mastery -------------------------------------------------------------------
 
-## One weapon: tier badge, rank, progress to the next rank and what that
-## rank gives. Locked weapons say what unlocks them.
+## One weapon: rank badge, rank, the tier meter and what the next rank
+## gives. Locked weapons say what unlocks them. A weapon that holds Ascension
+## stars (docs/ASCENSION.md) wears them on its badge, with the rank of the
+## lap after them, and shows its billing and what it is climbing to; one
+## whose lap is full says it is ready to ascend.
 static func mastery_card(w: WeaponData) -> CareerTile:
-	var rank := Mastery.rank(w.id)
+	var rank := Mastery.lap_rank(w.id)
+	var held := Mastery.stars(w.id)
+	var ready := Mastery.can_ascend(w.id)
+	var great := Mastery.is_all_time_great(w.id)
 	var unlocked := GameData.is_weapon_unlocked(w)
 	var tier_color := ProgStyle.rank_color(rank)
 	var tile := CareerTile.make(MASTERY_CARD)
@@ -199,7 +209,7 @@ static func mastery_card(w: WeaponData) -> CareerTile:
 	head.add_theme_constant_override("separation", UiKit.GAP_S)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tile.body.add_child(head)
-	head.add_child(TierBadge.new(rank, 62.0))
+	head.add_child(RankBadge.for_weapon(w.id, 62.0))
 	var names := VBoxContainer.new()
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	names.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -211,21 +221,37 @@ static func mastery_card(w: WeaponData) -> CareerTile:
 	name.max_lines_visible = 2
 	name.add_theme_constant_override("line_spacing", -8)
 	names.add_child(name)
+	# A starred weapon is known by its billing (its badge shows the rank).
 	var standing := "Locked"
-	if unlocked:
+	if unlocked and held > 0:
+		standing = Mastery.ALL_TIME_GREAT if great else Mastery.billing(held)
+	elif unlocked:
 		standing = "Mastered" if rank >= Mastery.max_rank() else Mastery.rank_label(rank).capitalize()
-	var rank_label := UiKit.label(standing, UiKit.SIZE_SMALL, tier_color if rank > 0 else UiKit.MUTED, true)
+	var standing_color := tier_color if rank > 0 else UiKit.MUTED
+	var rank_label := UiKit.label(standing, BILLING_SIZE if unlocked and held > 0 else UiKit.SIZE_SMALL, StarRow.gold() if unlocked and held > 0 else standing_color, true)
 	rank_label.clip_text = true
 	names.add_child(rank_label)
 	tile.body.add_child(UiKit.filler())
-	var next := _next_reward(w.id, rank)
+	# Rank rewards are earned on the first lap; a starred weapon climbs to its next star.
+	var next := _next_reward(w.id, rank) if held <= 0 else null
 	var foot := "Fully mastered"
 	if not unlocked:
 		foot = w.unlock.describe() if w.unlock else "Locked"
+	elif great:
+		foot = "Prismatic stars"
+	elif ready:
+		foot = "Ready to ascend"
+	elif held >= Mastery.max_stars():
+		foot = "Next: %s" % Mastery.ALL_TIME_GREAT
+	elif held > 0:
+		foot = "Climbing to Star %s" % Mastery.star_number(held + 1)
 	elif next:
 		foot = "Rank %d: %s" % [next.requirement.amount, next.display_name]
-	tile.body.add_child(_meter(Mastery.rank_progress(w.id), tier_color if rank > 0 else UiKit.CYAN, ""))
-	var foot_label := UiKit.label(foot, UiKit.SIZE_SMALL, UiKit.AMBER if not unlocked else UiKit.MUTED)
+	var meter := TierMeter.make(Mastery.max_rank(), METER_HEIGHT)
+	meter.set_weapon(w.id)
+	tile.body.add_child(meter)
+	var foot_color := UiKit.AMBER if not unlocked else (StarRow.gold() if ready or great else UiKit.MUTED)
+	var foot_label := UiKit.label(foot, UiKit.SIZE_SMALL, foot_color)
 	foot_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	tile.body.add_child(foot_label)
 	tile.detail = _mastery_detail(w, rank, next, unlocked)
@@ -237,11 +263,18 @@ static func _mastery_detail(w: WeaponData, rank: int, next: CosmeticItem, unlock
 	if not unlocked:
 		return "%s  ·  %s to unlock it" % [w.display_name.to_upper(), w.unlock.describe() if w.unlock else "Locked"]
 	var parts := PackedStringArray([w.display_name.to_upper(), "%s kills" % Wallet.format(Mastery.kills(w.id))])
+	var held := Mastery.stars(w.id)
+	if held > 0:
+		parts.append("%d star%s, +%d%% damage" % [held, "" if held == 1 else "s", Mastery.star_power_percent(held)])
 	var ceiling := Mastery.rank_ceiling(rank)
-	if ceiling < 0:
-		parts.append("%s XP, fully mastered" % Wallet.format(Mastery.xp(w.id)))
+	if Mastery.can_ascend(w.id):
+		parts.append("ready to ascend in the Arsenal (Star %s): nothing is lost" % Mastery.star_number(held + 1))
+	elif ceiling < 0:
+		parts.append(Mastery.ALL_TIME_GREAT if held > 0 else "fully mastered")
 	else:
-		parts.append("%s / %s XP to rank %d" % [Wallet.format(Mastery.xp(w.id)), Wallet.format(ceiling), rank + 1])
+		parts.append("%s / %s XP to rank %d" % [Wallet.format(Mastery.lap_xp(w.id)), Wallet.format(ceiling), rank + 1])
+	if held > 0 or ceiling < 0:
+		parts.append("%s XP in all" % Wallet.format(Mastery.xp(w.id)))
 	if next:
 		parts.append("next: %s (%s)" % [next.display_name, next.slot_label().to_lower()])
 	return "  ·  ".join(parts)

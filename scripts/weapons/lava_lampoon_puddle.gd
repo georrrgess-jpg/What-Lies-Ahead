@@ -141,7 +141,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _burn_inside() -> void:
-	var dmg := BURN_DPS * TICK * controller.damage_multiplier
+	var dmg := BURN_DPS * TICK * controller.damage_scale_of(weapon)
 	var r := RADIUS * scale.x
 	for node in get_tree().get_nodes_in_group("zombies"):
 		var z := node as Zombie

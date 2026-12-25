@@ -114,7 +114,7 @@ static func source_of(it: CosmeticItem) -> Source:
 	match r.kind:
 		Requirement.Kind.PLAYER_LEVEL:
 			return Source.LEVEL
-		Requirement.Kind.WEAPON_RANK:
+		Requirement.Kind.WEAPON_RANK, Requirement.Kind.WEAPON_ASCENSION, Requirement.Kind.TOTAL_ASCENSIONS:
 			return Source.MASTERY
 		Requirement.Kind.LEVEL_CLEARED, Requirement.Kind.BEST_SCORE:
 			return Source.WORLD

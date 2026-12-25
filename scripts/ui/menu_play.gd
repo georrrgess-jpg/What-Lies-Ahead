@@ -696,7 +696,9 @@ func _fill_loadout() -> void:
 	for slot in 2:
 		var w := GameData.weapon(Loadout.slot(slot))
 		_plates[slot].set_value(w.display_name.to_upper() if w else "EMPTY")
-		_plates[slot].set_note("%s  ·  %s" % [w.category, UiKit.rank_name(Mastery.rank(w.id), w.max_rank()).capitalize()] if w else "")
+		# The rank as every screen shows it, behind its Ascension billing if it holds stars.
+		var rank_text := Mastery.standing(w.id) if w and Mastery.stars(w.id) > 0 else (UiKit.rank_name(Mastery.rank(w.id), w.max_rank()).capitalize() if w else "")
+		_plates[slot].set_note("%s  ·  %s" % [w.category, rank_text] if w else "")
 	var melee := GameData.weapon(Loadout.slot(2))
 	_melee_value.text = melee.display_name.to_upper() if melee else "NONE"
 	_melee_value.tooltip_text = _melee_value.text

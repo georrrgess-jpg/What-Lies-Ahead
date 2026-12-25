@@ -157,6 +157,10 @@ static func unlock_short(it: CosmeticItem) -> String:
 			return "Lv %d" % r.amount
 		Requirement.Kind.WEAPON_RANK:
 			return "Rank %d" % r.amount
+		Requirement.Kind.WEAPON_ASCENSION:
+			return "Star %s" % Mastery.star_number(r.amount)
+		Requirement.Kind.TOTAL_ASCENSIONS:
+			return "%d stars" % r.amount
 		Requirement.Kind.TOTAL_KILLS:
 			return "%s kills" % compact(r.amount)
 		Requirement.Kind.BEST_SCORE:
@@ -192,6 +196,10 @@ static func progress(it: CosmeticItem, weapon_id: StringName = &"") -> float:
 		Requirement.Kind.WEAPON_RANK:
 			var wid := r.target if r.target != &"" else weapon_id
 			return clampf(float(Mastery.rank(wid)) / goal, 0.0, 1.0) if wid != &"" else -1.0
+		Requirement.Kind.WEAPON_ASCENSION:
+			return clampf(float(_stars_towards(r, weapon_id)) / goal, 0.0, 1.0)
+		Requirement.Kind.TOTAL_ASCENSIONS:
+			return clampf(float(Mastery.total_stars()) / goal, 0.0, 1.0)
 		Requirement.Kind.CHALLENGE:
 			var ch := ChallengeBook.find(r.target)
 			if ch and (ch.scope == Challenge.Scope.ACCOUNT or weapon_id != &""):
@@ -216,11 +224,22 @@ static func progress_text(it: CosmeticItem, weapon_id: StringName = &"") -> Stri
 		Requirement.Kind.WEAPON_RANK:
 			var wid := r.target if r.target != &"" else weapon_id
 			return "Rank %d / %d" % [Mastery.rank(wid), r.amount] if wid != &"" else ""
+		Requirement.Kind.WEAPON_ASCENSION:
+			return "Stars %d / %d" % [_stars_towards(r, weapon_id), r.amount]
+		Requirement.Kind.TOTAL_ASCENSIONS:
+			return "Stars %d / %d" % [Mastery.total_stars(), r.amount]
 		Requirement.Kind.CHALLENGE:
 			var ch := ChallengeBook.find(r.target)
 			if ch and (ch.scope == Challenge.Scope.ACCOUNT or weapon_id != &""):
 				return "%s / %s" % [Wallet.format(ChallengeBook.progress(ch, weapon_id)), Wallet.format(ch.goal)]
 	return ""
+
+
+## Stars counted towards a "weapon at star N" requirement: the named
+## weapon's, else this weapon's, else (a title or banner) the most any holds.
+static func _stars_towards(r: Requirement, weapon_id: StringName) -> int:
+	var wid := r.target if r.target != &"" else weapon_id
+	return Mastery.stars(wid) if wid != &"" else Mastery.best_stars()
 
 
 ## 1500 -> "1,500", 25000 -> "25k": amounts that must fit on a card.

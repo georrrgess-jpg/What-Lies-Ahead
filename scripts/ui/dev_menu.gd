@@ -191,7 +191,7 @@ func _build_run(page: VBoxContainer) -> void:
 
 
 func _build_weapons(page: VBoxContainer) -> void:
-	page.add_child(UiKit.label("Unlock a weapon for good, as if you had bought it.", UiKit.SIZE_BODY, UiKit.MUTED))
+	page.add_child(UiKit.label("Unlock a weapon for good, as if you had bought it. MASTER fills its ten ranks; STARS sets its Ascension stars.", UiKit.SIZE_BODY, UiKit.MUTED))
 	var all := UiKit.soft_button("UNLOCK ALL WEAPONS", UiKit.SIZE_LABEL)
 	all.pressed.connect(func(): _say("%d weapons unlocked." % DevTools.grant_all_weapons()))
 	page.add_child(all)
@@ -207,6 +207,7 @@ func _build_weapons(page: VBoxContainer) -> void:
 			b.custom_minimum_size.x = 170
 			b.pressed.connect(func(): _say("%s unlocked." % w.display_name if DevTools.grant_weapon(w) else "%s is already yours." % w.display_name))
 			var row := _row(page, w.display_name, w.category)
+			_ascension_buttons(row, w)
 			row.add_child(b)
 			rows.append([row, w.display_name.to_lower()])
 			_syncs.append(func():
@@ -216,6 +217,29 @@ func _build_weapons(page: VBoxContainer) -> void:
 	search.text_changed.connect(func(text: String):
 		for r in rows:
 			r[0].visible = text.strip_edges() == "" or String(r[1]).contains(text.strip_edges().to_lower()))
+
+
+## Ascension: "Master weapon" fills the weapon's lap (ready to ascend) and
+## "Set stars" steps its stars 0 to 5 and round again.
+func _ascension_buttons(row: HBoxContainer, w: WeaponData) -> void:
+	var master := UiKit.soft_button("MASTER", UiKit.SIZE_BODY)
+	master.tooltip_text = "Master weapon: fills its ten ranks, ready to ascend."
+	master.custom_minimum_size.x = 150
+	master.pressed.connect(func():
+		var added := DevTools.master_weapon(w)
+		_say("%s mastered (+%d XP)." % [w.display_name, added] if added > 0 else "%s is already at the top of its lap." % w.display_name))
+	row.add_child(master)
+	var stars := UiKit.soft_button("STARS 0", UiKit.SIZE_BODY)
+	stars.tooltip_text = "Set stars: steps its Ascension stars from 0 to %d." % Mastery.max_stars()
+	stars.custom_minimum_size.x = 150
+	stars.pressed.connect(func():
+		var next := (Mastery.stars(w.id) + 1) % (Mastery.max_stars() + 1)
+		DevTools.set_stars(w, next)
+		_say("%s: %d star%s (%s)." % [w.display_name, next, "" if next == 1 else "s", Mastery.standing(w.id)]))
+	row.add_child(stars)
+	_syncs.append(func():
+		stars.text = "STARS %d" % Mastery.stars(w.id)
+		master.disabled = Mastery.lap_rank(w.id) >= Mastery.max_rank())
 
 
 func _build_account(page: VBoxContainer) -> void:

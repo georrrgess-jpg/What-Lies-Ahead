@@ -4,15 +4,22 @@ extends HBoxContainer
 ## per slot (primary, secondary, melee) with its key and name. The held one is
 ## a dark plate outlined in its weapon colour; the others are dimmed and show
 ## their own ammo (a melee weapon has none). The held chip pops when the
-## player switches. An empty slot has no chip.
+## player switches. An empty slot has no chip. A weapon that holds Ascension
+## stars (docs/ASCENSION.md) wears them after its name: the held chip all of
+## them, with a glowing socket once its next star is ready; a stowed chip one
+## star and their number.
 
 const DIM := Color(0.62, 0.6, 0.72)
+## Height of the Ascension stars on a chip.
+const STAR_SIZE := 16.0
 
 var _weapons: WeaponController
 var _rows: Array[PanelContainer] = []
 var _keys: Array[Label] = []
 var _names: Array[Label] = []
 var _ammo: Array[Label] = []
+var _stars: Array[StarRow] = []
+var _star_counts: Array[Label] = []
 ## Per slot: [held plate, stowed plate, held key cap, stowed key cap].
 var _boxes: Array[Array] = []
 var _active := -1
@@ -40,6 +47,14 @@ func _ready() -> void:
 		var name_label := UiKit.label("", 26, Color.WHITE, true)
 		name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		h.add_child(name_label)
+		var stars := StarRow.make(STAR_SIZE, 0)
+		stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(stars)
+		_stars.append(stars)
+		var count := UiKit.label("", 20, StarRow.gold(), true)
+		count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		h.add_child(count)
+		_star_counts.append(count)
 		var ammo := UiKit.label("", 22, UiKit.CREAM, true)
 		ammo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		h.add_child(ammo)
@@ -62,6 +77,12 @@ func bind(weapons: WeaponController) -> void:
 	_weapons = weapons
 	weapons.slots_changed.connect(func(_s, _a): refresh())
 	weapons.ammo_changed.connect(func(_m, _r): _refresh_ammo())
+	Mastery.lap_mastered.connect(_on_lap_mastered)
+	refresh()
+
+
+## A weapon's lap filled in play: its chip shows the star that is ready.
+func _on_lap_mastered(_weapon: WeaponData, _stars_held: int) -> void:
 	refresh()
 
 
@@ -87,6 +108,14 @@ func refresh() -> void:
 		_names[i].text = w.display_name.to_upper()
 		_names[i].add_theme_font_size_override("font_size", 28 if active else 21)
 		_names[i].add_theme_color_override("font_color", accent.lerp(Color.WHITE, 0.6) if active else Color(1, 1, 1, 0.85))
+		var held := Mastery.stars(w.id)
+		if active:
+			_stars[i].set_weapon(w.id)
+		else:
+			_stars[i].set_stars(mini(held, 1), Mastery.is_all_time_great(w.id))
+		_stars[i].visible = held > 0 or (active and Mastery.can_ascend(w.id))
+		_star_counts[i].text = str(held)
+		_star_counts[i].visible = not active and held > 1
 		# The held weapon's ammo is the big counter; the other shows its own here.
 		_ammo[i].visible = not active and not w.is_melee()
 		_shown_ammo[i] = Vector2i(-1, -1)

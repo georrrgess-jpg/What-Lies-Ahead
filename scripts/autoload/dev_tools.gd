@@ -274,6 +274,38 @@ func grant_all_cosmetics() -> int:
 	return count
 
 
+# --- Ascension (saved) --------------------------------------------------------
+
+## Brings the weapon's shown rank to the top, ready to ascend, through the
+## real grant (rank rewards and rank Tokens come with it). Returns the XP added.
+func master_weapon(w: WeaponData) -> int:
+	var short := maxi(0, Mastery.lap_length() - Mastery.lap_xp(w.id))
+	if short > 0:
+		Mastery.grant(w.id, short, 0)
+	Profile.save_profile()
+	changed.emit()
+	return short
+
+
+## Sets the weapon's Ascension stars (0 to Mastery.max_stars()) without the
+## press: lifetime XP is raised to what the stars need (it never goes down)
+## and nothing is paid. `save` false keeps it to this session (the bot).
+func set_stars(w: WeaponData, count: int, save := true) -> void:
+	count = clampi(count, 0, Mastery.max_stars())
+	# No stars on a weapon that has none changes nothing (and writes nothing).
+	if count == 0 and Mastery.stars(w.id) == 0:
+		return
+	var entry: Dictionary = Profile.data["mastery"].get(String(w.id), {"xp": 0, "kills": 0})
+	entry["xp"] = maxi(int(entry.get("xp", 0)), count * Mastery.lap_length())
+	Profile.data["mastery"][String(w.id)] = entry
+	Mastery.set_saved_stars(w.id, count)
+	# What the stars unlock is owned from now on, not news for the next run.
+	Cosmetics.check_new_unlocks()
+	if save:
+		Profile.save_profile()
+	changed.emit()
+
+
 # --- the DEV chip and the FPS counter ----------------------------------------
 
 func _refresh_badge() -> void:

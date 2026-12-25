@@ -1145,6 +1145,7 @@ func _grant(weapon_id: StringName, xp: int, kills: int) -> void:
 			"xp": 0, "kills": 0,
 			"xp_before": Mastery.xp(weapon_id),
 			"rank_before": Mastery.rank(weapon_id),
+			"lap_rank_before": Mastery.lap_rank(weapon_id),
 			"unlocks": [],
 		}
 	var stats: Dictionary = _run_stats[weapon_id]
@@ -1189,6 +1190,12 @@ func result() -> Dictionary:
 			"rank_before": int(stats["rank_before"]),
 			"rank_after": Mastery.rank(w.id),
 			"unlocks": stats["unlocks"],
+			# Ascension: the shown (lap) rank and the stars, for the results rows.
+			"stars": Mastery.stars(w.id),
+			"lap_rank_before": int(stats["lap_rank_before"]),
+			"lap_rank_after": Mastery.lap_rank(w.id),
+			"lap_xp_after": Mastery.lap_xp(w.id),
+			"can_ascend": Mastery.can_ascend(w.id),
 		})
 	return {
 		"victory": state == State.CLEARED,

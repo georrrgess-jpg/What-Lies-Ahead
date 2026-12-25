@@ -42,6 +42,9 @@ extends Resource
 ## Mastery rank R pays base + per_rank * R.
 @export var rank_sparks_base := 10
 @export var rank_sparks_per_rank := 10
+## Ascension: what the ASCEND press pays for star 1, 2, 3... (a star past the
+## end of the list pays the last amount).
+@export var star_sparks: PackedInt32Array = PackedInt32Array([250, 500, 750, 1000, 1250])
 
 @export_group("Shop")
 ## Price ladder by CosmeticItem.Rarity (COMMON, RARE, EPIC, LEGENDARY, MASTERY):
@@ -75,6 +78,13 @@ func level_sparks(level: int) -> int:
 
 func rank_sparks(rank: int) -> int:
 	return rank_sparks_base + rank_sparks_per_rank * rank
+
+
+## Sparks the ASCEND press pays for star `star` (1-based).
+func star_sparks_for(star: int) -> int:
+	if star < 1 or star_sparks.is_empty():
+		return 0
+	return star_sparks[mini(star, star_sparks.size()) - 1]
 
 
 ## Level-clear Sparks for the world at `world_index` (0 = the first world).

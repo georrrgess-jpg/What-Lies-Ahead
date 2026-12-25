@@ -213,6 +213,9 @@ func check_new_unlocks() -> Array[CosmeticItem]:
 			continue
 		# Weapon-agnostic mastery items unlock separately for every weapon.
 		var per_weapon := it.requirement.kind == Requirement.Kind.WEAPON_RANK and it.requirement.target == &""
+		# Ascension: a weapon cosmetic "at star N" unlocks on each weapon in turn
+		# (a title or banner at star N unlocks once, with the first weapon there).
+		per_weapon = per_weapon or (it.requirement.kind == Requirement.Kind.WEAPON_ASCENSION and it.requirement.target == &"" and it.is_weapon_slot())
 		var contexts: Array = [&""]
 		if per_weapon:
 			contexts = GameData.weapons().map(func(w): return w.id)

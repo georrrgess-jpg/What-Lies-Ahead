@@ -27,7 +27,11 @@ Exit status 0 when every check passed. Suites:
   level=ID  spawn probe, stuck probe, the invisible-wall scan (colliders with
             nothing drawn on them, listed for review), a bot run (clear, or
             Endless to --endless-wave) and a screenshot
-  release   boot, ui, economy, sound and a bot clear of Prize Pier on Standard
+  release   boot, ui, economy, ascension, sound and a bot clear of Prize Pier on Standard
+  ascension the Ascension rules (tools/ascension_probe.gd) on a fresh save, a
+            level-40 save and a save that holds stars, Star Power through the
+            real hit path (scripts/dev/ascension_run_probe.gd) and a bot clear
+            of Prize Pier on Standard with five stars (--ascension=5)
   throwables  the grip audit of every throwable and pose (tools/throw_grip_audit.gd),
             the frame strips and grip sheets to look at (tools/throw_sheet.gd,
             then sheet.py), and a bot clear of Prize Pier on Standard throwing
@@ -189,7 +193,21 @@ def suites(args, out):
         Check("cap: bot prize_pier levels up to 70", godot(["--fixed-fps", "60", "--", "--autoplay=clear", "--level=prize_pier", "--difficulty=standard"]),
               has(r"\[dev\] RESULT victory=(\w+).*? level=(\d+)", lambda m: m.group(1) == "true" and int(m.group(2)) >= 70), timeout=1500, profile="veteran"),
     ]
-    s["release"] = s["boot"] + s["ui"] + s["economy"] + s["sound"] + [bot("prize_pier", None, "standard", "bot prize_pier")]
+    # Ascension (docs/ASCENSION.md): the rules on an old save, a level-40 save and a save
+    # that holds stars; Star Power through the real hit path; a bot clear with five stars.
+    def ascension_rules(profile):
+        return Check(f"ascension: rules ({profile} save)", godot(["--script", "res://tools/ascension_probe.gd"]),
+                     has(r"\[ascension\] DONE (\d+) checks, (\d+) failed", lambda m: m.group(2) == "0"), timeout=600, profile=profile)
+    s["ascension"] = [
+        ascension_rules("fresh"), ascension_rules("level40"), ascension_rules("mastered"),
+        Check("ascension: star power (hit path)", godot(["--fixed-fps", "60", "--", "--shot=" + os.path.join(out, "starpower.png"), "--shot-scene=level",
+                                                         "--shot-zombies=0", "--shot-run=res://scripts/dev/ascension_run_probe.gd"]),
+              has(r"\[starpower\] DONE (\d+) checks, (\d+) failed", lambda m: m.group(2) == "0"), timeout=900, profile="level40"),
+        Check("ascension: bot prize_pier (5 stars)", godot(["--fixed-fps", "60", "--", "--autoplay=clear", "--level=prize_pier", "--difficulty=standard",
+                                                            "--weapon=ion_carbine", "--ascension=5"]),
+              _ascension_bot, timeout=1500, profile="level40"),
+    ]
+    s["release"] = s["boot"] + s["ui"] + s["economy"] + s["ascension"] + s["sound"] + [bot("prize_pier", None, "standard", "bot prize_pier")]
     for item in args.suites:
         if item.startswith("weapon="):
             w = item.split("=", 1)[1]
@@ -246,6 +264,13 @@ def _rarity_bot(log):
     counts = re.findall(r"(\w+)=(\d+)", tally[-1]) if tally else []
     counted = bool(counts) and all(int(n) > 0 for _, n in counts)
     return ok and counted, (detail[:90] + "  tally " + (tally[-1] if tally else "missing"))[:200]
+
+
+def _ascension_bot(log):
+    """A bot clear with five Ascension stars: a victory, and the weapons held the stars."""
+    ok, detail = has(r"\[dev\] RESULT victory=(\w+).*?min_hp=(\d+)", lambda m: m.group(1) == "true")(log)
+    held = re.findall(r"\[dev\] ASCENSION stars=(\d+) scale=x([\d.]+)", log)
+    return ok and bool(held) and held[-1][0] == "5", (detail[:110] + "  " + (f"stars={held[-1][0]} x{held[-1][1]}" if held else "no ASCENSION line"))[:200]
 
 
 def _throw_bot(log):

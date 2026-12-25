@@ -175,16 +175,20 @@ func _on_visibility() -> void:
 		sync_motion()
 
 
-## The rarity gem with its tier pips (a Mastery item: its rank), over a
-## bottom corner of a card's picture; its tooltip names the rarity.
+## The rarity gem with its tier pips (a Mastery item: its rank, or the
+## Ascension star it takes), over a bottom corner of a card's picture; its
+## tooltip names the rarity.
 class RarityGem:
 	extends Control
 
 	const GEM := 20.0
 	## Pip spacing.
 	const STEP := 9.0
+	## Room the drawn Ascension star takes before its number.
+	const STAR_LEAD := 20.0
 	var _rarity := 0
 	var _rank := 0
+	var _star := 0
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_PASS
@@ -193,13 +197,18 @@ class RarityGem:
 	func show_rarity(it: CosmeticItem) -> void:
 		_rarity = int(it.rarity)
 		_rank = 0
+		_star = 0
 		if it.rarity == CosmeticItem.Rarity.MASTERY and it.requirement and it.requirement.kind == Requirement.Kind.WEAPON_RANK:
 			_rank = it.requirement.amount
+		elif it.rarity == CosmeticItem.Rarity.MASTERY and it.requirement and it.requirement.kind == Requirement.Kind.WEAPON_ASCENSION:
+			_star = it.requirement.amount
 		tooltip_text = RarityFrame.caption(_rarity)
 		var pips: int = PIPS[_rarity]
 		var lead := pips * STEP
 		if _rank > 0:
 			lead = UiKit.display_font().get_string_size("R%d" % _rank, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 12.0
+		elif _star > 0:
+			lead = UiKit.display_font().get_string_size(str(_star), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + STAR_LEAD + 7.0
 		size.x = GEM + 6.0 + lead
 		queue_redraw()
 
@@ -236,6 +245,16 @@ class RarityGem:
 			draw_rect(plate, UiKit.INK)
 			draw_rect(plate.grow(-1.5), col.darkened(0.55))
 			draw_string(font, Vector2(plate.position.x + 5.0, c.y + 6.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, col.lerp(Color.WHITE, 0.3))
+		elif _star > 0:
+			# The Ascension star it takes: a drawn star and its number.
+			var font := UiKit.display_font()
+			var text := str(_star)
+			var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+			var plate := Rect2(x - 1.0, c.y - 9.0, w + STAR_LEAD + 5.0, 18.0)
+			draw_rect(plate, UiKit.INK)
+			draw_rect(plate.grow(-1.5), StarRow.gold().darkened(0.62))
+			StarRow.draw_star(self, Vector2(plate.position.x + 10.0, c.y), 7.5)
+			draw_string(font, Vector2(plate.position.x + STAR_LEAD, c.y + 6.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, StarRow.gold().lerp(Color.WHITE, 0.3))
 
 	static func _diamond(c: Vector2, r: float) -> PackedVector2Array:
 		return PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)])

@@ -20,6 +20,7 @@ milestone_every = 5
 milestone_sparks = 100
 rank_sparks_base = 10
 rank_sparks_per_rank = 10
+star_sparks = PackedInt32Array(250, 500, 750, 1000, 1250)
 prices = PackedInt32Array(250, 750, 1500, 3000, 0)
 price_step = 250
 featured_count = 4

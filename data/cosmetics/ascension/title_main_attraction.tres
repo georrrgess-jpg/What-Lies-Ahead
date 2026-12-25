@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CosmeticItem" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/cosmetic_item.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/requirement.gd" id="2"]
+
+[sub_resource type="Resource" id="req"]
+script = ExtResource("2")
+kind = 24
+amount = 3
+
+[resource]
+script = ExtResource("1")
+id = &"title_main_attraction"
+display_name = "Main Attraction"
+description = "Ascended a weapon to three stars. Its name is on the posters now."
+slot = &"title"
+rarity = 4
+requirement = SubResource("req")
+colors = PackedColorArray(1, 0.788, 0.235, 1)
+sort_order = 10803

@@ -18,6 +18,12 @@ extends RefCounted
 ##                save -> reload the profile, keys (F, 1 / 2, LB / RB, arrows)
 ##   data         mastery at 0 and at max rank, longest name and description,
 ##                locked weapons (a fresh profile has many)
+##   ascension    at every size, a weapon with a star and the next one ready
+##                (the fullest details panel: stars, ASCEND, its note, EQUIP);
+##                ASCEND shows only on a ready weapon, asks first (click, G),
+##                Esc cancels, a press adds one star, pays it, keeps the rank,
+##                the XP and the rewards, and plays the ceremony (a key skips
+##                it, DONE closes it); a veteran presses up to five stars
 ## Run (headless is enough; on a real display the window itself is resized):
 ##
 ##   godot --headless --path . -- --profile=<scratch copy> --shot=/tmp/x.png \
@@ -32,6 +38,8 @@ const SIZES: Array[Vector2i] = [
 ## Card count the dock should show at each of SIZES.
 const CARDS := [6, 6, 5, 5, 4]
 const SLACK := 2.0
+## Least height (canvas px) the description keeps when ASCEND is showing.
+const ABOUT_ROOM := 90.0
 const YAWS := [0.0, 0.8, 1.6, 2.4, 3.2, 4.0, 4.8, 5.6]
 
 var _tree: SceneTree
@@ -186,6 +194,7 @@ func _check_size(cards: int) -> void:
 		await _check_buttons()
 		await _check_cards(slot)
 	await _check_framing()
+	await _check_ascend_layout()
 
 
 ## The five regions: inside the window, apart from one another.
@@ -334,6 +343,52 @@ func _model_margin(preview: ArsenalPreview) -> float:
 	return least
 
 
+## The fullest details panel at this size: the equipped primary holding a
+## star with its next one ready (star line, STAR POWER pill, ASCEND, its note).
+func _check_ascend_layout() -> void:
+	var w := GameData.weapon(Loadout.slot(Loadout.PRIMARY))
+	var m: Dictionary = Profile.data["mastery"]
+	var before = m.get(String(w.id))
+	m[String(w.id)] = {"xp": Mastery.lap_length() * 2, "kills": 0}
+	Mastery.set_saved_stars(w.id, 1)
+	_page._switch_category(Loadout.PRIMARY)
+	await _reselect(w)
+	await _settle(0.2)
+	var details := _page.details()
+	var ascend := details.ascend_button()
+	var stars := details.find_child("Stars", true, false) as StarRow
+	var ok := ascend.is_visible_in_tree() and _rect(details).grow(SLACK).encloses(_rect(ascend))
+	ok = ok and not _rect(ascend).grow(-SLACK).intersects(_rect(details.equip_button()))
+	ok = ok and stars.is_visible_in_tree() and stars.held() == 1 and _rect(details).grow(SLACK).encloses(_rect(stars))
+	_check(ok, "ascend-layout", "%s in %s" % [_rect(ascend), _rect(details)])
+	var about := details.find_child("AboutScroll", true, false) as Control
+	_check(about.size.y >= ABOUT_ROOM, "ascend-about-room", "%.0f px" % about.size.y)
+	var card := _page.dock().card(w.id)
+	var card_tag := card.find_child("AscendTag", true, false) as Control
+	ok = card_tag.is_visible_in_tree() and _rect(card).grow(SLACK).encloses(_rect(card_tag))
+	for other in ["EquippedTag", "CardName"]:
+		var c := card.find_child(other, true, false) as Control
+		ok = ok and not (c.is_visible_in_tree() and _rect(c).grow(-SLACK).intersects(_rect(card_tag)))
+	_check(ok, "ascend-card-tag", "%s in %s" % [_rect(card_tag), _rect(card)])
+	_check_regions()
+	_check_labels()
+	await _check_buttons()
+	Mastery.set_saved_stars(w.id, 0)
+	if before == null:
+		m.erase(String(w.id))
+	else:
+		m[String(w.id)] = before
+	await _reselect(w)
+
+
+## Shows `w` again after its saved data changed.
+func _reselect(w: WeaponData) -> void:
+	_page._weapon = null
+	await _select(w)
+	_page._refresh_states()
+	await _frames(2)
+
+
 # --- resizing while open -----------------------------------------------------------------------
 
 func _check_live_resize() -> void:
@@ -370,6 +425,7 @@ func _check_interactions() -> void:
 	await _check_equip_states()
 	await _check_equip_persists()
 	await _check_mastery_ends()
+	await _check_ascension()
 	await _check_long_text()
 	await _check_locked()
 	_check(_page.find_child("CoachAnchor", true, false) != null, "coach-anchor")
@@ -632,6 +688,111 @@ func _check_mastery_ends() -> void:
 		_check(rank == want, "mastery-%s" % ("zero" if xp == 0 else "max"), rank)
 		_check_labels()
 		_check_regions()
+
+
+## Ascension on the equipped primary: when ASCEND shows, the question, the
+## press and what it leaves, the ceremony, and a veteran's five presses.
+func _check_ascension() -> void:
+	var w := GameData.weapon(Loadout.slot(Loadout.PRIMARY))
+	var id := String(w.id)
+	var m: Dictionary = Profile.data["mastery"]
+	var lap := Mastery.lap_length()
+	var details := _page.details()
+	var button := details.ascend_button()
+	Mastery.set_saved_stars(w.id, 0)
+	m[id] = {"xp": lap - 1, "kills": 7}
+	await _reselect(w)
+	_check(not button.is_visible_in_tree() and not Mastery.can_ascend(w.id), "ascend-hidden-below-top")
+	await _key(KEY_G)
+	await _settle(0.2)
+	_check(KitDialog.open_count == 0, "ascend-key-needs-ready")
+	m[id] = {"xp": lap + 500, "kills": 7}
+	await _reselect(w)
+	var note := details.find_child("AscendNote", true, false) as Label
+	var tier_ok := false
+	for l in details.find_children("*", "Label", true, false):
+		tier_ok = tier_ok or ((l as Label).text == "READY TO ASCEND" and _visible_in(l))
+	_check(button.is_visible_in_tree() and button.text == "ASCEND  ·  STAR I" and _visible_in(note) and note.text.contains("kept") and tier_ok,
+		"ascend-ready", button.text)
+	_click(_rect(button).get_center())
+	await _settle(0.4)
+	var question := _find_ascension(AscensionConfirm) as AscensionConfirm
+	_check(question != null and KitDialog.open_count == 1 and Mastery.stars(w.id) == 0, "ascend-asks-first")
+	await _action(&"ui_cancel")
+	await _settle(0.4)
+	_check(KitDialog.open_count == 0 and Mastery.stars(w.id) == 0 and _find_ascension(AscensionConfirm) == null, "ascend-cancel")
+	var tokens := Wallet.balance()
+	var owned := _owned_rank_rewards(w.id)
+	await _key(KEY_G)
+	await _settle(0.4)
+	question = _find_ascension(AscensionConfirm) as AscensionConfirm
+	_check(question != null, "ascend-key-G")
+	if question == null:
+		return
+	_click(_rect(question.yes_button()).get_center())
+	await _settle(0.5)
+	var ceremony := _find_ascension(AscensionCeremony) as AscensionCeremony
+	var rank := (details.find_child("MasteryRank", true, false) as Label).text
+	var kept := Mastery.rank(w.id) == w.max_rank() and Mastery.xp(w.id) == lap + 500 and Mastery.kills(w.id) == 7 and _owned_rank_rewards(w.id) == owned
+	_check(Mastery.stars(w.id) == 1 and kept, "ascend-adds-star-keeps-all", "stars %d rank %d xp %d" % [Mastery.stars(w.id), Mastery.rank(w.id), Mastery.xp(w.id)])
+	_check(Wallet.balance() == tokens + Wallet.rules.star_sparks_for(1), "ascend-pays-star", "%d -> %d" % [tokens, Wallet.balance()])
+	_check(rank == "MASTERY  %d / %d" % [Mastery.lap_rank(w.id), w.max_rank()] and Mastery.lap_rank(w.id) == 1, "ascend-lap-rank", rank)
+	_check(int(Profile.section("ascension")["stars"].get(id, 0)) == 1 and (Profile.section("ascension")["log"] as Array).size() == 1, "ascend-saved")
+	_check(ceremony != null and not ceremony.is_settled() and KitDialog.open_count == 1, "ascend-ceremony-plays")
+	if ceremony == null:
+		return
+	await _key(KEY_SPACE)
+	await _settle(0.2)
+	_check(ceremony.is_settled() and _visible_in(ceremony.done_button()), "ascend-ceremony-skips")
+	_click(_rect(ceremony.done_button()).get_center())
+	await _settle(0.5)
+	_check(KitDialog.open_count == 0 and _find_ascension(AscensionCeremony) == null, "ascend-ceremony-closes")
+	var card := _page.dock().card(w.id)
+	var card_stars := card.find_child("Stars", true, false) as StarRow
+	_check(not button.is_visible_in_tree() and (details.find_child("Stars", true, false) as StarRow).held() == 1
+		and card_stars.is_visible_in_tree() and card_stars.held() == 1 and not (card.find_child("AscendTag", true, false) as Control).visible,
+		"ascend-button-gone")
+	_check_labels()
+	_check_regions()
+	# A veteran: XP for every star already banked, pressed one after another
+	# (the last under Reduce motion: no show, the last frame at once).
+	m[id] = {"xp": lap * (Mastery.max_stars() + 1), "kills": 7}
+	await _reselect(w)
+	for star in range(2, Mastery.max_stars() + 1):
+		var calm := star == Mastery.max_stars()
+		Profile.data["settings"]["reduce_motion"] = calm
+		var show := _page._ascend(w)
+		await _frames(3)
+		if show and calm:
+			_check(show.is_settled(), "ascend-calm-ceremony")
+		if show:
+			show.close()
+		await _settle(0.4)
+	Profile.data["settings"]["reduce_motion"] = false
+	_check(Mastery.stars(w.id) == Mastery.max_stars() and Mastery.is_all_time_great(w.id) and not button.is_visible_in_tree() and KitDialog.open_count == 0,
+		"ascend-five-stars", "%d stars" % Mastery.stars(w.id))
+	_check(_page._ascend(w) == null and Mastery.stars(w.id) == Mastery.max_stars(), "ascend-stops-at-five")
+	_check_labels()
+	_check_regions()
+	await _check_buttons()
+
+
+## The open Ascension overlay of class `kind` (the question or the ceremony), or null.
+func _find_ascension(kind: Script) -> Node:
+	for layer in _tree.root.find_children("*", "CanvasLayer", true, false):
+		for child in layer.get_children():
+			if is_instance_of(child, kind) and not child.is_queued_for_deletion() and not layer.is_queued_for_deletion():
+				return child
+	return null
+
+
+## How many of the weapon's rank rewards the player owns.
+func _owned_rank_rewards(weapon_id: StringName) -> int:
+	var n := 0
+	for it in Mastery.rank_track(weapon_id):
+		if Cosmetics.is_owned(it, weapon_id):
+			n += 1
+	return n
 
 
 ## The longest name and the longest description.

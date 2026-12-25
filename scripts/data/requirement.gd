@@ -17,6 +17,10 @@ enum Kind {
 	ENDLESS_WAVE = 21,      ## best Endless wave >= amount (EndlessRecords)
 	ENDLESS_DISTRICT = 22,  ## Endless district `target` opened at least once
 	MELEE_KILLS = 23,       ## lifetime melee kills >= amount (Progression.melee_kills)
+	## Ascension stars on weapon `target` >= amount; empty target = the weapon in
+	## context, or without one the most any weapon holds ("any weapon at star N").
+	WEAPON_ASCENSION = 24,
+	TOTAL_ASCENSIONS = 25,  ## Ascension stars across all weapons >= amount (Mastery.total_stars)
 }
 
 @export var kind: Kind = Kind.NONE
@@ -57,6 +61,11 @@ func is_met(weapon_ctx: StringName = &"") -> bool:
 			return EndlessRecords.has_opened(target)
 		Kind.MELEE_KILLS:
 			return Progression.melee_kills() >= amount
+		Kind.WEAPON_ASCENSION:
+			var star_wid := target if target != &"" else weapon_ctx
+			return (Mastery.stars(star_wid) if star_wid != &"" else Mastery.best_stars()) >= amount
+		Kind.TOTAL_ASCENSIONS:
+			return Mastery.total_stars() >= amount
 	return true
 
 
@@ -87,6 +96,11 @@ func describe() -> String:
 			text = "Open %s in Endless" % _district_name(target)
 		Kind.MELEE_KILLS:
 			text = "Make %d melee kills" % amount
+		Kind.WEAPON_ASCENSION:
+			var star_weapon := GameData.weapon(target)
+			text = "Ascend %s to star %d" % [star_weapon.display_name if star_weapon else "a weapon", amount]
+		Kind.TOTAL_ASCENSIONS:
+			text = "Earn %d Ascension star%s in all" % [amount, "" if amount == 1 else "s"]
 	for r in all_of:
 		if r and not r.is_met():
 			text = (text + " and " if text != "" else "") + r.describe()
@@ -105,6 +119,22 @@ static func weapon_rank(weapon_id: StringName, rank: int) -> Requirement:
 	r.kind = Kind.WEAPON_RANK
 	r.target = weapon_id
 	r.amount = rank
+	return r
+
+
+## "Star `star` on `weapon_id`" (empty id: on the weapon in context, or on any weapon).
+static func weapon_ascension(weapon_id: StringName, star: int) -> Requirement:
+	var r := Requirement.new()
+	r.kind = Kind.WEAPON_ASCENSION
+	r.target = weapon_id
+	r.amount = star
+	return r
+
+
+static func total_ascensions(star_count: int) -> Requirement:
+	var r := Requirement.new()
+	r.kind = Kind.TOTAL_ASCENSIONS
+	r.amount = star_count
 	return r
 
 

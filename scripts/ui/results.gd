@@ -227,6 +227,9 @@ func _breakdown(result: Dictionary) -> Control:
 	return line
 
 
+## One weapon used in the run: kills, XP, and its mastery as every screen
+## shows it (the rank and XP of the lap after its Ascension stars, which
+## stand before its name). A weapon whose lap is full says ASCENSION READY.
 func _weapon_row(row: Dictionary) -> Control:
 	var weapon: WeaponData = row["weapon"]
 	var tile := UiKit.card_panel()
@@ -237,6 +240,15 @@ func _weapon_row(row: Dictionary) -> Control:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", UiKit.GAP_M)
 	v.add_child(top)
+	var held := int(row.get("stars", 0))
+	var top_rank := weapon.max_rank()
+	var great := held >= Mastery.max_stars() and int(row.get("lap_rank_after", 0)) >= top_rank
+	var ready := bool(row.get("can_ascend", false))
+	if held > 0:
+		var stars := StarRow.make(22.0, 0)
+		stars.set_stars(held, great)
+		stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(stars)
 	var name_label := UiKit.sign_label(weapon.display_name.to_upper(), 30)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -245,24 +257,33 @@ func _weapon_row(row: Dictionary) -> Control:
 	top.add_child(UiKit.label("%d kills" % int(row["kills"]), UiKit.SIZE_BODY, UiKit.MUTED))
 	top.add_child(UiKit.label("+%s XP" % Wallet.format(int(row["xp_gained"])), 30, UiKit.GREEN, true))
 
-	var rank_before := int(row["rank_before"])
-	var rank_after := int(row["rank_after"])
+	var rank_before := int(row.get("lap_rank_before", row["rank_before"]))
+	var rank_after := int(row.get("lap_rank_after", row["rank_after"]))
 	var bar_row := HBoxContainer.new()
 	bar_row.add_theme_constant_override("separation", UiKit.GAP_M)
 	v.add_child(bar_row)
 	var ranked_up := rank_after > rank_before
-	var rank := UiKit.chip(("RANK UP!  " if ranked_up else "") + UiKit.rank_name(rank_after, weapon.max_rank()), UiKit.AMBER if ranked_up else UiKit.CYAN, 20)
+	var accent := UiKit.AMBER if ranked_up else UiKit.CYAN
+	var rank_text := ("RANK UP!  " if ranked_up else "") + UiKit.rank_name(rank_after, top_rank)
+	if ready or great:
+		accent = StarRow.gold()
+		rank_text = "ASCENSION READY" if ready else Mastery.ALL_TIME_GREAT.to_upper()
+	var rank := UiKit.chip(rank_text, accent, 20)
+	if ready:
+		rank.tooltip_text = "Ascend it in the Arsenal for Star %s: nothing is lost." % Mastery.star_number(held + 1)
+		rank.mouse_filter = Control.MOUSE_FILTER_PASS
 	bar_row.add_child(rank)
-	var xp_after := int(row["xp_after"])
+	var xp_after := int(row.get("lap_xp_after", row["xp_after"]))
 	var ceiling := weapon.xp_ceiling(rank_after)
 	var floor_xp := weapon.xp_floor(rank_after)
 	var fraction := 1.0 if ceiling < 0 else float(xp_after - floor_xp) / float(maxi(1, ceiling - floor_xp))
-	var bar := UiKit.progress(0.0, 16.0, UiKit.AMBER if ranked_up else UiKit.CYAN)
+	var bar := UiKit.progress(0.0, 16.0, accent)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar_row.add_child(bar)
 	UiFx.fill_to(bar, fraction, 0.9, 0.5)
-	var xp_text := "%s XP" % Wallet.format(xp_after) if ceiling < 0 else "%s / %s" % [Wallet.format(xp_after), Wallet.format(ceiling)]
+	# A full lap shows the weapon's lifetime XP.
+	var xp_text := "%s XP" % Wallet.format(int(row["xp_after"])) if ceiling < 0 else "%s / %s" % [Wallet.format(xp_after), Wallet.format(ceiling)]
 	var xp_label := UiKit.label(xp_text, UiKit.SIZE_SMALL, UiKit.CREAM)
 	xp_label.custom_minimum_size = Vector2(170, 0)
 	xp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

@@ -272,6 +272,9 @@ func _draw_streamer(i: int) -> void:
 func _draw_sparkle(at: Vector2, age: float, col: Color) -> void:
 	var k := sin(clampf(age / 0.9, 0.0, 1.0) * PI)
 	var r := 22.0 * k
+	# Too small to draw: a polygon this thin cannot be triangulated.
+	if r < 0.5:
+		return
 	for j in 8:
 		var a := TAU * j / 8.0 + age * 2.0
 		_star[j] = at + Vector2.from_angle(a) * (r if j % 2 == 0 else r * 0.22)

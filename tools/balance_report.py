@@ -3,7 +3,7 @@
 DPS, ammo economy and effective range, read straight from data/weapons/*.tres
 and data/enemies/**/*.tres.
 
-    python3 tools/balance_report.py [--head=0.3] [--dist=8]
+    python3 tools/balance_report.py [--head=0.3] [--dist=8] [--stars=0]
 
 The model follows scripts/player/weapon_controller.gd: hip fire (no ADS),
 `--head` of single-shot hits land on the head (the playtest bot aims at the
@@ -41,6 +41,10 @@ shells) are approximated as extra health. Numbers are for comparison
 between weapons, not exact in-game times. The Jack Pot's boxes (scripts/weapons/jack_pot_box.gd)
 punch the zombie that sets them off for the full damage and splash the rest; bosses and the
 heaviest alphas take only BOSS_SCALE of it; its field of boxes is printed below the tables.
+`--stars=N` prints every weapon as it hits with N Ascension stars (docs/ASCENSION.md): Star
+Power (star_damage per star, data/progression/mastery_curve.tres) scales everything that goes
+through the controller's hit path (the weapon's damage and direct-hit bonus, the damage
+constants of its scripts); burns (Fizz) and shatter are unchanged, as in the game.
 The Tin Sergeant's soldiers (scripts/weapons/tin_soldier.gd) march on their own and pop on
 the zombie they reach for the full damage (DIRECT_SHARE of them also strike it in flight,
 scripts/weapons/modes/tin_sergeant_mode.gd), splashing the rest; bosses take BOSS_SCALE; its
@@ -77,6 +81,22 @@ SCRIPT_CONSTS = {"flash": "scripts/weapons/modes/shutterbug_mode.gd", "balloon":
 	"marker": "scripts/weapons/markdown_marker_tags.gd"}
 
 
+def star_scale():
+	"""Star Power of `--stars=N`: 1 + N x star_damage (1.0 without the flag)."""
+	stars = next((int(a.split("=")[1]) for a in sys.argv[1:] if a.startswith("--stars=")), 0)
+	text = open(os.path.join(ROOT, "data/progression/mastery_curve.tres"), encoding="utf-8").read()
+	m = re.search(r'^star_damage = ([\d.]+)', text, re.M)
+	return stars, 1.0 + (float(m.group(1)) if m else 0.0) * stars
+
+
+STARS, STAR_SCALE = star_scale()
+
+
+def star_powered(name, value):
+	"""A script constant as it hits with --stars: damage constants take Star Power."""
+	return value * STAR_SCALE if name.endswith(("_DAMAGE", "_DPS")) else value
+
+
 def gd_consts(rel_path):
 	"""`const NAME := number` values of a GDScript file (mode tuning lives there)."""
 	out = {}
@@ -86,7 +106,7 @@ def gd_consts(rel_path):
 	for line in open(path, encoding="utf-8"):
 		m = re.match(r'^const (\w+) := (-?[\d.]+)\s*$', line.strip())
 		if m:
-			out[m.group(1)] = float(m.group(2))
+			out[m.group(1)] = star_powered(m.group(1), float(m.group(2)))
 	return out
 
 
@@ -180,6 +200,8 @@ def weapons():
 		w = dict(WEAPON_DEFAULTS)
 		w.update(parse(path))
 		w["mode_script_path"] = mode_script_path(path)
+		w["damage"] *= STAR_SCALE
+		w["direct_hit_bonus"] *= STAR_SCALE
 		out[w["id"]] = w
 	return dict(sorted(out.items(), key=lambda kv: kv[1].get("sort_order", 0)))
 
@@ -202,7 +224,7 @@ def script_consts(key):
 	for line in open(os.path.join(ROOT, SCRIPT_CONSTS[key]), encoding="utf-8"):
 		m = re.match(r'^const (\w+) := (-?[\d.]+)$', line.strip())
 		if m:
-			out[m.group(1)] = float(m.group(2))
+			out[m.group(1)] = star_powered(m.group(1), float(m.group(2)))
 	return out
 
 
@@ -724,6 +746,8 @@ def main():
 	ws = weapons()
 	es = enemies()
 	order = [i for i in ENEMY_ORDER if i in es]
+	if STARS:
+		print(f"Every weapon at {STARS} Ascension star{'' if STARS == 1 else 's'}: Star Power x{STAR_SCALE:.2f}\n")
 	print(f"TTK in seconds at {dist:g} m, {int(head * 100)}% headshots, hip fire (pulls in brackets)\n")
 	print("| Weapon | " + " | ".join(SHORT[i] for i in order) + " |")
 	print("|---" * (len(order) + 1) + "|")

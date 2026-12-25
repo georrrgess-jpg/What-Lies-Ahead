@@ -19,6 +19,17 @@ extends Resource
 ## Extra mastery XP for a longshot kill.
 @export var longshot_bonus := 10
 
+@export_group("Ascension")
+## The billing a weapon earns with each star, in order (star 1 first). Its
+## size is the most stars a weapon can hold.
+@export var star_names: PackedStringArray = PackedStringArray()
+## Star Power: extra damage per star with that weapon (0.02 = +2% a star).
+## 0 makes Ascension pure prestige; nothing else needs to change.
+@export var star_damage := 0.0
+## The colour of a star held, and its lighter highlight.
+@export var star_color := Color("ffc93c")
+@export var star_highlight := Color("fff2b0")
+
 
 func max_rank() -> int:
 	return rank_xp.size()
@@ -53,6 +64,21 @@ func tier_for_rank(rank: int) -> MasteryTier:
 		if rank >= t.first_rank:
 			found = t
 	return found
+
+
+## Lifetime XP of one lap: the whole ten-rank curve, the price of each star.
+func lap_length() -> int:
+	return xp_floor(max_rank())
+
+
+## The most stars a weapon can hold.
+func max_stars() -> int:
+	return star_names.size()
+
+
+## The billing of star `star` (1-based), "" for none.
+func star_name(star: int) -> String:
+	return star_names[star - 1] if star >= 1 and star <= star_names.size() else ""
 
 
 ## Ranks covered by `tier`: [first, last].
