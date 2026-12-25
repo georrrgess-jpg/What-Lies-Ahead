@@ -675,6 +675,10 @@ func _do_fight(delta: float) -> void:
 	var eye := _player.camera.global_position
 	if w.current.projectile_speed > 0.0:
 		aim_point = _ballistic_aim(target, eye, w.current)
+	# A weapon whose shot flies fast and straight (the Star Turn's planets) says
+	# where to aim it, as a player would: chest or head, led for the flight.
+	if w.mode != null and w.mode.has_method("bot_aim_point"):
+		aim_point = w.mode.bot_aim_point(target, eye)
 	var to := aim_point - eye
 	var yaw := atan2(-to.x, -to.z) + _aim_offset.x
 	var pitch := atan2(to.y, Vector2(to.x, to.z).length()) + _aim_offset.y
@@ -722,6 +726,10 @@ func _do_fight(delta: float) -> void:
 	var reach := w.mode.melee_reach() if w.mode else 0.0
 	_set_held(WeaponController.MELEE_ACTION, reach > 0.0 and not target.data.heavy and flat.length() - target.data.capsule_radius * target.data.body_scale < reach)
 	if w.magazine() == 0 and w.reserve() > 0 and not w.is_reloading() and not w.current.uses_heat():
+		_tap("reload")
+	# A weapon whose reload only makes what is missing (the Star Turn) says when
+	# to top it up between fights.
+	if w.mode != null and w.mode.has_method("bot_top_up") and w.mode.bot_top_up(nearest) and not w.is_reloading():
 		_tap("reload")
 	if switch_on_reload and w.is_reloading() and w.reload_progress() < 0.5:
 		_switch_slot(w)

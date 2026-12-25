@@ -105,7 +105,7 @@ ZODIAC_TILES = 12
 ## Where the lit tile shows (degrees round the bore from +X): on top, under the pointer.
 ZODIAC_POINTER = 90.0
 ## The forend under the barrel: back, front, half width, bottom, top.
-FORE_Y = (0.243, 0.365)
+FORE_Y = (0.243, 0.378)
 FORE_HW = 0.023
 FORE_Z = (0.004, BORE_Z - RAIL_H / 2 - 0.0005)
 ## The grip (the kit's pistol grip in mahogany) and the guard's spur.
@@ -124,12 +124,12 @@ STOCK_HW = 0.021
 MOON = (-REC_HW - 0.001, 0.012, 0.036)
 MOON_R = 0.0085
 ## The forearms' directions (wrist to elbow, weapon space): the right one back,
-## down and out; the left one back, down and to the left, under the forend.
+## down and out; the left one back, out to the left and down, to the left elbow.
 R_FOREARM = (0.2, -0.85, -0.45)
-L_FOREARM = (-0.4, -0.62, -0.68)
-## The firing hand: how far up the grip it holds and how far its palm turns
-## round it; the support hand's lie under the forend.
-R_HAND_UP = 0.042
+L_FOREARM = (-0.62, -0.62, -0.48)
+## The firing hand: how far up the grip it holds (low enough that the middle
+## finger closes under the trigger's toe) and how far its palm turns round it.
+R_HAND_UP = 0.028
 R_ROLL = -30.0
 R_TILT = 15.0
 ## The right index finger: its knuckle's fixed flex (the other joints close onto the trigger).
@@ -139,10 +139,22 @@ THUMB_FLEX_R = (0.0, 5.0, 5.0)
 THUMB_DIR_R = (0.3, 0.93, 0.18)
 ## How far the grip's panels and studs stand off its core, and its ridges off
 ## its back: the hand closes on that outline.
-GRIP_PAD = 0.0066
-RIDGE_PAD = 0.0048
-FORE_ROLL = -38.0
+GRIP_PAD = 0.0078
+RIDGE_PAD = 0.0056
+## The support hand under the forend: where along it the hand holds (behind
+## its middle, so the thumb ends short of the front cap); its palm on the
+## forend's lower left (the roll), so the fingers go under it and end at its
+## top right edge; the knuckle lean; the thumb's lie forward along its left
+## face and its length against the kit's.
+FORE_HAND_Y = 0.296
+FORE_ROLL = -40.0
 FORE_TILT = 18.0
+FORE_THUMB = (0.85, 0.15, -0.35)
+FORE_THUMB_LEN = 0.85
+## The two gold bands clamping the rails, and the charm lug on the left rail
+## (far enough forward that a hanging charm swings clear of the forend).
+BAND_Y = (0.394, 0.481)
+CHARM_Y = 0.454
 ## The six planets, in firing order: (name, radius, body colour).
 PLANETS = (("Jove", 0.0062, "#ffc36b"), ("Tide", 0.0056, "#3f8dff"), ("Ember", 0.0050, "#3a1614"),
            ("Halo", 0.0048, "#35d9c4"), ("Jade", 0.0058, "#3fd47c"), ("Pearl", 0.0052, "#d8ccff"))
@@ -462,7 +474,7 @@ def barrel(M):
                          bevel=0.0, m=gold))
     # Bands clamping the rails (thin over the slot, so the planet passes under).
     span = RAIL_X * 2 + RAIL_W
-    for k, y in enumerate((0.378, 0.47)):
+    for k, y in enumerate(BAND_Y):
         parts.append(box(f"BandUnder{k}", (span + 0.004, 0.011, 0.004), (0, y, BORE_Z - RAIL_H / 2 - 0.001), bevel=0.0015, m=gold))
         parts.append(box(f"BandOver{k}", (span + 0.004, 0.011, 0.0022), (0, y, BORE_Z + RAIL_H / 2 + 0.0006), bevel=0.0008, m=gold))
         for side in (-1, 1):
@@ -703,7 +715,7 @@ def build_star_turn():
     y_trig = G["trigger"][0]
     shell = grip_p + cage(M) + receiver(M, twinkle) + stock(M, twinkle) + forend(M, twinkle) + barrel(M)
     wall_x = -(RAIL_X + RAIL_W / 2)
-    lug, charm_point = charm_lug(wall_x, 0.44, BORE_Z - 0.006, M, out=-1.0)
+    lug, charm_point = charm_lug(wall_x, CHARM_Y, BORE_Z - 0.006, M, out=-1.0)
     for p in lug:
         p.data.materials[0] = M["trim"]
     shell += lug
@@ -741,16 +753,16 @@ def build_star_turn():
         "CharmPoint": (charm_point, None),
     }
 
-    # The firing hand: a pistol-grip hold, the palm high under the receiver,
-    # three fingers round the front strap, the index finger on the trigger;
-    # the forearm runs back and down to the right elbow.
+    # The firing hand: a pistol-grip hold, three fingers round the front strap
+    # under the trigger, the index finger on the trigger, the thumb forward
+    # along the receiver; the forearm runs back and down to the right elbow.
     th = math.radians(GRIP_TILT)
     gx = (1.0, 0.0, 0.0)
     gy = (0.0, math.cos(th), math.sin(th))
     g_axis = (0.0, -math.sin(th), math.cos(th))
     sx, sy, sz = GRIP_SIZE
     grip_sdf = box_sdf(tuple(Vector(GRIP_LOC) - Vector(gy) * (RIDGE_PAD / 2)), gx, gy,
-                       (sx / 2 + GRIP_PAD, sy / 2 + RIDGE_PAD / 2, sz / 2), corner=0.02)
+                       (sx / 2 + GRIP_PAD, sy / 2 + RIDGE_PAD / 2, sz / 2), corner=0.017)
     bow = guard_points(G)
     guard_sdf = [capsule_sdf(bow[k], bow[k + 1], 0.0065) for k in range(len(bow) - 1)]
     trigger_sdf = box_sdf((0.0, y_trig + 0.004, REC_Z[0] - 0.02), (1, 0, 0), (0, 1, 0), (0.007, 0.007, 0.02), corner=0.004)
@@ -760,14 +772,16 @@ def build_star_turn():
     hand_r = grip_hand("R", centre_r, g_axis, R_FOREARM, M, [grip_sdf], scale=HAND_SCALE, squeeze=0.0, roll=R_ROLL, tilt=R_TILT,
                        extra_obstacles=[trigger_sdf, body_sdf] + guard_sdf, finger_flex={"Index": INDEX_FLEX},
                        thumb_flex=THUMB_FLEX_R, thumb_dir=THUMB_DIR_R)
-    # The support hand under the forend: palm on its lower left, fingers up
-    # its right side, the thumb forward along its left; the rails above stop
-    # the fingertips curling over the top.
-    fore_c = (0.0, (FORE_Y[0] + FORE_Y[1]) / 2, (FORE_Z[0] + FORE_Z[1]) / 2)
-    fore = [box_sdf(fore_c, (1, 0, 0), (0, 1, 0), (FORE_HW + 0.002, (FORE_Y[1] - FORE_Y[0]) / 2, (FORE_Z[1] - FORE_Z[0]) / 2 + 0.002), corner=0.011)]
+    # The support hand under the forend: palm on its lower left, fingers
+    # under it and up its right side to the top edge, the thumb forward along
+    # its left; the rails above stop the fingertips curling over the top.
+    fore_z = (FORE_Z[0] + FORE_Z[1]) / 2
+    fore_c = (0.0, FORE_HAND_Y, fore_z)
+    fore = [box_sdf((0.0, (FORE_Y[0] + FORE_Y[1]) / 2, fore_z), (1, 0, 0), (0, 1, 0),
+                    (FORE_HW + 0.002, (FORE_Y[1] - FORE_Y[0]) / 2, (FORE_Z[1] - FORE_Z[0]) / 2 + 0.002), corner=0.011)]
     over = [box_sdf((0, fore_c[1], BORE_Z), (1, 0, 0), (0, 1, 0), (RAIL_X + RAIL_W / 2 + 0.0015, 0.2, RAIL_H / 2 + 0.0015), corner=0.002)]
     hand_l = grip_hand("L", fore_c, (0, 1, 0), L_FOREARM, M, fore, scale=HAND_SCALE, squeeze=0.15, roll=FORE_ROLL, tilt=FORE_TILT,
-                       extra_obstacles=over)
+                       extra_obstacles=over, thumb_dir=FORE_THUMB, thumb_len=FORE_THUMB_LEN)
     add_hand(groups, empties, hand_r, "GripMain", "Shell")
     add_hand(groups, empties, hand_l, "GripFore", "Shell")
     finish("star_turn", groups, empties)

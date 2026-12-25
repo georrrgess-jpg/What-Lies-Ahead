@@ -6,8 +6,9 @@ extends RefCounted
 ##   godot --path . --resolution 1672x941 --fixed-fps 60 -- --shot=out/st.png --shot-weapon=star_turn \
 ##       --shot-zombies=0 --shot-run=res://scripts/dev/star_turn_stage.gd [--shot-set=view|rule]
 ##
-##   view   the viewmodel at field of view 60 and 100: at rest, aimed, a shot
-##          leaving, three moments of the reload (HUD hidden)
+##   view   the viewmodel at field of view 60 and 100: at rest (with the glow
+##          effect on and off), aimed, a shot leaving, three moments of the
+##          reload (HUD hidden)
 ##   rule   a heavy in a crowd with one moon and with three, then an alpha
 ##          with three moons and two bystanders, each with the glow effect on
 ##          and off; prints what the planets and the moons dealt
@@ -15,7 +16,7 @@ extends RefCounted
 
 const FOVS: Array[float] = [60.0, 100.0]
 ## Frames (at 60 a second) into a five-planet reload for its three stills.
-const RELOAD_FRAMES: Array[int] = [16, 62, 110]
+const RELOAD_FRAMES: Array[int] = [20, 62, 108]
 ## The crowd: a heavy with shamblers round it, metres ahead of the player
 ## (x to the right, z further away).
 const CROWD_AHEAD := 9.0
@@ -42,7 +43,7 @@ func _view_set(shot: Node, director: RunDirector) -> void:
 		player.ads = 0.0
 		_refill(player)
 		await shot._wait(50)
-		await _save(shot, "rest_" + tag)
+		await _save_pair(shot, "rest_" + tag)
 		player.ads = 1.0
 		await shot._wait(40)
 		await _save(shot, "aim_" + tag)

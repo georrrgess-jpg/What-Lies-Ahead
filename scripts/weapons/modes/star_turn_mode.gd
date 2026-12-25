@@ -21,13 +21,25 @@ const LOAD_MIN := 0.9
 ## The share of direct hits taken to land on the head (the Arsenal's figure;
 ## tools/balance_plugins/star_turn.py reads it).
 const HEAD_SHARE := 0.3
-## One celesta note per planet (stt_note0 .. stt_note5): a six-note phrase across a magazine.
-const NOTES := 6
+## The dev bot (scripts/dev/dev_driver.gd): the heights it aims a planet at
+## (times the zombie's body scale), the share of the target's movement it
+## leads by, and how far (m) the nearest zombie must be for it to top up.
+const BOT_CHEST := 1.0
+const BOT_HEAD := 1.45
+const BOT_LEAD := 0.8
+const BOT_CLEAR := 8.0
+## The six planets, in firing order: each has its own look (StarTurnBody.LOOKS)
+## and its own celesta note (stt_note0 .. stt_note5), a six-note phrase across
+## a magazine. A magazine made bigger (an Endless Mk II bench) fires its
+## spare rounds first as the first planet, so its last six are the phrase.
+const PLANETS := 6
 
 ## Planets flung since the weapon was taken up (the view steps its zodiac
 ## collar on it).
 var shots := 0
 var _hooked := false
+## The bot's next planet goes for the head.
+var _bot_head := false
 
 
 ## Planets a reload starting now makes (what is missing, as far as the
@@ -52,11 +64,12 @@ func trigger(_spinning: bool, _delta: float) -> bool:
 func launch(from: Vector3, dir: Vector3, _scale: float) -> bool:
 	var player := controller.player
 	var eye := player.aim_transform().origin
-	# The magazine has already given this planet up: 0 is the first of a full one.
-	var index := clampi(data.magazine_size - 1 - controller.magazine(), 0, data.magazine_size - 1)
+	# The magazine has already given this planet up: 0 is the first of a full six.
+	var index := clampi(PLANETS - 1 - controller.magazine(), 0, PLANETS - 1)
 	StarTurnPlanet.launch(player.get_parent(), from, _aim_dir(eye, from, dir), player.camera.global_position, index, data, controller)
-	Sfx.play(StringName("stt_note" + str(index % NOTES)), -9.0)
+	Sfx.play(StringName("stt_note%d" % index), -9.0)
 	shots += 1
+	_bot_head = randf() < HEAD_SHARE
 	return true
 
 
@@ -65,6 +78,21 @@ func launch(from: Vector3, dir: Vector3, _scale: float) -> bool:
 ## nothing against a single zombie.
 func arsenal_dps(base: float) -> float:
 	return base * lerpf(1.0, data.headshot_multiplier, HEAD_SHARE)
+
+
+## Where the dev bot aims a planet at `target` from `eye`: the chest, or the
+## head for HEAD_SHARE of the planets, led for the planet's flight.
+func bot_aim_point(target: Zombie, eye: Vector3) -> Vector3:
+	var at := target.global_position + Vector3.UP * (BOT_HEAD if _bot_head else BOT_CHEST) * target.data.body_scale
+	return at + target.velocity * (BOT_LEAD * eye.distance_to(at) / maxf(1.0, data.projectile_speed))
+
+
+## True when the dev bot should top the magazine up: enough planets are gone
+## that the reload costs no more a planet than a full one, and no zombie is
+## within BOT_CLEAR.
+func bot_top_up(nearest: float) -> bool:
+	var missing := data.magazine_size - controller.magazine()
+	return missing * LOAD_PLANET >= LOAD_MIN and controller.reserve() > 0 and nearest > BOT_CLEAR
 
 
 func dispose() -> void:

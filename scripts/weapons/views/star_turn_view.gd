@@ -41,10 +41,13 @@ const TUMBLE: Array[float] = [0.2, -0.27, 0.34]
 const TUMBLE_AXES: Array[Vector3] = [Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0)]
 ## The ring plane when aiming: normal up, the planets along the bore.
 const AIM_BASIS := Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0))
-## The ring plane when the reload fans the rings open: its normal (toward the
-## eye: left, up and back) and where the first planet sits in it.
-const OPEN_NORMAL := Vector3(-0.62, 0.5, 0.6)
-const OPEN_ALONG := Vector3(0.3, 0.75, -0.6)
+## The reload fans the rings open into one plane that faces the eye, tipped
+## up a little so they keep their depth; each ring is turned in that plane by
+## its own angle so the six planets stand apart like an orrery seen from above.
+const FAN_TIP := 0.22
+const FAN_TURN: Array[float] = [0.0, TAU / 6.0, TAU / 3.0]
+## Where the eye is from the rifle when there is no camera to ask (model space).
+const EYE := Vector3(-1.0, 1.25, 2.25)
 ## The next planet's way to the gate: seconds for the trip, the radius it
 ## swings round the sun at (model units), and the pause after a shot.
 const GATE_TIME := 0.34
@@ -60,7 +63,8 @@ const FLARE_GLOW := 1.6
 const FLARE_TIME := 0.32
 const EMPTY_GLOW := 0.38
 const AIM_GLOW := 0.35
-## The corona card (model units across) and the planets' halo cards (in planet radii).
+## The corona card and the planets' halo cards (model units across), and how
+## strong the halos are at rest, aimed and waiting in the gate.
 const CORONA_SIZE := 0.125
 const HALO_SIZE := 0.03
 const HALO_REST := 0.22
@@ -77,9 +81,11 @@ const TRIGGER_PULL := -14.0
 ## Star inlays: how far they dim in a twinkle and how fast (radians a second per set).
 const TWINKLE := 0.5
 const TWINKLE_RATE: Array[float] = [2.1, 2.9, 3.6]
-## Reload: seconds the latch and the fan take, the whirl and the shutting at the end.
-const RELOAD_OPEN := 0.24
+## Reload: seconds the latch and the fan take, the whirl and the shutting at
+## the end (a short top-up gives each at most this share of its length).
+const RELOAD_OPEN := 0.42
 const RELOAD_CLOSE := 0.34
+const RELOAD_SHARE := 0.3
 ## Seconds the planets of a finished reload are shown before the magazine reports them.
 const MADE_GRACE := 0.3
 ## A hologram planet spirals out of the sun this many turns; a new planet pops this much bigger.
@@ -99,18 +105,30 @@ const WHIRL: Array[float] = [19.0, -15.0, 24.0]
 const WHIRL_FADE := 0.55
 const STILL_AT := 3.0
 const STILL_TIME := 0.25
-## The left hand's reach to the outer ring: when it leaves the forend, and
-## the fingertip's place on the ring's sphere (direction from the sun, model space).
+## The left hand's reach to the outer ring: when it leaves the forend; the
+## fingertip's place on the ring's sphere (direction from the sun, model
+## space: the side of it that faces the eye's lower left while the rifle
+## lies over); where the fingers point and the back of the hand faces there
+## (the arm is one rigid piece, so these also say where its forearm runs:
+## back, down and out to the left elbow); the stroke of the flick along the
+## ring; and how far the hand swings out on its way round the rifle.
 const REACH_AT := 0.45
 const REACH_TIME := 0.4
-const TOUCH_DIR := Vector3(-0.72, -0.35, 0.6)
+const TOUCH_DIR := Vector3(-0.468, -0.851, 0.237)
 const TOUCH_RADIUS := 0.0595
+const TOUCH_FINGERS := Vector3(0.696, 0.528, -0.487)
+const TOUCH_BACK := Vector3(-0.136, -0.569, -0.811)
+const FLICK_STROKE := Vector3(-0.022, 0.015, 0.008)
+const REACH_ARC := Vector3(-0.04, -0.04, 0.0)
+## The inspect's poses (WeaponInspect.POSES form): the muzzle swings left and
+## the rifle rolls onto its right side, so its left flank and the whole
+## armillary in its hoop face the eye.
 const INSPECT_POSES := [
 	[0.0, Vector3(0.14, -0.14, -0.62), Vector3(2.0, 14.0, -4.0)],
-	[0.16, Vector3(0.04, -0.1, -0.56), Vector3(8.0, 38.0, 40.0)],
-	[0.3, Vector3(0.03, -0.1, -0.54), Vector3(10.0, 44.0, 52.0)],
-	[0.72, Vector3(0.03, -0.1, -0.54), Vector3(10.0, 46.0, 54.0)],
-	[0.86, Vector3(0.08, -0.13, -0.58), Vector3(6.0, 22.0, 16.0)],
+	[0.16, Vector3(0.05, -0.1, -0.56), Vector3(6.0, 44.0, -26.0)],
+	[0.3, Vector3(0.03, -0.1, -0.54), Vector3(8.0, 55.0, -35.0)],
+	[0.72, Vector3(0.03, -0.1, -0.54), Vector3(8.0, 57.0, -37.0)],
+	[0.86, Vector3(0.08, -0.13, -0.58), Vector3(6.0, 24.0, -12.0)],
 	[1.0, Vector3(0.14, -0.15, -0.62), Vector3(3.0, 0.0, 0.0)],
 ]
 ## The dome of star points the sun throws: how many, its radius (model units).
@@ -159,6 +177,7 @@ var _star_energy := 1.6
 var _gate := Vector3.ZERO
 var _muzzle := Vector3.ZERO
 var _rig: HandRig
+var _palm: Node3D
 var _clock := 0.0
 ## The rings' turn about their normals and their planes' tumble (radians).
 var _spin: Array[float] = [0.0, 0.0, 0.0]
@@ -203,6 +222,8 @@ var _dome: MeshInstance3D
 var _dome_mat: ShaderMaterial
 var _dome_k := 0.0
 var _arm_rest := Transform3D.IDENTITY
+## How far the left hand has reached to the outer ring (0-1): the ring leans
+## by as much to meet the fingertip.
 var _touch := 0.0
 var _left := HandRig.Pose.GRIP
 ## The Eclipse: the dark moon, how dark the rifle is (0-1), the materials dimmed for it.
@@ -241,6 +262,7 @@ func setup(v: WeaponView) -> void:
 	_gate = (v.model.find_child("Gate", true, false) as Node3D).position
 	_muzzle = (v.model.find_child("Muzzle", true, false) as Node3D).position
 	_rig = HandRig.of(v.model)
+	_palm = v.model.find_child("ArmLHand", true, false) as Node3D
 	_arm_rest = v.rest_transform("ArmL")
 	# The parts stay on their built pose until the first update (the pose
 	# audit reads it); the first planet then makes its way to the gate.
@@ -284,7 +306,7 @@ func update(v: WeaponView, delta: float) -> void:
 		_reload_t = -1.0
 		_own_mag = PLANETS
 		left_pose(HandRig.Pose.GRIP, 0.12)
-		reach(v, Vector3.ZERO, 0.0)
+		place_left(v, Vector3.ZERO, Vector3.FORWARD, Vector3.UP, 0.0)
 	_was_reloading = reloading
 	var slow := 0.35 if Settings.reduce_motion() else 1.0
 	for i in RINGS.size():
@@ -371,21 +393,31 @@ static func _nearest_flat(from: Quaternion, flat: Basis) -> Quaternion:
 	return best
 
 
+## Pose `from` of a ring leaned the least it takes for the ring to pass
+## through direction `toward` from the sun.
+static func _through(from: Quaternion, toward: Vector3) -> Quaternion:
+	var normal := from * Vector3.UP
+	var flat := normal - toward * normal.dot(toward)
+	if flat.length() < 0.001:
+		return from
+	return Quaternion(normal, flat.normalized()) * from
+
+
 # --- posing -----------------------------------------------------------------------
 
 ## Poses every moving part from the state (called every frame, and by the
 ## reload's own frames).
 func _pose(v: WeaponView, delta: float) -> void:
 	var open := _reload_open()
-	if open > 0.0 and not _open_set:
-		_open_set = true
-		var along := OPEN_ALONG.normalized()
-		var normal := OPEN_NORMAL.normalized()
-		var side := along.cross(normal).normalized()
-		var fan := Basis(along, side.cross(along).normalized(), side)
+	if open > 0.0:
+		# The fan faces the eye, wherever the reload has turned the rifle.
+		var normal := ((eye(v) - _sun_rest.origin).normalized() + Vector3.UP * FAN_TIP).normalized()
+		var along := (Vector3.FORWARD - normal * Vector3.FORWARD.dot(normal)).normalized()
+		var fan := Basis(along, normal, along.cross(normal).normalized())
 		for i in RINGS.size():
-			_open_pose[i] = _nearest_flat(_free_pose(i), fan)
-	elif open <= 0.0:
+			_open_pose[i] = _nearest_flat(_open_pose[i] if _open_set else _free_pose(i), fan)
+		_open_set = true
+	else:
 		_open_set = false
 	var scale := _ring_rest[0].basis.get_scale()
 	for i in RINGS.size():
@@ -393,25 +425,38 @@ func _pose(v: WeaponView, delta: float) -> void:
 		if _aim > 0.0:
 			q = q.slerp(_aim_pose[i], smoothstep(0.0, 1.0, _aim))
 		if open > 0.0:
-			q = q.slerp(_open_pose[i] * Quaternion(Vector3.UP, _reload_whirl() * (1.0 if i != 1 else -1.0)), smoothstep(0.0, 1.0, open))
+			q = q.slerp(_open_pose[i] * Quaternion(Vector3.UP, FAN_TURN[i] + _reload_whirl() * (1.0 if i != 1 else -1.0)), smoothstep(0.0, 1.0, open))
+		if i == 0 and _touch > 0.0:
+			q = q.slerp(_through(q, TOUCH_DIR.normalized()), _touch)
 		_rings[i].transform = Transform3D(Basis(q).scaled_local(scale), _ring_rest[i].origin)
 	_pose_planets(v, delta)
 	_pose_sun(v)
 	_pose_small()
 
 
-## How far the reload has fanned the rings open (0-1).
+## Seconds a reload of `length` seconds spends unlatching and fanning the rings open.
+static func open_time(length: float) -> float:
+	return minf(RELOAD_OPEN, length * RELOAD_SHARE)
+
+
+## Seconds a reload of `length` seconds spends whirling the rings shut.
+static func close_time(length: float) -> float:
+	return minf(RELOAD_CLOSE, length * RELOAD_SHARE)
+
+
+## How far the reload has fanned the rings open (0-1): they open as the clasp flips.
 func _reload_open() -> float:
 	if _reload_t < 0.0:
 		return 0.0
-	return smoothstep(0.04, RELOAD_OPEN, _reload_t) * (1.0 - smoothstep(_reload_length - 0.2, _reload_length - 0.02, _reload_t))
+	var opened := open_time(_reload_length)
+	return smoothstep(opened * 0.7, opened, _reload_t) * (1.0 - smoothstep(_reload_length - 0.2, _reload_length - 0.02, _reload_t))
 
 
 ## The rings' whirl at the end of the reload (radians: one full turn).
 func _reload_whirl() -> float:
 	if _reload_t < 0.0:
 		return 0.0
-	var u := smoothstep(_reload_length - RELOAD_CLOSE, _reload_length - 0.06, _reload_t)
+	var u := smoothstep(_reload_length - close_time(_reload_length), _reload_length - 0.06, _reload_t)
 	return TAU * u
 
 
@@ -419,9 +464,10 @@ func _reload_whirl() -> float:
 func _birth(k: int) -> float:
 	if _reload_t < 0.0 or k < _reload_first or k >= _reload_first + _reload_planets:
 		return 1.0
-	var window := maxf(0.05, _reload_length - RELOAD_OPEN - RELOAD_CLOSE)
+	var opened := open_time(_reload_length)
+	var window := maxf(0.05, _reload_length - opened - close_time(_reload_length))
 	var each := window / maxf(1, _reload_planets)
-	return (_reload_t - RELOAD_OPEN - float(k - _reload_first) * each) / (each * 0.85)
+	return (_reload_t - opened - float(k - _reload_first) * each) / (each * 0.85)
 
 
 func _pose_planets(v: WeaponView, delta: float) -> void:
@@ -527,7 +573,8 @@ func _pose_small() -> void:
 	_moon.transform = _moon_rest * Transform3D(Basis(Vector3.UP, PI * _phase), Vector3.ZERO)
 	var latch := 0.0
 	if _reload_t >= 0.0:
-		latch = smoothstep(0.0, RELOAD_OPEN * 0.7, _reload_t) * (1.0 - smoothstep(_reload_length - 0.14, _reload_length - 0.04, _reload_t))
+		var opened := open_time(_reload_length)
+		latch = smoothstep(opened * 0.62, opened * 0.9, _reload_t) * (1.0 - smoothstep(_reload_length - 0.14, _reload_length - 0.04, _reload_t))
 	_latch.transform = _latch_rest * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(LATCH_DEG * latch)), Vector3.ZERO)
 	var pull := sin(clampf(_since_shot / 0.12, 0.0, 1.0) * PI)
 	_trigger.transform = _trigger_rest * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(TRIGGER_PULL * pull)), Vector3.ZERO)
@@ -551,13 +598,15 @@ func reload_frame(v: WeaponView, t: float, length: float, planets: int) -> void:
 	if _reload_t < 0.0:
 		_chimed = 0
 		_latched = false
-		_reload_first = clampi(_next(v) - planets, 0, PLANETS) if _controller(v) else 0
 		if _controller(v) == null:
-			_own_mag = PLANETS - planets
-			_reload_first = 0
+			_own_mag = maxi(0, PLANETS - planets)
+		# The rings show the planets they are missing being made (a magazine
+		# made bigger than six gets its spare rounds unseen).
+		var missing := _next(v)
+		_reload_planets = mini(planets, missing)
+		_reload_first = missing - _reload_planets
 	_reload_t = t
 	_reload_length = length
-	_reload_planets = planets
 	_pose(v, 0.0)
 
 
@@ -590,7 +639,7 @@ func _setup_lights(v: WeaponView) -> void:
 	_corona_mat = ShaderMaterial.new()
 	_corona_mat.shader = load(CORONA_SHADER)
 	_corona_mat.set_shader_parameter("rays", 1.0)
-	_corona = _card(v.model, _corona_mat)
+	_corona = _card(v.model, "CoronaHolo", _corona_mat)
 	_corona.position = _sun_rest.origin
 	for k in PLANETS:
 		var m := ShaderMaterial.new()
@@ -598,7 +647,7 @@ func _setup_lights(v: WeaponView) -> void:
 		m.set_shader_parameter("rays", 0.0)
 		m.set_shader_parameter("tint", StarTurnBody.light(k))
 		_halo_mats.append(m)
-		var halo := _card(_planets[k], m)
+		var halo := _card(_planets[k], "HaloHolo", m)
 		halo.scale = Vector3.ONE * HALO_SIZE
 		_halos.append(halo)
 		var holo := ShaderMaterial.new()
@@ -636,11 +685,14 @@ func _rest_lights() -> void:
 		m.set_shader_parameter("strength", HALO_REST)
 
 
-## A camera-facing additive card under `parent`.
-func _card(parent: Node3D, material: Material) -> MeshInstance3D:
+## A camera-facing additive card under `parent`. Like the dome and the dark
+## moon it is named as a hologram part ("...Holo"), so the sight's outline of
+## the weapon, the cosmetics and the audits leave it out.
+func _card(parent: Node3D, card_name: String, material: Material) -> MeshInstance3D:
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
 	var card := MeshInstance3D.new()
+	card.name = card_name
 	card.mesh = quad
 	card.material_override = material
 	card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -667,6 +719,7 @@ func _build_dome(v: WeaponView) -> void:
 	_dome_mat = ShaderMaterial.new()
 	_dome_mat.shader = load(DOME_SHADER)
 	_dome = MeshInstance3D.new()
+	_dome.name = "DomeHolo"
 	_dome.mesh = mesh
 	_dome.material_override = _dome_mat
 	_dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -726,7 +779,8 @@ func _inspect_whirl(v: WeaponView, t: float) -> void:
 	elif _flicked:
 		_whirl = 1.0 - (t - FLICK_AT) / (STILL_AT - FLICK_AT) * WHIRL_FADE
 		_dome_k = smoothstep(FLICK_AT, FLICK_AT + 0.5, t)
-	reach(v, _sun_rest.origin + TOUCH_DIR.normalized() * TOUCH_RADIUS, _touch)
+	var stroke := smoothstep(FLICK_AT - 0.06, FLICK_AT + 0.1, t) * (1.0 - smoothstep(FLICK_AT + 0.3, STILL_AT - REACH_TIME, t))
+	place_left(v, _sun_rest.origin + TOUCH_DIR.normalized() * TOUCH_RADIUS + FLICK_STROKE * stroke, TOUCH_FINGERS, TOUCH_BACK, _touch, REACH_ARC)
 
 
 ## Blends the left hand's fingers to `pose` (only when it changes: a blend
@@ -738,17 +792,29 @@ func left_pose(pose: HandRig.Pose, time: float) -> void:
 	_rig.set_pose(&"L", pose, time)
 
 
-## Places the left arm so its forefinger's tip is at `target` (model space),
-## `weight` of the way from its place on the forend.
-func reach(v: WeaponView, target: Vector3, weight: float) -> void:
+## Places the left arm so that its forefinger's tip is at `target` (model
+## space) with the fingers pointing along `fingers` and the back of the hand
+## facing `back`, `weight` of the way from its place on the forend. On the
+## way it swings out by `arc`, so it goes round the rifle and not through it.
+func place_left(v: WeaponView, target: Vector3, fingers: Vector3, back: Vector3, weight: float, arc := Vector3.ZERO) -> void:
 	var arm := v.part("ArmL")
-	if arm == null:
+	if arm == null or _palm == null:
 		return
-	arm.transform = _arm_rest
 	if weight <= 0.0:
+		arm.transform = _arm_rest
 		return
-	var tip := v.model.global_transform.affine_inverse() * _rig.fingertip(&"L", &"Index")
-	arm.transform = _arm_rest.translated((target - tip) * weight)
+	var tip := _palm.global_transform.affine_inverse() * _rig.fingertip(&"L", &"Index")
+	var turn := Basis.looking_at(fingers, back) * Basis.from_scale((_arm_rest * _palm.transform).basis.get_scale())
+	var carry := Transform3D(turn, target - turn * tip) * _palm.transform.affine_inverse()
+	arm.transform = _arm_rest.interpolate_with(carry, weight).translated(arc * (4.0 * weight * (1.0 - weight)))
+
+
+## The eye in the model's space.
+func eye(v: WeaponView) -> Vector3:
+	var cam := v.get_viewport().get_camera_3d() if v.is_inside_tree() else null
+	if cam == null:
+		return EYE
+	return v.model.global_transform.affine_inverse() * cam.global_position
 
 
 ## The Eclipse: a dark moon slides across the sun, the rifle darkens to a
@@ -759,8 +825,7 @@ func _inspect_eclipse(v: WeaponView, t: float) -> void:
 	var across := clampf((t - ECLIPSE_AT) / (ECLIPSE_END - ECLIPSE_AT), 0.0, 1.0)
 	_shade.visible = t >= ECLIPSE_AT and t < ECLIPSE_END
 	# The moon crosses between the eye and the sun, pausing over it for totality.
-	var eye := (v.model.global_transform.affine_inverse() * v.get_viewport().get_camera_3d().global_position) if v.get_viewport().get_camera_3d() else Vector3(-0.2, 0.2, 0.5)
-	var toward := (eye - _sun_rest.origin).normalized()
+	var toward := (eye(v) - _sun_rest.origin).normalized()
 	var side := toward.cross(Vector3.UP).normalized()
 	var slide := lerpf(-1.0, 1.0, across)
 	slide = signf(slide) * pow(absf(slide), 2.2)
@@ -788,6 +853,7 @@ func _build_shade(v: WeaponView) -> void:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_color = Color(0.02, 0.02, 0.05)
 	_shade = MeshInstance3D.new()
+	_shade.name = "ShadeHolo"
 	_shade.mesh = ball
 	_shade.material_override = m
 	_shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
