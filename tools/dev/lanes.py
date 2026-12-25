@@ -152,7 +152,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     n = sub.add_parser("new")
     n.add_argument("name")
-    n.add_argument("--brief", help="templates in docs/lanes, comma-separated (weapon, map, enemy, ui, system)")
+    n.add_argument("--brief", help="templates in docs/lanes, comma-separated (weapon, map, enemy, ui, system, cosmetics)")
     n.add_argument("--set", action="append", metavar="KEY=VALUE")
     sub.add_parser("status")
     m = sub.add_parser("merge")
