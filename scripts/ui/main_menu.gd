@@ -519,6 +519,7 @@ func _on_intro_finished() -> void:
 	_focus_page(_home)
 	if Onboarding.wants_first_run():
 		Onboarding.begin_first_run(self)
+	CapCard.offer(self)
 
 
 func _on_play_requested(world_index: int) -> void:

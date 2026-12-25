@@ -25,6 +25,8 @@ extends RefCounted
 ##     "sparks": Sparks paid, "weapons": [ids the levels gained unlocked],
 ##     "items": [cosmetic ids those levels gave], "kept": [weapons kept],
 ##     "card": true until the LEVEL CAP 100 card (CapCard) has been shown }
+## A pre-economy save is carried over by LegacyGrant, whose back pay covers
+## every level the save holds: its record is { "sparks": 0, "card": true }.
 
 ## The cap before the first rise: a save without "level_cap" last saw this one.
 const FIRST_CAP := 40
@@ -65,10 +67,12 @@ static func apply() -> Dictionary:
 	if seen >= Progression.MAX_LEVEL:
 		return record()
 	sec["level_cap"] = Progression.MAX_LEVEL
-	# A pre-economy save is carried over by LegacyGrant, whose back pay
-	# covers every level the save holds; a new profile holds no XP.
-	if Profile.section("economy").has("legacy_pending") or Progression.xp() <= 0:
+	# A new profile holds no XP: it has nothing to carry and is told nothing.
+	if Progression.xp() <= 0:
 		return {}
+	if Profile.section("economy").has("legacy_pending"):
+		sec[RECORD] = {"sparks": 0, "card": true}
+		return sec[RECORD]
 	var from := seen if seen > 0 else FIRST_CAP
 	var kept: Array[String] = []
 	for step: Dictionary in STEPS:

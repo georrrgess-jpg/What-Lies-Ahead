@@ -523,8 +523,8 @@ func _cap() -> void:
 	var back_pay: int = wallet.balance()
 	Legacy.apply()
 	raise.apply()
-	_check("cap: a pre-economy save is paid by LegacyGrant alone (level %d, %d Tokens), and a second LegacyGrant.apply() pays nothing" % [progression.level(), back_pay],
-		by_cap == 0 and back_pay > 0 and wallet.balance() == back_pay and raise.record().is_empty() and not raise.wants_card() and raise.last_cap() == top,
+	_check("cap: a pre-economy save is paid by LegacyGrant alone (level %d, %d Tokens), a second LegacyGrant.apply() pays nothing, and it is offered the card" % [progression.level(), back_pay],
+		by_cap == 0 and back_pay > 0 and wallet.balance() == back_pay and int(raise.record().get("sparks", -1)) == 0 and raise.wants_card() and raise.last_cap() == top,
 		"%d, %d, %d" % [by_cap, back_pay, wallet.balance()])
 	_fresh_profile()
 
