@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/requirement.gd" id="2"]
+[ext_resource type="PackedScene" path="res://art/models/light_fantastic.glb" id="3"]
+[ext_resource type="Script" path="res://scripts/weapons/reloads/light_fantastic_reload.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/weapons/views/light_fantastic_view.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/weapons/modes/light_fantastic_mode.gd" id="6"]
+
+[sub_resource type="Resource" id="unlock"]
+script = ExtResource("2")
+kind = 1
+amount = 86
+
+[resource]
+script = ExtResource("1")
+id = &"light_fantastic"
+sort_order = 123
+category = "Laser Light Show"
+slot_class = "primary"
+display_name = "Light Fantastic"
+role = "A roller-disco light rig: five show lasers on a fan truss and a mirror ball for a magazine. One rule: aiming closes the fan. From the hip five coloured beams sweep 26° of the crowd, each stopping at the first zombie it meets (no headshot bonus, two at most count on one target, fading past 14 m). Aim and the heads swing in over 0.3 s to one white beam: dead accurate, through one zombie at 60%, full damage to 28 m. 150 ticks a ball; heavies shrug off a little, bosses a third."
+unlock = SubResource("unlock")
+magazine_size = 150
+reserve_start = 450
+reserve_max = 600
+reload_time = 2.3
+emergency_recharge_interval = 0.6
+automatic = true
+fire_interval = 0.08
+damage = 22.5
+pellets = 1
+spread_degrees = 0.0
+max_range = 34.0
+falloff_start = 28.0
+falloff_end = 34.0
+falloff_min_scale = 0.6
+headshot_multiplier = 1.25
+heavy_damage_scale = 0.9
+boss_damage_scale = 0.7
+knockback = 0.0
+ads_fov_scale = 0.8
+ads_time = 0.3
+ads_spread_scale = 0.0
+ads_depth = 0.08
+first_shot_accurate = false
+reticle_style = "bracket"
+recoil_kick = 0.03
+recoil_yaw = 0.0
+view_kick = 0.003
+shake = 0.008
+tracer_color = Color(1, 0.3, 0.85, 1)
+tracer_width = 0.03
+viewmodel = ExtResource("3")
+view_position = Vector3(0.2, -0.2, -0.66)
+view_rotation_degrees = Vector3(0, 4, -3)
+reload_script = ExtResource("4")
+view_script = ExtResource("5")
+reload_sound = &"lf_reload"
+empty_sound = &"empty_click"
+equip_sound = &"lf_equip"
+fire_pitch_variance = 0.0
+move_speed_scale = 0.95
+equip_time = 0.34
+pierce = 1
+pierce_falloff = 0.6
+mode_script = ExtResource("6")
+rank_xp = PackedInt32Array(600, 1500, 3000, 5000, 7500)

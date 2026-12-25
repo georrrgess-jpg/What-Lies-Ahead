@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SoundMix" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/sound_mix.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+sound_category = Dictionary[StringName, StringName]({
+&"lf_": &"handling",
+&"lf_chord": &"weapon",
+&"lf_strike": &"weapon",
+&"lf_tail": &"weapon",
+&"lf_tink": &"impact",
+&"lf_unison": &"weapon"
+})
+sound_trim_db = Dictionary[StringName, float]({
+&"lf_holo": -5.0,
+&"lf_spinup": -4.0,
+&"lf_whirr": -5.0
+})
