@@ -134,10 +134,13 @@ func _places() -> int:
 	return maxi(_count, _held + (1 if _ready_next else 0))
 
 
+## Whether the row moves: prismatic stars shimmer and a ready socket pulses,
+## unless Reduce motion is on.
 func _animated() -> bool:
 	return (_prismatic and _held > 0 or _ready_next) and not Settings.reduce_motion()
 
 
+## Sizes the row to the stars it draws; a row with none is hidden.
 func _fit() -> void:
 	var places := _places()
 	custom_minimum_size = Vector2(places * _height + maxi(0, places - 1) * _height * GAP, _height)

@@ -45,6 +45,8 @@ func yes_button() -> SignButton:
 	return _yes
 
 
+## Builds the dialog: the title, the star row, what is kept and gained,
+## and the two buttons.
 func _build() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	UiKit.apply(self)

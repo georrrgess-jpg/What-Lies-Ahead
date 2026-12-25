@@ -136,6 +136,8 @@ func done_button() -> SignButton:
 
 # --- building -----------------------------------------------------------------------
 
+## Builds the layers, back to front: the house lights, the confetti, the
+## text and cards, then the stage the pips and the star are drawn on.
 func _build() -> void:
 	UiKit.apply(self)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -563,11 +565,12 @@ func _pedestal() -> Vector2:
 	return size * 0.5
 
 
-## The showroom's shorter side (the window's without a showroom): what the
-## pool of light is measured in.
+## What the pool of light is measured in: the showroom's height, or less in
+## a narrow showroom so the pool stays inside it and the panels beside it go
+## dark (the window's shorter side without a showroom).
 func _pool() -> float:
 	if _preview and _preview.is_visible_in_tree():
-		return minf(_preview.size.x, _preview.size.y)
+		return minf(_preview.size.x / POOL_STRETCH, _preview.size.y)
 	return minf(size.x, size.y) * 0.6
 
 

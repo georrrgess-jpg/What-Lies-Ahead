@@ -71,6 +71,8 @@ func _refresh() -> void:
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
+## Builds the plate (a small viewport drawn once) and the sprite that
+## carries it above the weapon.
 func _build() -> void:
 	var model := get_parent() as Node3D
 	_viewport = SubViewport.new()
@@ -118,6 +120,7 @@ func _build() -> void:
 	model.add_child(_sprite)
 
 
+## The weapon view this plaque's model hangs in, or null in a showroom.
 func _view() -> WeaponView:
 	var n := get_parent()
 	while n:

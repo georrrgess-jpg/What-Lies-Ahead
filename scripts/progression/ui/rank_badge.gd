@@ -69,6 +69,7 @@ func set_weapon(weapon_id: StringName) -> void:
 	prismatic = Mastery.is_all_time_great(weapon_id)
 
 
+## A badge `height` px tall showing `rank_number`.
 func _setup(rank_number: int, height: float) -> void:
 	custom_minimum_size = Vector2(height * 0.86, height)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -50,6 +50,7 @@ static func make(segments := 10, height := 18.0) -> TierMeter:
 	return m
 
 
+## A meter of `segments` pips, `height` px tall, as wide as it is given.
 func _setup(segments: int, height: float) -> void:
 	_count = maxi(1, segments)
 	_height = height
@@ -151,6 +152,7 @@ func _pip_color(rank_number: int) -> Color:
 	return ProgStyle.rank_color(rank_number, _time)
 
 
+## The flat box a pip is drawn with, in `fill`.
 static func _box(fill: Color) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = fill
