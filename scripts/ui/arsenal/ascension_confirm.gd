@@ -202,6 +202,7 @@ func _input(event: InputEvent) -> void:
 			focused.pressed.emit()
 
 
+## Closes the dialog and reports the answer.
 func _close(yes: bool) -> void:
 	if _closing:
 		return

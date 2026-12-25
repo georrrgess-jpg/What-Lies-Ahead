@@ -7,7 +7,7 @@ extends Control
 ##   - the weapon's ten mastery pips are counted up a scale;
 ##   - they rush together and are forged into a star, which bursts into rays
 ##     and confetti while the weapon turns on its pedestal;
-##   - the star drops into its place in the weapon's star row;
+##   - the star takes its place in the weapon's star row;
 ##   - a marquee lights up with the star's billing, and cards deal out what
 ##     the star brought (Tokens, Star Power, whatever the star unlocks) and
 ##     that everything was kept.
@@ -46,8 +46,10 @@ const FLASH := 0.4
 const METER_WIDTH := 720.0
 const METER_HEIGHT := 30.0
 const ROW_STAR := 72.0
-## The forged star, tip to tip, before it drops into the row.
-const BIG_STAR := 190.0
+## The forged star, tip to tip, before it rises into the row, and how far
+## under the pips it is struck (clear of the weapon's name above them).
+const BIG_STAR := 160.0
+const FORGE_DROP := 48.0
 const CARD_SIZE := Vector2(206, 150)
 ## The show's cues, in seconds from the start.
 const T_COUNT := 0.55
@@ -127,6 +129,7 @@ func is_settled() -> bool:
 	return _settled
 
 
+## The button that closes the last frame (for the probes).
 func done_button() -> SignButton:
 	return _done
 
@@ -372,6 +375,7 @@ func _count_pip(i: int) -> void:
 	_fx.sparkle(_pip_centre(i), 2, ProgStyle.rank_color(i + 1), 24.0)
 
 
+## The pips leave the meter and rush together.
 func _start_forge() -> void:
 	_meter.set_ranks(0, Mastery.max_rank(), 0.0)
 	_counted_pips = 0
@@ -391,7 +395,7 @@ func _strike_star() -> void:
 		_preview.set_ring_color(StarRow.gold())
 
 
-## The star drops into its place in the row.
+## The star takes its place in the row.
 func _land_star() -> void:
 	_row.set_stars(_star)
 	_row.pop(_star - 1)
@@ -399,6 +403,7 @@ func _land_star() -> void:
 	Sfx.play(&"prog_ascend_card", -4.0, 1.2)
 
 
+## The marquee with the star's billing comes on.
 func _light_marquee() -> void:
 	_marquee.modulate.a = 1.0
 	UiFx.pop_in(_marquee)
@@ -408,6 +413,7 @@ func _light_marquee() -> void:
 	create_tween().tween_property(_fx, "rays", 0.0, 0.7)
 
 
+## Deals reward card `i` onto the table.
 func _deal_card(i: int) -> void:
 	var card := _cards.get_child(i) as Control
 	card.modulate.a = 1.0
@@ -483,6 +489,7 @@ func close() -> void:
 		get_parent().queue_free())
 
 
+## WEAR IT: puts the star's reward on, then closes.
 func _wear_and_close(it: CosmeticItem) -> void:
 	var ctx := _weapon.id if it.is_weapon_slot() else &""
 	if Cosmetics.equip(it.slot, it, ctx):
@@ -541,6 +548,7 @@ func _trap(b: Control, other: Control) -> void:
 
 # --- where things are ---------------------------------------------------------------
 
+## Puts the light and the layers where the layout has put the weapon.
 func _place() -> void:
 	_fx.centre = _forge_point()
 	_shade.queue_redraw()
@@ -565,6 +573,11 @@ func _pool() -> float:
 
 ## The middle of the place where the pips become the star.
 func _forge_point() -> Vector2:
+	return _meter_point() + Vector2(0.0, FORGE_DROP)
+
+
+## The middle of the row of pips.
+func _meter_point() -> Vector2:
 	return _slot.get_global_rect().get_center() - global_position
 
 
@@ -573,11 +586,12 @@ func _slot_point() -> Vector2:
 	return _row.global_position - global_position + _row.star_center(_star - 1)
 
 
+## The middle of pip `i` (0-9) in the row of pips.
 func _pip_centre(i: int) -> Vector2:
 	var count := Mastery.max_rank()
 	var gap := METER_HEIGHT * TierMeter.GAP_SHARE
 	var w := (METER_WIDTH - gap * (count - 1)) / count
-	return _forge_point() + Vector2(-METER_WIDTH * 0.5 + i * (w + gap) + w * 0.5, 0.0)
+	return _meter_point() + Vector2(-METER_WIDTH * 0.5 + i * (w + gap) + w * 0.5, 0.0)
 
 
 # --- drawing ------------------------------------------------------------------------

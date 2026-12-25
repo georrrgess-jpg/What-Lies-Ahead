@@ -62,6 +62,7 @@ static func for_weapon(weapon_id: StringName, height := 64.0) -> RankBadge:
 	return badge
 
 
+## Shows `weapon_id` as it stands now: its lap rank and its stars.
 func set_weapon(weapon_id: StringName) -> void:
 	rank = Mastery.lap_rank(weapon_id)
 	stars = Mastery.stars(weapon_id)
@@ -87,6 +88,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## Draws again, and runs per frame only while something on it moves.
 func _refresh() -> void:
 	var t := Mastery.tier(rank)
 	var cycles := ((t != null and t.animated) or (prismatic and stars > 0)) and not Settings.reduce_motion()
@@ -147,6 +149,7 @@ func _crown() -> void:
 		StarRow.draw_star(self, at, star * 0.5, look, _time, 0.0, float(i) / Mastery.max_stars())
 
 
+## The rank number, centred on `c`, in a badge `h` tall.
 func _number(text: String, c: Vector2, h: float, color: Color) -> void:
 	var font := UiKit.display_font()
 	var fs := int(h * (0.95 if text.length() < 2 else 0.8))

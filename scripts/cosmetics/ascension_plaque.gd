@@ -8,12 +8,13 @@ extends Node
 ## plate is drawn into a small viewport, once each time an inspect begins.
 
 const SIZE := Vector2i(340, 124)
-## World size of one plate pixel at one metre (the plate keeps its size on screen).
-const PIXEL := 0.001
+## Size of one plate pixel (a fixed-size sprite: the plate stays about a
+## sixth of the screen wide however the weapon turns).
+const PIXEL := 0.005
 ## Plate pixels between the anchor and the plate's lower edge: clear of the
 ## weapon, and of RarityReaction's tally line when the weapon shows one.
-const LIFT := 18.0
-const LIFT_OVER_TALLY := 112.0
+const LIFT := 8.0
+const LIFT_OVER_TALLY := 48.0
 const STAR_SIZE := 34.0
 
 ## The weapon whose stars it shows.

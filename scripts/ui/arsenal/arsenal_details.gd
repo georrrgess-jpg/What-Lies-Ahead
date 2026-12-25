@@ -10,11 +10,12 @@ extends KitPanel
 ## is also written above it); a locked weapon with a token price instead
 ## offers BUY · <price> TOKENS.
 ##
-## Ascension (docs/ASCENSION.md): a weapon that holds stars shows them under
-## its chip with its billing, a gold STAR POWER pill and its two damage tiles
-## in gold; the mastery track shows the lap's rank. When the lap is mastered and
-## a star is left to earn, the track says READY TO ASCEND and a gold ASCEND
-## button stands above EQUIP, with a line that says nothing is lost.
+## Ascension (docs/ASCENSION.md): a weapon that holds stars shows them beside
+## its chip with its billing (the chip then names the firing kind alone), a
+## gold STAR POWER pill and its two damage tiles in gold; the mastery track
+## shows the lap's rank. When the lap is mastered and a star is left to earn,
+## the track says READY TO ASCEND and a gold ASCEND button takes the place of
+## the ten full pips, above EQUIP, with a line that says nothing is lost.
 
 signal equip_pressed
 signal ascend_pressed
@@ -24,6 +25,9 @@ const NAME_MIN_SIZE := 38
 const BUTTON_SIZE := 34
 const BUTTON_MIN_SIZE := 22
 const ASCEND_SIZE := 30
+## Height of EQUIP, and of ASCEND and EQUIP when both show.
+const EQUIP_HEIGHT := 76.0
+const PAIR_HEIGHT := 60.0
 ## Height of the stars under the chip.
 const STAR_SIZE := 26.0
 ## What the ASCEND line promises: said here and in the confirm dialog.
@@ -45,11 +49,14 @@ var _tier: Label
 var _pips: TierMeter
 var _note: Label
 var _equip: SignButton
-var _star_line: HFlowContainer
+var _star_line: HBoxContainer
 var _stars: StarRow
 var _star_caption: Label
 var _ascend_note: Label
 var _ascend: SignButton
+## The gap over the action block (closed when ASCEND shows, to leave the
+## description its room).
+var _action_gap: Control
 var _fade: Tween
 
 
@@ -73,14 +80,21 @@ func _build_head() -> void:
 	_name.add_theme_constant_override("line_spacing", -10)
 	_name.resized.connect(_fit_name)
 	_body.add_child(_name)
+	# The chip, then the stars and billing: one row where they fit, two where not.
+	var tag_line := HFlowContainer.new()
+	tag_line.name = "TagLine"
+	tag_line.alignment = FlowContainer.ALIGNMENT_CENTER
+	tag_line.add_theme_constant_override("h_separation", UiKit.GAP_M)
+	tag_line.add_theme_constant_override("v_separation", UiKit.GAP_XS)
+	_body.add_child(tag_line)
 	_chip = UiKit.chip("", UiKit.CYAN, 24)
-	_body.add_child(_chip)
-	_star_line = HFlowContainer.new()
+	_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tag_line.add_child(_chip)
+	_star_line = HBoxContainer.new()
 	_star_line.name = "StarLine"
-	_star_line.alignment = FlowContainer.ALIGNMENT_CENTER
-	_star_line.add_theme_constant_override("h_separation", UiKit.GAP_M)
-	_star_line.add_theme_constant_override("v_separation", 0)
-	_body.add_child(_star_line)
+	_star_line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_star_line.add_theme_constant_override("separation", UiKit.GAP_S)
+	tag_line.add_child(_star_line)
 	_stars = StarRow.make(STAR_SIZE)
 	_stars.name = "Stars"
 	_stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -156,7 +170,8 @@ func _build_action() -> Control:
 	var action := VBoxContainer.new()
 	action.name = "CoachAnchor"
 	action.add_theme_constant_override("separation", UiKit.GAP_XS)
-	action.add_child(UiKit.spacer(UiKit.GAP_XS))
+	_action_gap = UiKit.spacer(UiKit.GAP_XS)
+	action.add_child(_action_gap)
 	_note = UiKit.body("", 0.0, UiKit.SIZE_SMALL, UiKit.AMBER)
 	_note.name = "UnlockNote"
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -167,7 +182,7 @@ func _build_action() -> Control:
 	action.add_child(_ascend_note)
 	_ascend = UiKit.sign_button("ASCEND", SignButton.Kind.GOLD, ASCEND_SIZE)
 	_ascend.name = "AscendButton"
-	_ascend.custom_minimum_size.y = 58
+	_ascend.custom_minimum_size.y = PAIR_HEIGHT
 	_ascend.clip_text = true
 	_ascend.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_ascend.pressed.connect(func(): ascend_pressed.emit())
@@ -175,7 +190,7 @@ func _build_action() -> Control:
 	action.add_child(_ascend)
 	_equip = UiKit.sign_button("EQUIP", SignButton.Kind.PRIMARY, BUTTON_SIZE)
 	_equip.name = "EquipButton"
-	_equip.custom_minimum_size.y = 76
+	_equip.custom_minimum_size.y = EQUIP_HEIGHT
 	_equip.clip_text = true
 	_equip.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_equip.pressed.connect(func(): equip_pressed.emit())
@@ -189,17 +204,13 @@ func _build_action() -> Control:
 func show_weapon(w: WeaponData, changed: bool) -> void:
 	_name.text = w.display_name.to_upper()
 	_fit_name()
-	var tags := ArsenalStats.tags(w)
-	# The rank every screen shows: the lap's (the same as the rank until the first star).
-	var rank := Mastery.lap_rank(w.id)
-	var kind := tags[0] if not tags.is_empty() else w.category.to_upper()
-	_chip.set_text(kind if w is ThrowableData else "%s  ·  %s" % [kind, UiKit.rank_name(rank, w.max_rank())])
 	_chip.set_color(w.tracer_color.lerp(Color.WHITE, 0.25))
-	_fill_pills(tags, w)
+	_fill_pills(ArsenalStats.tags(w), w)
 	_about.text = w.role
-	_rank.text = "MASTERY  %d / %d" % [rank, w.max_rank()]
+	# The rank every screen shows: the lap's (the same as the rank until the first star).
+	_rank.text = "MASTERY  %d / %d" % [Mastery.lap_rank(w.id), w.max_rank()]
 	# A throwable has no mastery track.
-	for node: Control in [_rank, _tier, _pips]:
+	for node: Control in [_rank, _tier]:
 		node.visible = not w is ThrowableData
 	_pips.set_weapon(w.id)
 	refresh_action(w)
@@ -246,6 +257,7 @@ func _refresh_ascension(w: WeaponData) -> void:
 	var held := Mastery.stars(w.id) if tracked else 0
 	var ready := tracked and Mastery.can_ascend(w.id)
 	var great := tracked and Mastery.is_all_time_great(w.id)
+	_chip.set_text(_chip_text(w, held))
 	# A first star that is only ready is said by the mastery track and the button.
 	_star_line.visible = held > 0
 	_stars.set_stars(held, great, ready)
@@ -265,13 +277,27 @@ func _refresh_ascension(w: WeaponData) -> void:
 		_tier.text = Mastery.rank_label(Mastery.lap_rank(w.id))
 	_tier.tooltip_text = _tier.text
 	_tier.add_theme_color_override(&"font_color", StarRow.gold() if ready or great else UiKit.MUTED)
+	# The ten full pips make way for the button that turns them into a star.
+	_pips.visible = tracked and not ready
 	_ascend.visible = ready
 	_ascend_note.visible = ready
+	_action_gap.visible = not ready
+	_equip.custom_minimum_size.y = PAIR_HEIGHT if ready else EQUIP_HEIGHT
 	if ready:
 		_ascend.text = "ASCEND  ·  STAR %s" % Mastery.star_number(held + 1)
 		_ascend.tooltip_text = "Ascend it (G, pad X): %s" % KEPT_LINE
 		_ascend_note.text = KEPT_LINE
 		_fit_button(_ascend, ASCEND_SIZE)
+
+
+## The chip under the name: the firing kind and the name of the rank. A
+## weapon that holds stars shows the kind alone: its billing stands beside it.
+func _chip_text(w: WeaponData, held: int) -> String:
+	var tags := ArsenalStats.tags(w)
+	var kind := tags[0] if not tags.is_empty() else w.category.to_upper()
+	if w is ThrowableData or held > 0:
+		return kind
+	return "%s  ·  %s" % [kind, UiKit.rank_name(Mastery.lap_rank(w.id), w.max_rank())]
 
 
 ## The description's font size (ArsenalLayout.about_size).
