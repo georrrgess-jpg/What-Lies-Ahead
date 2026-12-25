@@ -43,9 +43,6 @@ var _tag := ""
 
 func run(shot: Node, menu: Node) -> void:
 	_shot = shot
-	if menu is RunDirector:
-		await _results()
-		return
 	var wanted := String(shot.args.get("cap", "badges,home,career,card,dev")).split(",", false)
 	var sizes := String(shot.args.get("sizes", "")).split(",", false)
 	if sizes.is_empty():
@@ -59,6 +56,9 @@ func run(shot: Node, menu: Node) -> void:
 
 
 func _stills(menu: Node, wanted: PackedStringArray) -> void:
+	if menu is RunDirector:
+		await _results()
+		return
 	if wanted.has("badges"):
 		await _badges()
 		_layer.queue_free()
