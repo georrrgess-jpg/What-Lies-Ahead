@@ -52,33 +52,41 @@ static func level_block() -> Control:
 
 # --- level road ---------------------------------------------------------------------
 
-## One level of the road: what it gives (a cosmetic, a weapon or a stamp) and
-## its Sparks. Levels already reached read "Claimed"; the next one is outlined.
-static func road_card(lvl: int, current: int, thumbs: CosmeticThumbs) -> ItemCard:
+## One level of the road as its cards: what it gives (a cosmetic, a weapon
+## or a stamp) and its Sparks, and a second card for the cosmetic of a level
+## that also unlocks a weapon. Levels already reached read "Claimed"; the
+## next one is outlined.
+static func road_cards(lvl: int, current: int, thumbs: CosmeticThumbs) -> Array[ItemCard]:
 	var rewards := Progression.level_rewards(lvl)
 	var weapons := Progression.level_weapons(lvl)
-	var card: ItemCard
-	if weapons.is_empty() and not rewards.is_empty():
+	var cards: Array[ItemCard] = []
+	if not weapons.is_empty() or rewards.is_empty():
+		var stamp := Progression.stamp(lvl)
+		var card := UiKit.item_card((stamp[0] if not stamp.is_empty() else "Level %d" % lvl).to_upper(), ROAD_CARD)
+		card.set_preview(RewardArt.stamp(stamp[0] if not stamp.is_empty() else "Level", false, Vector2.ZERO))
+		card.set_rarity(UiKit.AMBER if not weapons.is_empty() else Color.TRANSPARENT)
+		cards.append(card)
+	if not rewards.is_empty():
 		var locker_card := LockerCard.create(ROAD_CARD)
 		locker_card.show_item(rewards[0], null, thumbs)
 		locker_card.set_new(false)
-		card = locker_card
-	else:
-		var stamp := Progression.stamp(lvl)
-		card = UiKit.item_card((stamp[0] if not stamp.is_empty() else "Level %d" % lvl).to_upper(), ROAD_CARD)
-		card.set_preview(RewardArt.stamp(stamp[0] if not stamp.is_empty() else "Level", false, Vector2.ZERO))
-		card.set_rarity(UiKit.AMBER if not weapons.is_empty() else Color.TRANSPARENT)
-	card.toggle_mode = false
+		cards.append(locker_card)
 	var is_next := lvl == current + 1
-	card.set_tag("NEXT  ·  LV %d" % lvl if is_next else "LV %d" % lvl, UiKit.PINK if is_next else (UiKit.AMBER if Progression.is_milestone_level(lvl) else UiKit.CYAN))
-	if lvl <= current:
-		card.set_status("Claimed", UiKit.GREEN)
-	else:
-		card.set_price(Progression.level_sparks(lvl))
-	if is_next:
-		card.add_theme_stylebox_override("normal", KitTex.box(&"card_selected"))
-	card.set_meta(&"detail", road_detail(lvl, current))
-	return card
+	var detail := road_detail(lvl, current)
+	for i in cards.size():
+		var card := cards[i]
+		card.toggle_mode = false
+		card.set_tag("NEXT  ·  LV %d" % lvl if is_next else "LV %d" % lvl, UiKit.PINK if is_next else (UiKit.AMBER if Progression.is_milestone_level(lvl) else UiKit.CYAN))
+		if lvl <= current:
+			card.set_status("Claimed", UiKit.GREEN)
+		elif i == 0:
+			card.set_price(Progression.level_sparks(lvl))
+		else:
+			card.set_status("With level %d" % lvl, UiKit.MUTED)
+		if is_next:
+			card.add_theme_stylebox_override("normal", KitTex.box(&"card_selected"))
+		card.set_meta(&"detail", detail)
+	return cards
 
 
 ## "LEVEL 12  ·  New weapon: Teacup Twister  ·  +110 Sparks  ·  2 levels to go".
@@ -95,6 +103,16 @@ static func road_detail(lvl: int, current: int) -> String:
 	else:
 		parts.append("%d levels to go" % (lvl - current))
 	return "  ·  ".join(parts)
+
+
+## The "+" between the two cards of one level (a weapon and a cosmetic).
+static func road_plus() -> Control:
+	var plus := UiKit.label("+", UiKit.SIZE_LABEL, UiKit.AMBER, true)
+	plus.custom_minimum_size.x = 20
+	plus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	plus.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return plus
 
 
 ## The piece of road between two level cards (lit once it has been walked).
