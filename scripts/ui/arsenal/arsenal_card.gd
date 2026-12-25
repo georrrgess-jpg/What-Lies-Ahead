@@ -3,7 +3,10 @@ extends Button
 ## A wide weapon card of the Arsenal's dock: a reserved tag row (EQUIPPED on
 ## the left, a padlock and what unlocks the weapon on the right), the weapon's
 ## picture and its name. The previewed card wears the cyan outline; the
-## loadout's weapon wears the EQUIPPED tag; locked cards are dimmed.
+## loadout's weapon wears the EQUIPPED tag; locked cards are dimmed. A weapon
+## that holds Ascension stars shows them in the tag row; when its next star
+## is ready a gold ASCEND tag takes their place (it breathes, unless Reduce
+## motion is on).
 ##
 ## Hover, focus and selection animate the picture inside the card (clipped
 ## to its box), never the card itself, so nothing grows over its neighbours.
@@ -14,6 +17,8 @@ const NAME_SIZE := 24
 const NAME_MIN_SIZE := 18
 ## Height of the tag row; the tags live in it, so they never cover the name.
 const TAG_ROW := 26.0
+## Height of the Ascension stars in the tag row.
+const STAR_SIZE := 18.0
 const INSET := 10.0
 const LOCKED_TINT := Color(0.42, 0.38, 0.55)
 ## How much the picture grows on hover / focus.
@@ -32,6 +37,9 @@ var selected := false:
 var _picture: TextureRect
 var _name: Label
 var _tag: KitChip
+var _stars: StarRow
+var _ascend_tag: KitChip
+var _ascend_pulse: Tween
 var _lock: HBoxContainer
 var _lock_text: Label
 var _tween: Tween
@@ -96,6 +104,14 @@ func _tag_row() -> Control:
 	_tag.visible = false
 	row.add_child(_tag)
 	row.add_child(UiKit.filler())
+	_stars = StarRow.make(STAR_SIZE, 0)
+	_stars.name = "Stars"
+	_stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_stars)
+	_ascend_tag = UiKit.chip("ASCEND", StarRow.gold(), 16, false)
+	_ascend_tag.name = "AscendTag"
+	_ascend_tag.visible = false
+	row.add_child(_ascend_tag)
 	_lock = HBoxContainer.new()
 	_lock.add_theme_constant_override("separation", 4)
 	_lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -113,6 +129,10 @@ func refresh(picture: Texture2D) -> void:
 	_picture.texture = picture
 	var unlocked := GameData.is_weapon_unlocked(weapon)
 	_tag.visible = ThrowableCatalog.in_loadout(weapon)
+	var ready := not weapon is ThrowableData and Mastery.can_ascend(weapon.id)
+	if not weapon is ThrowableData:
+		_stars.set_stars(0 if ready else Mastery.stars(weapon.id), Mastery.is_all_time_great(weapon.id))
+	_show_ascend_tag(ready)
 	_lock.visible = not unlocked
 	_lock_text.text = ArsenalStats.short_unlock(weapon) if not unlocked else ""
 	# A long unlock line gives way to the padlock alone (the tooltip has it).
@@ -122,7 +142,23 @@ func refresh(picture: Texture2D) -> void:
 	var tip := weapon.display_name
 	if not unlocked:
 		tip += "\nLocked: %s" % ArsenalStats.unlock_text(weapon)
+	elif not weapon is ThrowableData and (Mastery.stars(weapon.id) > 0 or ready):
+		tip += "\n%s%s" % [Mastery.standing(weapon.id), "  ·  Ready to ascend" if ready else ""]
 	tooltip_text = tip
+
+
+## Shows or hides the ASCEND tag; shown, it breathes.
+func _show_ascend_tag(on: bool) -> void:
+	if on == _ascend_tag.visible:
+		return
+	_ascend_tag.visible = on
+	if _ascend_pulse and _ascend_pulse.is_valid():
+		_ascend_pulse.kill()
+	_ascend_tag.modulate.a = 1.0
+	if on and not Settings.reduce_motion():
+		_ascend_pulse = _ascend_tag.create_tween().set_loops()
+		_ascend_pulse.tween_property(_ascend_tag, "modulate:a", 0.55, 0.6).set_trans(Tween.TRANS_SINE)
+		_ascend_pulse.tween_property(_ascend_tag, "modulate:a", 1.0, 0.6).set_trans(Tween.TRANS_SINE)
 
 
 func _restyle() -> void:

@@ -755,8 +755,9 @@ func _on_damage_boost_changed(boost: RunDirector.Boost) -> void:
 		UiFx.pulse(_boost, 1.12)
 
 
-## Score popup above the zombie, with its headshot / combo flavour.
-func _on_enemy_killed(enemy: Node, _weapon_id: StringName, headshot: bool, points: int) -> void:
+## Score popup above the zombie, with its headshot / combo flavour and the
+## killing weapon's Ascension star.
+func _on_enemy_killed(enemy: Node, weapon_id: StringName, headshot: bool, points: int) -> void:
 	var z := enemy as Zombie
 	if z == null or director == null or not z.is_inside_tree():
 		return
@@ -765,7 +766,10 @@ func _on_enemy_killed(enemy: Node, _weapon_id: StringName, headshot: bool, point
 		flavour = "HEADSHOT  x%.1f" % director.score.multiplier() if headshot else "COMBO x%.1f" % director.score.multiplier()
 	var color := HEADSHOT_COLOR if headshot else UiKit.CYAN
 	var head := z.global_position + Vector3.UP * (1.1 * z.data.body_scale + 0.9)
-	KillPopup.spawn(z.get_parent(), head, points, z.data.tickets, flavour, color)
+	var star := 0
+	if Mastery.stars(weapon_id) > 0:
+		star = 2 if Mastery.is_all_time_great(weapon_id) else 1
+	KillPopup.spawn(z.get_parent(), head, points, z.data.tickets, flavour, color, star)
 
 
 func _on_weapon_changed(weapon: WeaponData) -> void:

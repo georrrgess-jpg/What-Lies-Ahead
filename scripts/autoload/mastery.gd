@@ -36,6 +36,8 @@ const SECTION := "ascension"
 const LOG_MAX := 60
 ## What a weapon is called once it holds every star and mastered the lap after.
 const ALL_TIME_GREAT := "All-Time Great"
+## Star numbers as they are written ("STAR II"), by star.
+const STAR_NUMBERS: PackedStringArray = ["", "I", "II", "III", "IV", "V"]
 
 var curve: MasteryCurve
 ## What the last ascend() unlocked (the ceremony's reward cards).
@@ -286,6 +288,12 @@ func star_power_percent(star_count: int) -> int:
 	return roundi(curve.star_damage * star_count * 100.0)
 
 
+## Star `star` as its number in capital letters ("II"): the game's fonts have
+## no numerals of their own. "" outside 1 to STAR_NUMBERS' end.
+func star_number(star: int) -> String:
+	return STAR_NUMBERS[star] if star > 0 and star < STAR_NUMBERS.size() else ""
+
+
 ## The billing of star `star`: "Opening Act" ... "Five-Star Act" ("" for 0).
 func billing(star: int) -> String:
 	return curve.star_name(star)
@@ -303,6 +311,20 @@ func standing(weapon_id: StringName) -> String:
 	if top and held >= max_stars():
 		return ALL_TIME_GREAT
 	return "%s · %s" % [billing(held), rank_text]
+
+
+## The weapon's rank for a narrow plate: "Rank 4 · Silver", "Prismatic ·
+## Mastered"; with stars "2 stars · Rank 4", "5 stars · Mastered",
+## "All-Time Great".
+func plate_note(weapon_id: StringName) -> String:
+	var held := stars(weapon_id)
+	if held <= 0:
+		return rank_label(rank(weapon_id)).capitalize()
+	if is_all_time_great(weapon_id):
+		return ALL_TIME_GREAT
+	var shown := lap_rank(weapon_id)
+	var rank_text := "Mastered" if shown >= max_rank() else ("Rank %d" % shown if shown > 0 else "Unranked")
+	return "%d star%s  ·  %s" % [held, "" if held == 1 else "s", rank_text]
 
 
 ## What star `star` of this weapon unlocks: the weapon's own star cosmetics,
@@ -362,7 +384,7 @@ func ascend(weapon_id: StringName) -> bool:
 ## writes a star count as saved, without the press: no Tokens, no log entry,
 ## no ceremony. stars() still clamps it to what the weapon's XP pays for.
 func set_saved_stars(weapon_id: StringName, count: int) -> void:
-	if GameData.weapon(weapon_id) == null:
+	if GameData.weapon(weapon_id) == null or (count <= 0 and _saved_stars().is_empty()):
 		return
 	var sec := Profile.section(SECTION)
 	if typeof(sec.get("stars")) != TYPE_DICTIONARY:

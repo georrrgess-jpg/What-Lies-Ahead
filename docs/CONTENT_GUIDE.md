@@ -29,6 +29,8 @@ it exists.
 `WEAPON_RANK` (an empty `target` means "the weapon this item is equipped
 on"), `TOTAL_KILLS`, `BEST_SCORE`, `GRANTED`, `CHALLENGE`, plus `all_of` to chain.
 `is_met()` and `describe()` ("Reach player level 5") are all most UIs need.
+`WEAPON_ASCENSION` (a weapon's Ascension stars) and `TOTAL_ASCENSIONS` (stars
+across all weapons) gate star rewards: see [ASCENSION.md](ASCENSION.md).
 
 ## Profile data
 
@@ -53,6 +55,9 @@ pause menu (`result["abandoned"] == true`). `result` is `RunDirector.result()`.
   Ranks (10, in Bronze/Silver/Gold/Diamond/Prismatic tiers) come from the shared
   curve in `data/progression/mastery_curve.tres`, copied into every weapon's
   `rank_xp` at startup, so new weapons need no rank table of their own.
+  A weapon at rank 10 can be ascended (five stars, [ASCENSION.md](ASCENSION.md)):
+  draw a weapon's rank from `Mastery.lap_rank()` / `Mastery.standing()`, with
+  `TierMeter`, `RankBadge` and `StarRow`, never from `rank()` (which stays 10).
 * Account XP rules (per kill, wave, clear, first clear) and the level curve are in
   `data/progression/rules.tres`; Arcade Tokens payouts and shop prices in
   `data/progression/economy.tres`; contracts are `.tres` files in

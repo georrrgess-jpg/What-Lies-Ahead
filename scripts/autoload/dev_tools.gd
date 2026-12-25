@@ -292,6 +292,9 @@ func master_weapon(w: WeaponData) -> int:
 ## and nothing is paid. `save` false keeps it to this session (the bot).
 func set_stars(w: WeaponData, count: int, save := true) -> void:
 	count = clampi(count, 0, Mastery.max_stars())
+	# No stars on a weapon that has none changes nothing (and writes nothing).
+	if count == 0 and Mastery.stars(w.id) == 0:
+		return
 	var entry: Dictionary = Profile.data["mastery"].get(String(w.id), {"xp": 0, "kills": 0})
 	entry["xp"] = maxi(int(entry.get("xp", 0)), count * Mastery.lap_length())
 	Profile.data["mastery"][String(w.id)] = entry

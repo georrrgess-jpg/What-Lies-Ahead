@@ -87,6 +87,7 @@ static func apply(model: Node3D, _weapon: WeaponData, loadout: Dictionary) -> vo
 	_apply_cell_animation(model, cell)
 	_apply_finish_pulse(model, _weapon, finish)
 	RarityReaction.attach(model, _weapon, loadout)
+	AscensionPlaque.attach(model, _weapon)
 	LavaLampoonView.dress_lamp(model, cell)
 	WeaponSights.apply(model, _weapon, loadout.get("sight"))
 

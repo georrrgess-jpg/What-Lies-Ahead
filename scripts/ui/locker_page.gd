@@ -988,7 +988,7 @@ func _refresh_weapon_plate() -> void:
 	_weapon_plate.active = per_weapon
 	_weapon_plate.set_value(weapon.display_name.to_upper())
 	var elsewhere := _new_elsewhere_note() if LockerCatalog.is_weapon_slot(_slot) else ""
-	_weapon_plate.set_note(elsewhere if elsewhere != "" else Mastery.rank_label(Mastery.rank(weapon.id)).capitalize())
+	_weapon_plate.set_note(elsewhere if elsewhere != "" else Mastery.plate_note(weapon.id))
 	var slot_index := Loadout.slot_for(weapon)
 	for i in _class_tabs.size():
 		_class_tabs[i].set_pressed_no_signal(i == slot_index)

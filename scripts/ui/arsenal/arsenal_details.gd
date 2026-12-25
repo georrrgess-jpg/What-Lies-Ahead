@@ -9,13 +9,25 @@ extends KitPanel
 ## or, disabled, EQUIPPED or LOCKED · what unlocks it (the full requirement
 ## is also written above it); a locked weapon with a token price instead
 ## offers BUY · <price> TOKENS.
+##
+## Ascension (docs/ASCENSION.md): a weapon that holds stars shows them under
+## its chip with its billing, a gold STAR POWER pill and its two damage tiles
+## in gold; the mastery track shows the lap's rank. When the lap is mastered and
+## a star is left to earn, the track says READY TO ASCEND and a gold ASCEND
+## button stands above EQUIP, with a line that says nothing is lost.
 
 signal equip_pressed
+signal ascend_pressed
 
 const NAME_SIZE := 52
 const NAME_MIN_SIZE := 38
 const BUTTON_SIZE := 34
 const BUTTON_MIN_SIZE := 22
+const ASCEND_SIZE := 30
+## Height of the stars under the chip.
+const STAR_SIZE := 26.0
+## What the ASCEND line promises: said here and in the confirm dialog.
+const KEPT_LINE := "Free. Your rank 10, every reward and all XP are kept."
 ## Tags shown as pills under the chip (the first tag is on the chip).
 const MAX_PILLS := 4
 
@@ -30,9 +42,14 @@ var _stat_values: Array[Label] = []
 var _stat_captions: Array[Label] = []
 var _rank: Label
 var _tier: Label
-var _pips: RankPips
+var _pips: TierMeter
 var _note: Label
 var _equip: SignButton
+var _star_line: HFlowContainer
+var _stars: StarRow
+var _star_caption: Label
+var _ascend_note: Label
+var _ascend: SignButton
 var _fade: Tween
 
 
@@ -58,6 +75,20 @@ func _build_head() -> void:
 	_body.add_child(_name)
 	_chip = UiKit.chip("", UiKit.CYAN, 24)
 	_body.add_child(_chip)
+	_star_line = HFlowContainer.new()
+	_star_line.name = "StarLine"
+	_star_line.alignment = FlowContainer.ALIGNMENT_CENTER
+	_star_line.add_theme_constant_override("h_separation", UiKit.GAP_M)
+	_star_line.add_theme_constant_override("v_separation", 0)
+	_body.add_child(_star_line)
+	_stars = StarRow.make(STAR_SIZE)
+	_stars.name = "Stars"
+	_stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_star_line.add_child(_stars)
+	_star_caption = UiKit.label("", UiKit.SIZE_SMALL, StarRow.gold(), true)
+	_star_caption.name = "StarCaption"
+	_star_caption.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_star_line.add_child(_star_caption)
 	_scroll = UiKit.scroll()
 	_scroll.name = "AboutScroll"
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -115,7 +146,7 @@ func _build_mastery() -> void:
 	_tier.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_tier.clip_text = true
 	head.add_child(_tier)
-	_pips = RankPips.make(UiKit.AMBER)
+	_pips = TierMeter.make()
 	_pips.name = "MasteryPips"
 	_body.add_child(_pips)
 
@@ -130,13 +161,25 @@ func _build_action() -> Control:
 	_note.name = "UnlockNote"
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	action.add_child(_note)
+	_ascend_note = UiKit.body("", 0.0, UiKit.SIZE_SMALL, UiKit.CREAM)
+	_ascend_note.name = "AscendNote"
+	_ascend_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	action.add_child(_ascend_note)
+	_ascend = UiKit.sign_button("ASCEND", SignButton.Kind.GOLD, ASCEND_SIZE)
+	_ascend.name = "AscendButton"
+	_ascend.custom_minimum_size.y = 58
+	_ascend.clip_text = true
+	_ascend.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_ascend.pressed.connect(func(): ascend_pressed.emit())
+	_ascend.resized.connect(_fit_button.bind(_ascend, ASCEND_SIZE))
+	action.add_child(_ascend)
 	_equip = UiKit.sign_button("EQUIP", SignButton.Kind.PRIMARY, BUTTON_SIZE)
 	_equip.name = "EquipButton"
 	_equip.custom_minimum_size.y = 76
 	_equip.clip_text = true
 	_equip.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_equip.pressed.connect(func(): equip_pressed.emit())
-	_equip.resized.connect(_fit_button)
+	_equip.resized.connect(_fit_button.bind(_equip, BUTTON_SIZE))
 	action.add_child(_equip)
 	return action
 
@@ -147,22 +190,18 @@ func show_weapon(w: WeaponData, changed: bool) -> void:
 	_name.text = w.display_name.to_upper()
 	_fit_name()
 	var tags := ArsenalStats.tags(w)
-	var rank := Mastery.rank(w.id)
+	# The rank every screen shows: the lap's (the same as the rank until the first star).
+	var rank := Mastery.lap_rank(w.id)
 	var kind := tags[0] if not tags.is_empty() else w.category.to_upper()
 	_chip.set_text(kind if w is ThrowableData else "%s  ·  %s" % [kind, UiKit.rank_name(rank, w.max_rank())])
 	_chip.set_color(w.tracer_color.lerp(Color.WHITE, 0.25))
 	_fill_pills(tags, w)
 	_about.text = w.role
-	for i in ArsenalStats.STATS.size():
-		_stat_captions[i].text = ArsenalStats.caption(w, i)
-		_stat_values[i].text = ArsenalStats.stat(w, ArsenalStats.STATS[i][1])
 	_rank.text = "MASTERY  %d / %d" % [rank, w.max_rank()]
 	# A throwable has no mastery track.
 	for node: Control in [_rank, _tier, _pips]:
 		node.visible = not w is ThrowableData
-	_tier.text = Mastery.rank_label(rank)
-	_tier.tooltip_text = _tier.text
-	_pips.set_ranks(rank, w.max_rank(), Mastery.rank_progress(w.id))
+	_pips.set_weapon(w.id)
 	refresh_action(w)
 	if changed:
 		_scroll.scroll_vertical = 0
@@ -196,7 +235,43 @@ func refresh_action(w: WeaponData) -> void:
 		_equip.tooltip_text = "Buy it now (F, pad Y): %s" % _note.text
 	else:
 		_equip.tooltip_text = _note.text if not unlocked else "Equip it (F, pad Y)"
-	_fit_button()
+	_fit_button(_equip, BUTTON_SIZE)
+	_refresh_ascension(w)
+
+
+## The stars, the Star Power figures, what the mastery track says and the
+## ASCEND button for `w` (also after a star was added).
+func _refresh_ascension(w: WeaponData) -> void:
+	var tracked := not w is ThrowableData
+	var held := Mastery.stars(w.id) if tracked else 0
+	var ready := tracked and Mastery.can_ascend(w.id)
+	var great := tracked and Mastery.is_all_time_great(w.id)
+	# A first star that is only ready is said by the mastery track and the button.
+	_star_line.visible = held > 0
+	_stars.set_stars(held, great, ready)
+	var power := Mastery.star_power_percent(held)
+	_star_caption.text = (Mastery.ALL_TIME_GREAT if great else Mastery.billing(held)).to_upper()
+	_star_line.tooltip_text = "Star Power: +%d%% damage with this weapon." % power if power > 0 else ""
+	for i in ArsenalStats.STATS.size():
+		_stat_captions[i].text = ArsenalStats.caption(w, i)
+		_stat_values[i].text = ArsenalStats.stat(w, ArsenalStats.STATS[i][1])
+		var boosted := ArsenalStats.star_boosted(w, i)
+		_stat_values[i].add_theme_color_override(&"font_color", StarRow.gold() if boosted else Color.WHITE)
+	if ready:
+		_tier.text = "READY TO ASCEND"
+	elif great:
+		_tier.text = Mastery.ALL_TIME_GREAT.to_upper()
+	else:
+		_tier.text = Mastery.rank_label(Mastery.lap_rank(w.id))
+	_tier.tooltip_text = _tier.text
+	_tier.add_theme_color_override(&"font_color", StarRow.gold() if ready or great else UiKit.MUTED)
+	_ascend.visible = ready
+	_ascend_note.visible = ready
+	if ready:
+		_ascend.text = "ASCEND  ·  STAR %s" % Mastery.star_number(held + 1)
+		_ascend.tooltip_text = "Ascend it (G, pad X): %s" % KEPT_LINE
+		_ascend_note.text = KEPT_LINE
+		_fit_button(_ascend, ASCEND_SIZE)
 
 
 ## The description's font size (ArsenalLayout.about_size).
@@ -213,11 +288,22 @@ func equip_button() -> SignButton:
 	return _equip
 
 
+## The gold ASCEND button (hidden unless the weapon can be ascended).
+func ascend_button() -> SignButton:
+	return _ascend
+
+
 func _fill_pills(tags: Array[String], w: WeaponData) -> void:
 	for c in _pills.get_children():
 		_pills.remove_child(c)
 		c.queue_free()
-	_pills.visible = tags.size() > 1
+	var power := 0 if w is ThrowableData else Mastery.star_power_percent(Mastery.stars(w.id))
+	_pills.visible = tags.size() > 1 or power > 0
+	if power > 0:
+		var pill := UiKit.chip("STAR POWER +%d%%" % power, StarRow.gold().lerp(UiKit.INK, 0.45), 18, false)
+		pill.tooltip_text = "Each Ascension star adds damage with this weapon (the two damage figures include it)."
+		pill.mouse_filter = Control.MOUSE_FILTER_PASS
+		_pills.add_child(pill)
 	for i in range(1, mini(tags.size(), MAX_PILLS + 1)):
 		_pills.add_child(UiKit.chip(tags[i], w.tracer_color.lerp(UiKit.INK, 0.72), 18, false))
 
@@ -236,17 +322,17 @@ func _fit_name() -> void:
 		_name.add_theme_font_size_override(&"font_size", font_size)
 
 
-## The button's label in the largest size that fits, down to BUTTON_MIN_SIZE.
-func _fit_button() -> void:
-	var room := _equip.size.x - 60.0
+## `button`'s label in the largest size from `largest` down to BUTTON_MIN_SIZE that fits.
+func _fit_button(button: SignButton, largest: int) -> void:
+	var room := button.size.x - 60.0
 	if room <= 0.0:
 		return
 	var font := UiKit.display_font()
-	var font_size := BUTTON_SIZE
-	while font_size > BUTTON_MIN_SIZE and font.get_string_size(_equip.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > room:
+	var font_size := largest
+	while font_size > BUTTON_MIN_SIZE and font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > room:
 		font_size -= 2
-	if _equip.get_theme_font_size(&"font_size") != font_size:
-		_equip.add_theme_font_size_override(&"font_size", font_size)
+	if button.get_theme_font_size(&"font_size") != font_size:
+		button.add_theme_font_size_override(&"font_size", font_size)
 
 
 ## A quick fade of the panel when the weapon changes (instant with reduced motion).

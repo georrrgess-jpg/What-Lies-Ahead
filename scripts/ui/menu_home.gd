@@ -490,7 +490,11 @@ func _pick_art(it: CosmeticItem) -> Control:
 func _refresh_tiles() -> void:
 	if _tile.has("arsenal"):
 		var open := GameData.weapons().filter(func(w): return GameData.is_weapon_unlocked(w)).size()
-		(_tile["arsenal"] as MenuNavTile).set_note("%d / %d weapons" % [open, GameData.weapons().size()])
+		var arsenal := _tile["arsenal"] as MenuNavTile
+		# A weapon waiting for its Ascension star is the Arsenal's news.
+		var ready := Mastery.ready_count()
+		arsenal.set_note("%d ready to ascend" % ready if ready > 0 else "%d / %d weapons" % [open, GameData.weapons().size()], ready > 0)
+		arsenal.set_flag(str(ready) if ready > 0 else "", StarRow.gold())
 	if _tile.has("locker"):
 		var fresh := Cosmetics.new_count()
 		_set_tile("locker", "%d new to try on" % fresh if fresh > 0 else "Looks & operators", fresh)

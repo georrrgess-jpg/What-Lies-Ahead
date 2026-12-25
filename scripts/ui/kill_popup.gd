@@ -4,8 +4,9 @@ extends Node3D
 ## big arcade digits, a flavour line above it (HEADSHOT, COMBO x1.4) and the
 ## tickets it paid as a small line below. The score pops first, the other
 ## lines snap in after it, and the popup drifts up and to one side before it
-## shrinks away. Popups are pooled, so kills don't allocate (and re-rasterise)
-## fresh text objects.
+## shrinks away. A kill made with a weapon that holds Ascension stars wears
+## one gold star before the score (prismatic for an All-Time Great). Popups
+## are pooled, so kills don't allocate (and re-rasterise) fresh text objects.
 
 const RISE := 0.9
 const LIFE := 0.95
@@ -15,17 +16,25 @@ const DRIFT := 0.22
 const SCORE_COLOR := Color(1.0, 0.8, 0.25)
 const TICKET_COLOR := Color(1.0, 0.95, 0.85)
 const OUTLINE := Color(0.12, 0.05, 0.2)
+## The Ascension star: its texture's size, its height in metres and the gap to the score.
+const STAR_PIXELS := 64
+const STAR_HEIGHT := 0.36
+const STAR_GAP := 0.06
+const POINTS_SIZE := 104
+const POINTS_PIXEL := 0.0046
 
 static var _pool: Array = []
 
 var _flavour: Label3D
 var _points: Label3D
 var _tickets: Label3D
+var _star: Sprite3D
 var _tween: Tween
 
 
-## Shows a popup at `at` (world space) under `parent`.
-static func spawn(parent: Node, at: Vector3, points: int, tickets: int, flavour := "", flavour_color := Color.WHITE) -> KillPopup:
+## Shows a popup at `at` (world space) under `parent`. `star`: 0 none, 1 the
+## gold Ascension star before the score, 2 the prismatic one.
+static func spawn(parent: Node, at: Vector3, points: int, tickets: int, flavour := "", flavour_color := Color.WHITE, star := 0) -> KillPopup:
 	if parent == null or not parent.is_inside_tree():
 		return null
 	var popup: KillPopup = null
@@ -40,14 +49,18 @@ static func spawn(parent: Node, at: Vector3, points: int, tickets: int, flavour 
 		if popup.get_parent():
 			popup.get_parent().remove_child(popup)
 		parent.add_child(popup)
-	popup._play(at, points, tickets, flavour, flavour_color)
+	popup._play(at, points, tickets, flavour, flavour_color, star)
 	return popup
 
 
 ## Rasterises every glyph the popups use, at their sizes, while the level is
 ## still black behind its fade-in (the first kill would hitch otherwise).
 static func warm_up(parent: Node, at: Vector3) -> void:
-	var popup := spawn(parent, at, 1234567890, 1234567890, "HEADSHOT COMBO x.", Color.WHITE)
+	# The star's two textures are drawn here too, if any weapon holds a star.
+	var star := 1 if Mastery.total_stars() > 0 else 0
+	if star > 0:
+		StarRow.texture(STAR_PIXELS, true)
+	var popup := spawn(parent, at, 1234567890, 1234567890, "HEADSHOT COMBO x.", Color.WHITE, star)
 	if popup:
 		popup._tween.kill()
 		popup._tween = popup.create_tween()
@@ -57,8 +70,16 @@ static func warm_up(parent: Node, at: Vector3) -> void:
 
 func _init() -> void:
 	_flavour = _label(64, 0.0036, 0.44)
-	_points = _label(104, 0.0046, 0.0)
+	_points = _label(POINTS_SIZE, POINTS_PIXEL, 0.0)
 	_tickets = _label(56, 0.0032, -0.36)
+	_star = Sprite3D.new()
+	_star.pixel_size = STAR_HEIGHT / STAR_PIXELS
+	_star.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_star.no_depth_test = true
+	_star.shaded = false
+	_star.render_priority = 10
+	_star.visible = false
+	add_child(_star)
 
 
 func _label(font_size: int, pixel: float, height: float) -> Label3D:
@@ -77,9 +98,18 @@ func _label(font_size: int, pixel: float, height: float) -> Label3D:
 	return l
 
 
-func _play(at: Vector3, points: int, tickets: int, flavour: String, flavour_color: Color) -> void:
+func _play(at: Vector3, points: int, tickets: int, flavour: String, flavour_color: Color, star := 0) -> void:
 	visible = true
 	_points.text = "+%d" % points
+	_star.visible = star > 0
+	if star > 0:
+		_star.texture = StarRow.texture(STAR_PIXELS, star > 1)
+		# Before the score as the player sees it: the popup turns to face the camera.
+		var camera := get_viewport().get_camera_3d()
+		if camera:
+			global_rotation = Vector3(0.0, camera.global_rotation.y, 0.0)
+		var width := UiKit.display_font().get_string_size(_points.text, HORIZONTAL_ALIGNMENT_LEFT, -1, POINTS_SIZE).x * POINTS_PIXEL
+		_star.position = Vector3(-(width + STAR_HEIGHT) * 0.5 - STAR_GAP, 0.01, 0.0)
 	_flavour.text = flavour
 	_flavour.visible = flavour != ""
 	_tickets.text = "+%d TICKETS" % tickets
@@ -110,6 +140,7 @@ func _set_colors(score_color: Color, flavour_color: Color, alpha: float) -> void
 	_points.modulate = Color(score_color, alpha)
 	_flavour.modulate = Color(flavour_color, alpha)
 	_tickets.modulate = Color(TICKET_COLOR, alpha * 0.85)
+	_star.modulate = Color(1, 1, 1, alpha)
 	_points.outline_modulate = Color(OUTLINE, alpha)
 	_flavour.outline_modulate = Color(OUTLINE, alpha)
 	_tickets.outline_modulate = Color(OUTLINE, alpha)

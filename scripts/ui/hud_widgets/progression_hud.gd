@@ -7,6 +7,10 @@ extends Control
 ##     a calm moment (never mid-wave), several levels or ranks gained at once
 ##     share one toast, they play one at a time and at most MAX_QUEUED wait
 ##     (the least important is dropped: the results screen lists everything),
+##   - Ascension (docs/ASCENSION.md): the ranks of a lap after a star toast
+##     like any rank; a weapon whose lap is full gets a gold ASCENSION READY
+##     toast (ALL-TIME GREAT past the last star) and, at once, a line in the
+##     score panel's award feed,
 ##   - milestone-complete cards, in the HUD's notice stack (contracts are shown by the
 ##     Sparks widget, scripts/economy/sparks_hud.gd).
 
@@ -19,6 +23,8 @@ const TICK_INTERVAL := 0.07
 ## Toasts allowed to wait for their turn.
 const MAX_QUEUED := 3
 const LEVEL_PRIORITY := 100
+## As important as a weapon's last rank, and shown after it.
+const READY_PRIORITY := 10
 ## Below the contracts list of the Sparks widget.
 const CARDS_TOP := 372.0
 
@@ -69,6 +75,8 @@ func bind(director: RunDirector, _player: Player) -> void:
 	Progression.pending_changed.connect(_on_pending_changed)
 	Progression.challenge_completed.connect(_on_challenge_completed)
 	Mastery.rank_up.connect(_on_rank_up)
+	Mastery.lap_rank_up.connect(_on_lap_rank_up)
+	Mastery.lap_mastered.connect(_on_lap_mastered)
 
 
 func _process(delta: float) -> void:
@@ -198,12 +206,42 @@ func _level_toast() -> Control:
 	return panel
 
 
+## A rank of the lap after a star: queued like any rank. The last one is
+## left to the ASCENSION READY toast.
+func _on_lap_rank_up(weapon: WeaponData, rank: int, _stars: int) -> void:
+	if rank < Mastery.max_rank():
+		_on_rank_up(weapon, rank)
+
+
+## The lap is full: a line in the award feed now, the toast at the next calm
+## moment. It stands for the lap's ranks still waiting (a first lap keeps its
+## rank 10 toast: that one names a reward).
+func _on_lap_mastered(weapon: WeaponData, stars: int) -> void:
+	if stars > 0 and _rank_pending.has(weapon.id):
+		_rank_pending.erase(weapon.id)
+		_queue = _queue.filter(func(entry: Array) -> bool:
+			var bound: Array = entry[1].get_bound_arguments()
+			return not (bound.size() == 1 and bound[0] == weapon))
+	var great := stars >= Mastery.max_stars()
+	if is_instance_valid(_director) and _director.score:
+		var line := Mastery.ALL_TIME_GREAT.to_upper() if great else "ASCENSION READY"
+		_director.score.award.emit("%s  ·  %s" % [line, weapon.display_name.to_upper()], 0, StarRow.gold())
+	_enqueue(READY_PRIORITY, _ready_toast.bind(weapon, stars))
+
+
 func _rank_toast(weapon: WeaponData) -> Control:
-	var rank := int(_rank_pending.get(weapon.id, Mastery.rank(weapon.id)))
+	var rank := int(_rank_pending.get(weapon.id, Mastery.lap_rank(weapon.id)))
 	_rank_pending.erase(weapon.id)
 	var tier := Mastery.tier(rank)
 	Sfx.play(tier.sound if tier else &"unlock", -2.0)
-	return ProgToasts.rank_up(weapon, rank)
+	return ProgToasts.rank_up(weapon, rank, Mastery.stars(weapon.id))
+
+
+func _ready_toast(weapon: WeaponData, stars: int) -> Control:
+	Sfx.play(&"prog_ascend_ready", -2.0)
+	var panel := ProgToasts.all_time_great(weapon) if stars >= Mastery.max_stars() else ProgToasts.ascension_ready(weapon, stars)
+	panel.set_meta("confetti", true)
+	return panel
 
 
 ## Queues a toast; the most important go first and the queue is capped.
@@ -216,11 +254,12 @@ func _enqueue(priority: int, builder: Callable) -> void:
 		_drop(_queue.pop_back()[1])
 
 
-## Forgets what a dropped toast was going to announce.
+## Forgets what a dropped toast was going to announce (a dropped rank toast's
+## pending rank; the weapon is its only bound argument).
 func _drop(builder: Callable) -> void:
-	for weapon in builder.get_bound_arguments():
-		if weapon is WeaponData:
-			_rank_pending.erase(weapon.id)
+	var bound := builder.get_bound_arguments()
+	if bound.size() == 1 and bound[0] is WeaponData:
+		_rank_pending.erase(bound[0].id)
 
 
 ## Toasts cover the middle of the screen, so they wait until no wave is running.

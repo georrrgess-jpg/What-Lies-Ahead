@@ -99,7 +99,7 @@ func prewarm(queue: BuildQueue) -> void:
 ## A hash of everything the cards are built from.
 func _content_state() -> int:
 	return hash([Profile.data.get("progression"), Profile.data.get("mastery"), Profile.data.get("levels"),
-		Wallet.lifetime_earned(), Time.get_date_string_from_system()])
+		Profile.data["sections"].get(Mastery.SECTION), Wallet.lifetime_earned(), Time.get_date_string_from_system()])
 
 
 func first_focus() -> Control:
@@ -175,7 +175,7 @@ func _build_mastery() -> Control:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", UiKit.GAP_S)
 	tray.add_child(col)
-	col.add_child(UiKit.section("WEAPON MASTERY", "Ten ranks per weapon, a reward at each"))
+	col.add_child(UiKit.section("WEAPON MASTERY", "Ten ranks per weapon, a reward at each, then five stars"))
 	# More weapons than rows fit: the tiles scroll inside the tray.
 	var scroll := UiKit.scroll()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -213,6 +213,8 @@ func _fill_header() -> void:
 	_header.add_child(CareerCards.stat_tile("RUNS", Wallet.format(int(Profile.section("progression").get("runs_played", 0)))))
 	_header.add_child(CareerCards.stat_tile("CONTRACTS", Wallet.format(ContractBoard.completed_count())))
 	_header.add_child(CareerCards.stat_tile("TOKENS EARNED", Wallet.format(Wallet.lifetime_earned()), Wallet.COLOR))
+	if Mastery.total_stars() > 0:
+		_header.add_child(CareerCards.stat_tile("STARS", str(Mastery.total_stars()), StarRow.gold()))
 
 
 func _start_road() -> void:

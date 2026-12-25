@@ -15,8 +15,13 @@ extends MenuPage
 ## in the loadout (the EQUIPPED tag). A weapon only goes in its own class's
 ## slot. ArsenalLayout decides the card count and spacing from the window.
 ##
+## A weapon whose ten ranks are full can be ascended here (docs/ASCENSION.md):
+## the gold ASCEND button (or G / the pad's X) asks first, saying that
+## nothing is lost, then adds the star and plays the ceremony over the
+## pedestal (AscensionConfirm, AscensionCeremony).
+##
 ## Keys: 1 / 2 / 3 / 4 (pad LB / RB step) switch category, the triggers turn the dock's
-## pages, F (pad Y) equips, Esc (pad B) goes back.
+## pages, F (pad Y) equips, G (pad X) ascends, Esc (pad B) goes back.
 
 ## The set's Ferris wheel is loaded on a thread before the shell builds the page.
 const HEAVY_RESOURCES := [ArsenalShowroom.WHEEL_SCENE]
@@ -84,6 +89,7 @@ func _build_regions() -> void:
 	_details = ArsenalDetails.new()
 	_details.name = "Details"
 	_details.equip_pressed.connect(_equip_selected)
+	_details.ascend_pressed.connect(_ascend_selected)
 	_upper.add_child(_details)
 	_dock = ArsenalDock.new()
 	_dock.name = "Dock"
@@ -295,6 +301,45 @@ func _buy_selected(button: Control) -> void:
 		_refresh_states())
 
 
+# --- ascending ------------------------------------------------------------------------
+
+## ASCEND (the gold button, G, the pad's X): asks, then adds the star to the
+## previewed weapon and plays the ceremony. Returns the question (null if the
+## weapon cannot be ascended).
+func _ascend_selected() -> AscensionConfirm:
+	var w := _weapon
+	if w == null or w is ThrowableData or not Mastery.can_ascend(w.id):
+		return null
+	return AscensionConfirm.open(PurchaseFlow._host(self), w, _ascend.bind(w))
+
+
+## Adds the star (Mastery saves it and Wallet pays it), shows the new state
+## and plays the ceremony over the pedestal. Returns the ceremony, or null if
+## the weapon could not be ascended.
+func _ascend(w: WeaponData) -> AscensionCeremony:
+	if not Mastery.ascend(w.id):
+		UiSound.deny()
+		return null
+	_preview.flush()
+	_refresh_states()
+	_details.show_weapon(w, false)
+	var ceremony := AscensionCeremony.play(PurchaseFlow._host(self), w, Mastery.stars(w.id), _preview if _weapon == w else null, Mastery.last_rewards)
+	ceremony.finished.connect(_after_ceremony.bind(w))
+	return ceremony
+
+
+## The ceremony closed: the focus goes to ASCEND if another star is banked,
+## else back to the weapon's card.
+func _after_ceremony(w: WeaponData) -> void:
+	_refresh_states()
+	if not is_visible_in_tree() or _weapon != w:
+		return
+	if _details.ascend_button().visible:
+		_details.ascend_button().grab_focus()
+	else:
+		_dock.card(w.id).grab_focus()
+
+
 # --- keys and pad ------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -315,6 +360,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_switch_category(mini(ArsenalSidebar.THROWABLES, _category + 1))
 	elif _pad_pressed(event, JOY_BUTTON_Y) or _key_pressed(event, KEY_F):
 		_equip_selected()
+	elif _pad_pressed(event, JOY_BUTTON_X) or _key_pressed(event, KEY_G):
+		handled = _details.ascend_button().visible
+		if handled:
+			_ascend_selected()
 	elif event is InputEventJoypadMotion:
 		var step := _trigger_step(event as InputEventJoypadMotion)
 		handled = step != 0

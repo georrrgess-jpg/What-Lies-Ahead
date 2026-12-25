@@ -134,6 +134,9 @@ func refresh() -> void:
 					cleared += 1
 		_stats.text = "%s zombies popped   ·   %d level%s cleared   ·   %d / %d locker items" % [
 			_thousands(Mastery.total_kills()), cleared, "" if cleared == 1 else "s", _owned_count(), GameData.cosmetics().size()]
+		var stars := Mastery.total_stars()
+		if stars > 0:
+			_stats.text += "   ·   %d Ascension star%s" % [stars, "" if stars == 1 else "s"]
 
 
 func _owned_count() -> int:

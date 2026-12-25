@@ -37,7 +37,7 @@ static func stat(w: WeaponData, id: StringName) -> String:
 		&"dps":
 			return "%d" % roundi(_dps(w))
 		&"burst":
-			return "%d" % roundi(w.burst_damage())
+			return "%d" % roundi(w.burst_damage() * Mastery.damage_scale(w.id))
 		&"range":
 			return "%d m" % roundi(w.effective_range())
 		&"handling":
@@ -60,7 +60,7 @@ static func _melee_stat(w: WeaponData, id: StringName) -> String:
 		&"dps":
 			return "%d" % roundi(_dps(w))
 		&"burst":
-			return "%d" % roundi(w.melee_heavy_damage)
+			return "%d" % roundi(w.melee_heavy_damage * Mastery.damage_scale(w.id))
 		&"range":
 			return "%.1f m" % w.max_range
 		&"handling":
@@ -70,10 +70,18 @@ static func _melee_stat(w: WeaponData, id: StringName) -> String:
 	return "NONE"
 
 
+## True when tile `index` of `w` shows a figure raised by Star Power (its
+## Ascension stars, docs/ASCENSION.md): the two damage tiles of a weapon
+## that holds a star. The panel writes those in the stars' gold.
+static func star_boosted(w: WeaponData, index: int) -> bool:
+	return not w is ThrowableData and index < 2 and Mastery.damage_scale(w.id) > 1.0
+
+
 ## Sustained single-target damage per second at the real fire rate, reloads
 ## (or overheat vents) included, so a big magazine and a fast reload count.
+## Star Power raises the hits, not the burn (as in the game).
 static func _dps(w: WeaponData) -> float:
-	var dps := w.damage_per_second()
+	var dps := w.damage_per_second() * Mastery.damage_scale(w.id)
 	if w.status_effect == &"fizz":
 		# A sprayed target carries about three quarters of the full fizz burn.
 		dps += w.status_amount * FizzBurn.MAX_STACKS * 0.75

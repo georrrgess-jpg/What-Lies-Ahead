@@ -324,11 +324,39 @@ static func _tint_locked(node: Node) -> void:
 		(mi as MeshInstance3D).material_override = m
 
 
+## The pedestal's ring in the weapon's colour; gold once it holds an Ascension star.
 func _tint_ring(w: WeaponData) -> void:
+	set_ring_color(StarRow.gold() if Mastery.stars(w.id) > 0 else w.tracer_color.lerp(UiKit.CYAN, 0.35))
+
+
+## Lights the pedestal's ring in `color` (the Ascension ceremony turns it gold).
+func set_ring_color(color: Color) -> void:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = w.tracer_color.lerp(UiKit.CYAN, 0.35)
+	m.albedo_color = color
 	_ring.material_override = m
+
+
+## The ring back in the shown weapon's own colour.
+func restore_ring() -> void:
+	if weapon:
+		_tint_ring(weapon)
+
+
+## Shows or hides "Drag to rotate" (hidden while the Ascension ceremony plays).
+func set_hint_shown(shown: bool) -> void:
+	var hint := get_node_or_null("RotateHint") as Control
+	if hint:
+		hint.visible = shown
+
+
+## The weapon takes `turns` whole turns on its pedestal over `seconds` and
+## ends where it stood (the Ascension ceremony; nothing under Reduce motion).
+func stage_turn(turns: float, seconds: float) -> void:
+	if Settings.reduce_motion() or not is_visible_in_tree():
+		return
+	_hold = seconds + HOLD
+	create_tween().tween_property(self, "_yaw", _yaw + TAU * turns, seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
 
 ## The new weapon grows in from a little smaller (never larger: it stays inside its frame).

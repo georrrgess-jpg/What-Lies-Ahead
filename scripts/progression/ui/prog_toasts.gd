@@ -1,8 +1,8 @@
 class_name ProgToasts
 extends RefCounted
-## Builders for the in-run progression toasts (LEVEL UP, RANK UP, challenge
-## complete) and the shine/confetti effects they use. The HUD widget
-## (scripts/ui/hud_widgets/progression_hud.gd) positions and queues them.
+## Builders for the in-run progression toasts (LEVEL UP, RANK UP, ASCENSION
+## READY, challenge complete) and the shine/confetti effects they use. The HUD
+## widget (scripts/ui/hud_widgets/progression_hud.gd) positions and queues them.
 
 const CONFETTI := [Color("ff3fa4"), Color("35f0ff"), Color("ffc24a"), Color("52f060"), Color("b46bff")]
 
@@ -36,13 +36,15 @@ static func level_up(lvl: int, gained := 1) -> PanelContainer:
 	return panel
 
 
-## Centre toast for a weapon mastery rank, in the tier colour.
-static func rank_up(weapon: WeaponData, rank: int) -> PanelContainer:
+## Centre toast for a weapon mastery rank, in the tier colour. On a weapon
+## that holds `stars` it is a rank of the lap after them: the badge wears the
+## stars and nothing is unlocked again (the rank rewards are owned already).
+static func rank_up(weapon: WeaponData, rank: int, stars := 0) -> PanelContainer:
 	var tier := Mastery.tier(rank)
 	var col := tier.color if tier else UiKit.CYAN
 	var panel := _panel(col)
 	var row := _row(panel)
-	var badge := TierBadge.new(rank, 100.0)
+	var badge := RankBadge.make(rank, 100.0, stars)
 	badge.flash = 1.0
 	row.add_child(badge)
 	var v := _column(row)
@@ -50,11 +52,56 @@ static func rank_up(weapon: WeaponData, rank: int) -> PanelContainer:
 	v.add_child(UiKit.arcade_label("%s TIER!" % tier.display_name.to_upper() if new_tier else "RANK UP!", 52, col))
 	v.add_child(UiKit.arcade_label("%s  ·  RANK %d" % [weapon.display_name.to_upper(), rank], 30, Color.WHITE))
 	var rewards := Mastery.rewards_at(weapon.id, rank)
-	if not rewards.is_empty():
+	if stars > 0:
+		v.add_child(UiKit.label("On the way to %s" % _next_star(stars), 24, UiKit.CREAM))
+	elif not rewards.is_empty():
 		v.add_child(UiKit.label("Unlocked: %s (%s)" % [rewards[0].display_name, rewards[0].slot_label()], 24, UiKit.CREAM))
 		row.add_child(RewardArt.new(rewards[0], false, Vector2(84, 84)))
 	v.add_child(UiKit.label("+%s %s" % [Wallet.format(Wallet.rules.rank_sparks(rank)), Wallet.CURRENCY_SHORT], 24, Wallet.COLOR, true))
 	return panel
+
+
+## Centre toast, in the stars' gold, for a weapon whose ten ranks are full
+## with a star left to earn: the star that waits (a glowing socket after the
+## ones it holds) and where to claim it.
+static func ascension_ready(weapon: WeaponData, stars: int) -> PanelContainer:
+	var gold := StarRow.gold()
+	var panel := _panel(gold)
+	var row := _row(panel)
+	var star := StarRow.make(96.0, 1)
+	star.set_stars(0, false, true)
+	star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(star)
+	var v := _column(row)
+	v.add_child(UiKit.arcade_label("ASCENSION READY!", 52, gold))
+	v.add_child(UiKit.arcade_label("%s  ·  STAR %s" % [weapon.display_name.to_upper(), Mastery.star_number(stars + 1)], 30, Color.WHITE))
+	v.add_child(UiKit.label("Claim it in the Arsenal. Nothing is lost.", 24, UiKit.CREAM))
+	return panel
+
+
+## Centre toast for a weapon that holds every star and mastered the lap after
+## them: its stars turn prismatic.
+static func all_time_great(weapon: WeaponData) -> PanelContainer:
+	var tier := Mastery.tier(Mastery.max_rank())
+	var col := tier.color if tier else StarRow.gold()
+	var panel := _panel(col)
+	var row := _row(panel)
+	var star := StarRow.make(96.0, 1)
+	star.set_stars(1, true)
+	star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(star)
+	var v := _column(row)
+	v.add_child(UiKit.arcade_label("%s!" % Mastery.ALL_TIME_GREAT.to_upper(), 52, col))
+	v.add_child(UiKit.arcade_label(weapon.display_name.to_upper(), 30, Color.WHITE))
+	v.add_child(UiKit.label("Five stars and the lap after them: its stars turn prismatic.", 24, UiKit.CREAM))
+	return panel
+
+
+## "Star II · Crowd Favourite": the star after `stars`, or the title past the last.
+static func _next_star(stars: int) -> String:
+	if stars >= Mastery.max_stars():
+		return Mastery.ALL_TIME_GREAT
+	return "Star %s · %s" % [Mastery.star_number(stars + 1), Mastery.billing(stars + 1)]
 
 
 ## Small card for the left column: challenge name, scope and XP.
