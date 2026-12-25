@@ -5,11 +5,12 @@ extends MeshInstance3D
 ## from the lenses of the viewmodel's moving heads to wherever each lands,
 ## and, once aiming has closed the fan, the five meeting at a point just ahead
 ## of the truss and leaving as one white beam with the colours braided round
-## it. Every beam is a camera-facing ribbon about as thin on screen at the
-## gun as at the far wall: a solid, saturated core with a white-hot centre
-## (so it reads against a bright sky and with glow off) under a soft additive
-## halo, and a round dot with a star where it lands. Their brightness
-## follows Settings.flash_scale().
+## it. Every beam is a camera-facing ribbon: a solid, saturated core with a
+## white-hot centre (so it reads against a bright sky and with glow off) under
+## a soft additive halo, and a round dot with a star where it lands. It is a
+## thin line at the gun, narrows with distance like a real beam and never
+## gets finer than a hairline, so a far target shows round it. Their
+## brightness follows Settings.flash_scale().
 ## With "Reduce motion" the beams do not shimmer and the braid does not turn.
 ##
 ## The sound is a held synth chord instead of gunfire: a five-note chord
@@ -20,26 +21,28 @@ extends MeshInstance3D
 ## ball's glassy whirr rising with its spin (lf_whirr).
 
 const BEAMS := 5
-const COLORS: Array[Color] = [Color(1.0, 0.18, 0.82), Color(1.0, 0.69, 0.13), Color(0.24, 1.0, 0.42), Color(0.18, 0.91, 1.0), Color(0.6, 0.36, 1.0)]
+const COLORS: Array[Color] = [Color(1.0, 0.18, 0.82), Color(1.0, 0.69, 0.13), Color(0.24, 1.0, 0.42), Color(0.18, 0.91, 1.0), Color(0.53, 0.3, 1.0)]
 const WHITE := Color(1.0, 0.97, 0.93)
 ## The lens centre in its head's space and the point the closed fan meets at
 ## in the model's space (viewmodel units, art/blender/build_weapons_light_fantastic.py).
 const LENS := Vector3(0.0, 0.0, -0.036)
-const FOCUS := Vector3(0.0, 0.074, -0.84)
+const FOCUS := Vector3(0.0, 0.074, -1.05)
 const BEAM_SHADER := "res://art/shaders/lf_beam.gdshader"
 const GLOW_SHADER := "res://art/shaders/lf_beam_glow.gdshader"
-## A beam's width as seen from the eye (radians: about seven pixels at 1080p),
-## and the least and most it may be (m); the white beam is wider by WHITE_WIDTH.
-const BEAM_ANGLE := 0.0075
-const BEAM_MIN := 0.003
-const BEAM_MAX := 0.16
+## A beam's width: BEAM_WIDTH metres across, but on screen never more than
+## BEAM_NEAR of the screen's height (about nine pixels at 1080p, so it is a
+## thin line at the gun) nor less than BEAM_FAR (a hairline that still reads
+## at the far wall), at any field of view; the white beam is wider by WHITE_WIDTH.
+const BEAM_WIDTH := 0.04
+const BEAM_NEAR := 0.008
+const BEAM_FAR := 0.003
 const WHITE_WIDTH := 1.5
 ## The additive halo round each core: how much wider and how faint.
 const HALO_WIDTH := 3.2
 const HALO_ALPHA := 0.3
 ## A lit lens's spot (m across) and a landing dot's size (beam widths).
 const LENS_SPOT := 0.0072
-const LANDING_SIZE := 3.4
+const LANDING_SIZE := 2.6
 ## The braid round the white beam: its radius (beam widths), the length of
 ## one twist (m), how far it runs (m) and how fast it turns (rad/s).
 const BRAID_RADIUS := 1.5
@@ -80,6 +83,8 @@ var _glow: ShaderMaterial
 ## The pass being drawn (the additive halos after the solid cores) and the camera it faces.
 var _halo := false
 var _eye := Vector3.ZERO
+## The screen's height at one metre from the eye (the camera's field of view).
+var _span := 1.0
 var _cam_x := Vector3.RIGHT
 var _cam_y := Vector3.UP
 var _heads: Array[Node3D] = []
@@ -191,6 +196,7 @@ func _draw() -> void:
 		visible = false
 		return
 	_eye = cam.global_position
+	_span = 2.0 * tan(deg_to_rad(cam.fov) * 0.5)
 	_cam_x = cam.global_transform.basis.x
 	_cam_y = cam.global_transform.basis.y
 	var still := Settings.reduce_motion()
@@ -217,7 +223,7 @@ func _draw() -> void:
 			_beam(focus, white_end, Color(WHITE, bright), white_lands, WHITE_WIDTH)
 			_braid(focus, white_end, bright, 0.0 if still else _time * BRAID_TURN)
 			if white_lands:
-				_landing(white_end, Color(WHITE, bright), 1.35)
+				_landing(white_end, Color(WHITE, bright), 1.0)
 		_im.surface_end()
 
 
@@ -238,8 +244,8 @@ func _glow_material() -> ShaderMaterial:
 	return _glow
 
 
-## One beam from a lens: about as thin on screen at the gun as at the far
-## wall; a beam that lands nowhere fades out over its last third.
+## One beam from a lens (its width: see _width); a beam that lands nowhere
+## fades out over its last third.
 func _beam(from: Vector3, to: Vector3, color: Color, landed: bool, width_scale: float) -> void:
 	var length := from.distance_to(to)
 	if length < 0.001:
@@ -287,9 +293,10 @@ func _braid(from: Vector3, to: Vector3, bright: float, phase: float) -> void:
 		_ribbon(points, widths, alphas, Color(COLORS[i], bright * 0.85))
 
 
-## A beam's width (m) at a point: BEAM_ANGLE as seen from the eye, within limits.
+## A beam's width (m) at a point: BEAM_WIDTH, within what the screen may show of it.
 func _width(at: Vector3) -> float:
-	return clampf(_eye.distance_to(at) * BEAM_ANGLE, BEAM_MIN, BEAM_MAX)
+	var height := _eye.distance_to(at) * _span
+	return clampf(BEAM_WIDTH, height * BEAM_FAR, height * BEAM_NEAR)
 
 
 ## Where a beam lands: a round dot of its colour and a four-point star over it.

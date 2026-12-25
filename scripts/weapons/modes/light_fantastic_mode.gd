@@ -5,7 +5,9 @@ extends WeaponMode
 ## From the hip the five heads fan their beams across FAN_DEGREES in the aim's
 ## own plane. Each beam stops at the first zombie it meets and ticks it for
 ## FAN_DAMAGE every fire interval with no headshot bonus; at most FAN_CAP
-## beams count on one zombie, and the fan fades past FAN_FALLOFF_START. Aim,
+## beams count on one zombie, and the fan fades past FAN_FALLOFF_START. They
+## are moving heads: a beam that would pass a zombie by less than FAN_LEAN
+## leans onto it, so a crowd inside the fan's arc is lit zombie by zombie. Aim,
 ## and over the weapon's ads_time the heads swing in until (from CLOSED of the
 ## way) the five are one white beam along the aim: the data's damage a tick,
 ## its headshot bonus and falloff, through data.pierce zombies at
@@ -19,8 +21,9 @@ extends WeaponMode
 ## aim between ticks. `levels` is what the equaliser on the flank shows: each
 ## bar jumps with its beam's hits and falls back.
 ##
-## The playtest bot fires from the hip at a crowd and aims at heavies, bosses
-## and anything past the fan's full-damage reach (bot_aim).
+## The playtest bot fires from the hip at a crowd and aims at heavies, bosses,
+## anything past the fan's full-damage reach and a target with no crowd round
+## it (bot_aim).
 
 ## The Arsenal's fire tag and trait.
 const FIRE_TAG := "5 BEAMS"
@@ -34,6 +37,12 @@ const FAN_CAP := 2
 const FAN_FALLOFF_START := 14.0
 const FAN_FALLOFF_END := 26.0
 const FAN_FALLOFF_MIN := 0.5
+## How far a head leans out of its place in the open fan to keep its beam on
+## a zombie it would pass (degrees; less than half the gap between two beams,
+## so no two lean onto the same one), and where on a zombie it looks (m up,
+## times its body scale).
+const FAN_LEAN := 3.0
+const LEAN_HEIGHT := 1.0
 ## The aim (0-1) from which the fan is closed.
 const CLOSED := 0.97
 ## Seconds between hit-confirm sounds (a tick every 0.08 s would rattle) and
@@ -43,8 +52,10 @@ const SPARK_PACE := 0.16
 ## The equaliser: how far a hit lifts a bar and how fast the bars fall (1/s).
 const LEVEL_HIT := 0.4
 const LEVEL_FALL := 1.9
-## Seconds the bot keeps aiming after its sights last crossed a target worth it.
+## Seconds the bot keeps aiming after its sights last crossed a target worth it,
+## and how many zombies in the fan make a crowd it keeps the fan open for.
 const BOT_AIM_HOLD := 0.7
+const BOT_FAN_CROWD := 3
 
 ## The equaliser's five bars, 0-1.
 var levels := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0])
@@ -149,14 +160,53 @@ func _sweep() -> void:
 	if _closed:
 		_sweep_line(space, origin, player)
 		return
-	var step := deg_to_rad(FAN_DEGREES / (BEAMS - 1)) * (1.0 - player.ads)
+	var open := 1.0 - player.ads
+	var step := deg_to_rad(FAN_DEGREES / (BEAMS - 1)) * open
+	var crowd := _crowd(player, origin)
+	var exclude: Array[RID] = [player.get_rid()]
 	for i in BEAMS:
 		var a := (i - (BEAMS - 1) * 0.5) * step
 		var dir := eye.basis * Vector3(sin(a), 0.0, -cos(a))
-		var hit := _ray(space, origin, dir, data.max_range, [player.get_rid()])
+		var hit := _ray(space, origin, dir, data.max_range, exclude)
+		if not hit.has("zombie"):
+			var lean := _lean(space, origin, dir, crowd, deg_to_rad(FAN_LEAN) * open, exclude)
+			if not lean.is_empty():
+				hit = lean
 		_targets[i] = hit.get("zombie")
 		_ends[i] = hit["end"]
 		_reach[i] = origin.distance_to(hit["end"]) if hit["landed"] else -1.0
+
+
+## Where the fan's heads may lean to: the direction from `origin` to each
+## live zombie within the weapon's range.
+func _crowd(player: Player, origin: Vector3) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for node in player.get_tree().get_nodes_in_group("zombies"):
+		var z := node as Zombie
+		if z == null or z.is_dead():
+			continue
+		var to := z.global_position + Vector3.UP * LEAN_HEIGHT * z.data.body_scale - origin
+		if to.length_squared() < data.max_range * data.max_range:
+			out.append(to.normalized())
+	return out
+
+
+## A beam along `dir` that lit nothing leans onto the zombie it passes most
+## closely, if that is within `within` (radians) and in plain sight: the hit
+## (see _ray), or nothing.
+func _lean(space: PhysicsDirectSpaceState3D, origin: Vector3, dir: Vector3, crowd: PackedVector3Array, within: float,
+		exclude: Array[RID]) -> Dictionary:
+	var best := Vector3.ZERO
+	var nearest := cos(within)
+	for to: Vector3 in crowd:
+		var along := dir.dot(to)
+		if along > nearest:
+			nearest = along
+			best = to
+	if best == Vector3.ZERO:
+		return {}
+	var hit := _ray(space, origin, best, data.max_range, exclude)
+	return hit if hit.has("zombie") else {}
 
 
 func _sweep_line(space: PhysicsDirectSpaceState3D, origin: Vector3, player: Player) -> void:
@@ -274,15 +324,33 @@ func _falloff(distance: float) -> float:
 
 # --- the playtest bot -------------------------------------------------------------
 
-## Aim (close the fan) at a heavy, a boss or a target past the fan's full reach.
+## The bot plays the one rule: the fan for a crowd, the beam for the rest. It
+## aims (closes the fan) at a heavy, a boss, a target past the fan's full
+## reach, and whenever fewer than BOT_FAN_CROWD zombies stand in the fan.
 func bot_aim() -> bool:
 	var player := controller.player
 	var eye := player.aim_transform()
 	var hit := _ray(player.get_world_3d().direct_space_state, eye.origin, -eye.basis.z, data.max_range, [player.get_rid()])
 	var z: Zombie = hit.get("zombie")
-	if z != null and (z.data.heavy or z.rank == Zombie.RANK_BOSS or eye.origin.distance_to(hit["end"]) > FAN_FALLOFF_START):
+	if z != null and (z.data.heavy or z.rank == Zombie.RANK_BOSS or eye.origin.distance_to(hit["end"]) > FAN_FALLOFF_START
+			or _in_fan(player, eye) < BOT_FAN_CROWD):
 		_bot_aim_left = BOT_AIM_HOLD
 	return _bot_aim_left > 0.0
+
+
+## How many live zombies stand in the open fan's sweep, within its full reach.
+func _in_fan(player: Player, eye: Transform3D) -> int:
+	var count := 0
+	var forward := -eye.basis.z
+	var edge := cos(deg_to_rad(FAN_DEGREES * 0.5 + FAN_LEAN))
+	for node in player.get_tree().get_nodes_in_group("zombies"):
+		var z := node as Zombie
+		if z == null or z.is_dead():
+			continue
+		var to := z.global_position + Vector3.UP * LEAN_HEIGHT * z.data.body_scale - eye.origin
+		if to.length() < FAN_FALLOFF_START and forward.dot(to.normalized()) > edge:
+			count += 1
+	return count
 
 
 func bot_fire(_nearest: float) -> bool:

@@ -4,7 +4,9 @@ mirror ball hanging from a motor under the barrel in a chrome ring cage, and
 the muzzle is a wide fan truss carrying five moving-head show lasers
 (magenta, amber, green, cyan, violet): the only colour on it. A five-bar
 equaliser on the left flank bounces with the damage dealt. The stock is a
-chrome lighting truss.
+chrome lighting truss. It is aimed over the rig, through a thin chrome hoop
+in a yoke: the eye line stands well above the heads, so the beams are seen
+to meet under the point of aim.
 
 art/models/light_fantastic.glb, the first-person viewmodel. Same conventions
 and node contract as build_weapons.py (documented at the top of
@@ -52,6 +54,13 @@ from mathutils import Matrix, Vector  # noqa: E402
 BORE_Z = 0.034
 RAIL_TOP = 0.098
 HANDGUARD_TOP = 0.072
+## The sights: the eye line stands SIGHT_RISE above the kit's usual one, well
+## over the heads, so the aimed beams are seen meeting under the point of aim
+## and the target shows above the rig. The front sight is a thin hoop round it.
+SIGHT_RISE = 0.046
+SIGHT_REAR_Y = -0.11
+SIGHT_FRONT_Y = 0.33
+HOOP_R = 0.024
 ## The mirror ball: centre and radius of its tiles, the latitude rows (the
 ## view and the hologram shader count the same ROWS, CAP_DEG and DENSITY).
 BALL = (0.0, 0.2, -0.066)
@@ -79,7 +88,7 @@ YOKE_Z = 0.036
 HEAD_Z = 0.074
 HEAD_R = 0.019
 LENS_Y = 0.034
-LASERS = ("#ff2fd0", "#ffb020", "#3dff6a", "#2fe8ff", "#9a5cff")
+LASERS = ("#ff2fd0", "#ffb020", "#3dff6a", "#2fe8ff", "#7d40ff")
 ## The equaliser on the left flank: bars along Y, segments up Z.
 EQ_BARS = 5
 EQ_SEGS = 6
@@ -302,6 +311,30 @@ def build_head(i, M, lens_m, white_m, glass_m):
     return yoke, lamp, lit, white
 
 
+def build_sights(M, chrome, z_line):
+    """The rig's sights: at the rear a low cradle with a glowing bead on each
+    ear, at the front a thin chrome hoop centred on the sight line, carried
+    like a lamp in a yoke: an arm up each side, a bead where each meets the
+    hoop. Nothing stands on the line itself or under it, so the beams are
+    seen to meet below the hoop and the white beam rises through it.
+    Returns (rear parts, front parts)."""
+    rear = [box("RearBase", (0.044, 0.026, 0.01), (0, SIGHT_REAR_Y, RAIL_TOP + 0.005), bevel=0.003, m=M["dark"])]
+    for i, sx in enumerate((-1, 1)):
+        rear.append(box(f"RearEar{i}", (0.008, 0.018, 0.016), (sx * 0.017, SIGHT_REAR_Y, RAIL_TOP + 0.016), bevel=0.0025, m=chrome))
+        rear.append(sphere(f"RearBead{i}", 0.0042, (sx * 0.017, SIGHT_REAR_Y - 0.008, RAIL_TOP + 0.021), m=M["cell"], segs=10, rings=6))
+    foot = HANDGUARD_TOP + 0.008
+    front = [
+        box("FrontBase", (HOOP_R * 2 + 0.012, 0.024, 0.01), (0, SIGHT_FRONT_Y, HANDGUARD_TOP + 0.004), bevel=0.003, m=M["dark"]),
+        torus("FrontHoop", HOOP_R, 0.0022, (0, SIGHT_FRONT_Y, z_line), rot=rad(90, 0, 0), m=chrome, major_segs=32, minor_segs=6),
+    ]
+    for i, sx in enumerate((-1, 1)):
+        x = sx * (HOOP_R + 0.0015)
+        front.append(cyl(f"FrontArm{i}", 0.003, z_line - foot, (x, SIGHT_FRONT_Y, (foot + z_line) / 2), segs=10, bevel=0.0, m=chrome))
+        front.append(sphere(f"FrontBead{i}", 0.0042, (x, SIGHT_FRONT_Y, z_line), m=M["cell"], segs=10, rings=6))
+        front.append(sphere(f"FrontFoot{i}", 0.0048, (x, SIGHT_FRONT_Y, foot), scale=(1, 1, 0.7), m=M["pink"], segs=10, rings=6))
+    return rear, front
+
+
 def build_equaliser(M, lit_ms, dim_m):
     """The five-bar equaliser on the left flank: a dark glass plate in a
     chrome bezel, the dim segments, and each lit segment as its own part."""
@@ -332,7 +365,7 @@ def build_light_fantastic():
     magenta = M["trim"]
     lens_ms = [mat(f"Laser{i}", c, rough=0.3, emit=1.3) for i, c in enumerate(LASERS)]
     eq_ms = [mat(f"EqLit{i}", c, rough=0.35, emit=1.0) for i, c in enumerate(LASERS)]
-    white_m = mat("LaserWhite", "#ffffff", rough=0.3, emit=3.2)
+    white_m = mat("LaserWhite", "#fff6ea", rough=0.3, emit=1.8)
     glass_m = mat("LensGlass", "#2a2638", rough=0.12, metal=0.4)
     eq_dim = mat("EqDim", "#2b2636", rough=0.4)
     # Half metal: a full mirror has nothing to reflect in a viewmodel and renders black.
@@ -356,7 +389,7 @@ def build_light_fantastic():
     guard.append((0, GUARD_Y1, -0.006))
     grip_parts.append(tube("Guard", guard, 0.005, m=chrome, segs=8))
     grip_parts.append(sphere("GuardSpur", 0.0062, (0, GUARD_Y0, GUARD_Z + 0.004), m=M["pink"], segs=10, rings=6))
-    z_line = RAIL_TOP + SIGHT_HEIGHT
+    z_line = RAIL_TOP + SIGHT_HEIGHT + SIGHT_RISE
 
     shell = grip_parts + [
         # The receiver: gloss-black enamel, chrome pinstripes, a magenta sill, a dark belly.
@@ -409,14 +442,7 @@ def build_light_fantastic():
     shell.append(text("SignText", "LIGHT FANTASTIC", 0.0118, 0.0014, (-0.0392, sign_y, 0.0322), rot=(0.0, 0.0, math.radians(-90)), m=chrome))
     shell += bolts("Pin", [(0.037, -0.11, 0.0), (0.037, 0.11, 0.0), (-0.037, 0.14, 0.0)], chrome, radius=0.0045, height=0.004)
     shell += top_rail("TopRail", -0.105, 0.06, RAIL_TOP, M, width=0.028)
-    sight_rear, sight_front = sights_ghost_ring(0.0, -0.11, 0.33, RAIL_TOP, HANDGUARD_TOP, z_line, M, radius=0.016)
-    # The front sight is an open fork: no post, so the converged beam shows
-    # between its ears, rising to the point of aim; a bead on each ear's tip.
-    for ob in [p for p in sight_front if p.name in ("FrontPost", "FrontDot")]:
-        sight_front.remove(ob)
-        bpy.data.objects.remove(ob)
-    for sx in (-1, 1):
-        sight_front.append(sphere(f"FrontBead{sx}", 0.0042, (sx * 0.0255, 0.33, z_line + 0.003), m=M["cell"], segs=10, rings=6))
+    sight_rear, sight_front = build_sights(M, chrome, z_line)
     # The charm lug on the left flank of the receiver's rear, behind the
     # equaliser, where the player sees a charm hang: it stands on a boss
     # that carries it clear of the sill and the equaliser's bezel.
@@ -443,8 +469,8 @@ def build_light_fantastic():
     groups = {
         "Shell": (shell, (0, 0, 0), None),
         "Cell": (cell, (0, 0, 0), None),
-        "IronSightRear": (sight_rear, (0, -0.11, RAIL_TOP), None),
-        "IronSightFront": (sight_front, (0, 0.33, HANDGUARD_TOP), None),
+        "IronSightRear": (sight_rear, (0, SIGHT_REAR_Y, RAIL_TOP), None),
+        "IronSightFront": (sight_front, (0, SIGHT_FRONT_Y, HANDGUARD_TOP), None),
         "Ball": (ball, BALL, None),
         "BallHolo": (holo, BALL, None),
         "CageDoor": (door, HINGE, None),
@@ -488,7 +514,7 @@ def build_light_fantastic():
     mx, my = head_xy((HEADS - 1) // 2)
     empties = {
         "Muzzle": ((mx, my + LENS_Y + 0.006, HEAD_Z), None),
-        "SightPoint": ((0, -0.11, z_line), None),
+        "SightPoint": ((0, SIGHT_REAR_Y, z_line), None),
         "SightMount": ((0, -0.025, RAIL_TOP), None),
         "EjectPoint": ((0.04, 0.03, 0.05), None),
         "VentPoint": ((0.03, 0.27, 0.04), None),

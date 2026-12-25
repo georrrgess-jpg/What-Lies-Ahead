@@ -183,8 +183,8 @@ func _hand_poses(from: float, to: float) -> void:
 	for finger: StringName in HandRig.FINGERS:
 		var a: Array = open[finger]
 		var b: Array = CUP[finger]
-		_rig.set_angles(&"L", finger, Vector3(a[0], a[1], a[2]).lerp(Vector3(b[0], b[1], b[2]), cup), lerpf(a[3], b[3], cup),
-				lerpf(HandRig.THUMB_OUT[HandRig.Pose.OPEN], CUP_THUMB_OUT, cup))
+		var thumb_out := lerpf(HandRig.THUMB_OUT[HandRig.Pose.OPEN], CUP_THUMB_OUT, cup) if finger == &"Thumb" else 0.0
+		_rig.set_angles(&"L", finger, Vector3(a[0], a[1], a[2]).lerp(Vector3(b[0], b[1], b[2]), cup), lerpf(a[3], b[3], cup), thumb_out)
 
 
 ## The support hand: off the grip and down out of sight, turning palm-up;
