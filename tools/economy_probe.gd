@@ -10,8 +10,11 @@ extends SceneTree
 ##   featured   the daily selection: deterministic, mixed, discounted, stable
 ##   contracts  three at a time, completion and roll-over
 ##   gear       the update 24 cosmetics: shop items on the price rule, earned ones
-##              never sold nor owned by a new or a level-50 profile, every look
+##              never sold nor owned by a new or a top-level profile, every look
 ##              known to its renderer
+##   cap        the level cap of 100: the curve (no cost below level 50 moved),
+##              and old saves paid the levels above the cap they last saw
+##              exactly once (CapRaise), a new profile nothing
 ##   migration  old saves (tools/fixtures/economy/*.json, written in the old
 ##              format) keep everything the pre-economy game said they owned
 ##              (*.expected.json, produced by that version of the game)
@@ -85,6 +88,7 @@ func _run() -> void:
 	_gear()
 	_migration()
 	_moved_rewards()
+	_cap()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH))
 	print("[probe] %s" % ("ALL PASSED" if _failed == 0 else "%d FAILED" % _failed))
 	quit(1 if _failed > 0 else 0)
@@ -429,3 +433,113 @@ func _gear_unknown_looks() -> Array:
 			unknown.append(id)
 	charms.free()
 	return unknown
+
+
+# --- the level cap of 100 (CapRaise, update 30) -------------------------------------
+
+func _cap() -> void:
+	var raise = load("res://scripts/economy/cap_raise.gd")
+	var rules = progression.rules
+	var top: int = progression.MAX_LEVEL
+	_check("cap: the cap is 100; level 50 takes 558,600 XP, level 51 580,000, level 100 1,812,350",
+		top == 100 and progression.xp_for_level(50) == 558600 and progression.xp_for_level(51) == 580000 and progression.xp_for_level(100) == 1812350,
+		"%d: %d, %d, %d" % [top, progression.xp_for_level(50), progression.xp_for_level(51), progression.xp_for_level(100)])
+	var moved := []
+	for lvl in range(1, 50):
+		if rules.level_cost(lvl) != 1800 + 400 * (lvl - 1):
+			moved.append(lvl)
+	_check("cap: no level below 50 costs one XP more or less than before the cap rose (1,800 + 400 a level)", moved.is_empty(), str(moved))
+	_check("cap: from level 50 each level costs 150 XP more than the last (21,400, 21,550 ... 28,750 at 99)",
+		[rules.level_cost(50), rules.level_cost(51), rules.level_cost(99)] == [21400, 21550, 28750],
+		str([rules.level_cost(50), rules.level_cost(51), rules.level_cost(99)]))
+	_check("cap: the level and its progress follow banked XP past 50 (1,000,000 XP is level 69)",
+		progression.level_for_xp(1000000) == 69 and progression.level_for_xp(558599) == 49 and progression.level_for_xp(5001500) == 100
+		and is_equal_approx(progression.progress_for_xp(580000 + 10775), 0.5) and progression.progress_for_xp(1812350) == 1.0)
+	_check("cap: CapRaise's last step is the present cap", int(raise.STEPS[-1]["cap"]) == top)
+
+	_fresh_profile()
+	raise.apply_if_pending()
+	_check("cap: a new profile is paid nothing, keeps no record and is offered no card",
+		wallet.balance() == 0 and raise.record().is_empty() and not raise.wants_card() and raise.last_cap() == top)
+
+	# A save at the old cap of 50 that banked XP up to level 60.
+	_cap_save({"level_cap": 50, "xp": progression.xp_for_level(60)})
+	var want := _cap_sparks(51, 60)
+	raise.apply_if_pending()
+	var rec: Dictionary = raise.record()
+	_check("cap: a save that saw cap 50 and holds the XP of level 60 moves to 60 and is paid levels 51-60: 3,475 Tokens",
+		progression.level() == 60 and want == 3475 and wallet.balance() == want and int(rec.get("from", 0)) == 50
+		and int(rec.get("level_before", 0)) == 50 and int(rec.get("level", 0)) == 60 and int(rec.get("sparks", 0)) == want,
+		"level %d, paid %d of %d, %s" % [progression.level(), wallet.balance(), want, rec])
+	raise.apply_if_pending()
+	raise.apply()
+	raise.apply()
+	_check("cap: asking again pays nothing (apply_if_pending once more, apply() twice)", wallet.balance() == want and wallet.lifetime_earned() == want, str(wallet.balance()))
+	profile.load_profile()
+	raise.apply_if_pending()
+	raise.apply()
+	_check("cap: nor after the game restarts", wallet.balance() == want and raise.last_cap() == top, str(wallet.balance()))
+	var offered: bool = raise.wants_card()
+	raise.mark_card_shown()
+	var again: bool = raise.wants_card()
+	profile.load_profile()
+	_check("cap: the LEVEL CAP 100 card is offered to it once", offered and not again and not raise.wants_card())
+
+	# A save from before update 12 (it never saw a cap): 40 straight to 100's rules.
+	_cap_save({"xp": progression.xp_for_level(45)})
+	want = _cap_sparks(41, 45)
+	raise.apply_if_pending()
+	rec = raise.record()
+	var teacup = game_data.weapon(&"teacup_twister")
+	_check("cap: a save from before the first rise with the XP of level 45 is paid levels 41-45 (1,425) and keeps the Teacup Twister",
+		progression.level() == 45 and want == 1425 and wallet.balance() == want and int(rec.get("from", 0)) == 40
+		and (rec.get("kept", []) as Array).has("teacup_twister") and game_data.is_weapon_unlocked(teacup) and not (rec.get("weapons", []) as Array).has("teacup_twister"),
+		"paid %d of %d, %s" % [wallet.balance(), want, rec])
+	raise.apply()
+	_check("cap: and is paid once", wallet.balance() == want)
+
+	# Below the old cap: nothing to pay, but the news is for it too.
+	_cap_save({"level_cap": 50, "xp": progression.xp_for_level(30)})
+	raise.apply_if_pending()
+	_check("cap: a level-30 save is paid nothing and is offered the card",
+		progression.level() == 30 and wallet.balance() == 0 and raise.wants_card() and int(raise.record().get("sparks", -1)) == 0)
+
+	# Far more XP than the new cap needs.
+	_cap_save({"level_cap": 50, "xp": 5001500})
+	want = _cap_sparks(51, top)
+	raise.apply_if_pending()
+	raise.apply()
+	_check("cap: a save with 5,001,500 XP moves to 100 and is paid levels 51-100: 22,375 Tokens, once",
+		progression.level() == top and want == 22375 and wallet.balance() == want and progression.xp_to_next() == 0, "paid %d of %d" % [wallet.balance(), want])
+
+	# A pre-economy save: CapRaise leaves it to LegacyGrant, which pays once.
+	var f := FileAccess.open(SCRATCH, FileAccess.WRITE)
+	f.store_string(FileAccess.get_file_as_string("%s/legacy_max.json" % FIXTURES))
+	f.close()
+	profile.load_profile()
+	raise.apply_if_pending()
+	var by_cap: int = wallet.balance()
+	Legacy.apply_if_pending()
+	var back_pay: int = wallet.balance()
+	Legacy.apply()
+	raise.apply()
+	_check("cap: a pre-economy save is paid by LegacyGrant alone (level %d, %d Tokens), and a second LegacyGrant.apply() pays nothing" % [progression.level(), back_pay],
+		by_cap == 0 and back_pay > 0 and wallet.balance() == back_pay and raise.record().is_empty() and not raise.wants_card() and raise.last_cap() == top,
+		"%d, %d, %d" % [by_cap, back_pay, wallet.balance()])
+	_fresh_profile()
+
+
+## The Tokens the level rule pays for levels `from`..`to`.
+func _cap_sparks(from: int, to: int) -> int:
+	var total := 0
+	for lvl in range(from, to + 1):
+		total += wallet.rules.level_sparks(lvl)
+	return total
+
+
+## Loads a version-3 save holding only this progression section.
+func _cap_save(progress: Dictionary) -> void:
+	var f := FileAccess.open(SCRATCH, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"version": profile.SAVE_VERSION, "sections": {"progression": progress}}))
+	f.close()
+	profile.load_profile()

@@ -30,8 +30,9 @@ var _owned_at_run_start := {}
 
 func _ready() -> void:
 	Events.run_started.connect(func(_director): _owned_at_run_start = _owned_snapshot())
-	# A save from before the level 50 cap keeps its XP and weapons (first: it
-	# leaves a pre-economy save to LegacyGrant).
+	# A save from before a rise of the level cap keeps its XP and weapons and
+	# is paid the levels it moves up, once (first: it leaves a pre-economy
+	# save to LegacyGrant).
 	CapRaise.apply_if_pending()
 	# Level rewards that moved to the Shop stay with saves that earned them.
 	MovedRewards.apply_if_pending()

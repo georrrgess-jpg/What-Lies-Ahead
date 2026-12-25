@@ -1,48 +1,111 @@
 class_name CapRaise
 extends RefCounted
-## One-time carry-over for a save from before the level cap went from 40 to
-## 50 (update 12). Runs once per profile, when the game data is loaded:
+## One-time carry-over for a save from before a rise of the level cap. The
+## cap has risen twice: 40 to 50 (update 12) and 50 to 100 (update 30). Runs
+## when the game data is loaded, once per profile:
 ##
-##   1. XP is kept, and XP banked past the old cap counts: the curve for
-##      levels 1-40 is unchanged, so a save at 40 stays at 40 or moves up into
-##      41-50 by the XP it kept earning there. The Sparks of every level it
-##      moves up are paid now (source "level_up"), once; the cosmetics of
-##      those levels unlock through their own requirements.
-##   2. The Teacup Twister moved from level 12 to 43: a save that had it
-##      keeps it (granted "weapon:teacup_twister", see GameData.is_weapon_unlocked).
+##   1. XP is kept, and XP banked past the old cap counts in full: the curve
+##      below the old cap never changes, so a save stays where it was or
+##      moves up by the XP it kept earning at the cap. The Sparks of every
+##      level above the cap the save last saw are paid now (source
+##      "level_up"), once; the weapons and cosmetics of those levels unlock
+##      through their own requirements.
+##   2. A weapon that moved to a later level in a step stays with a save that
+##      had it (granted "weapon:<id>", see GameData.is_weapon_unlocked).
 ##
-## "level_cap" in the progression section marks a save as carried over; new
-## profiles get it on their first load without paying or granting anything.
+## "level_cap" in the progression section is the cap the save was last
+## carried over to. apply() reads it and writes it together with the
+## payment, so a second apply() pays nothing; a new profile gets it on its
+## first load without being paid or granted anything.
+##
+## What the carry-over to the present cap did is kept under RECORD in the
+## progression section (the "cap_raise" record of update 12 stays as that
+## update wrote it):
+##   { "from": the cap the save came from, "level_before", "level",
+##     "sparks": Sparks paid, "weapons": [ids the levels gained unlocked],
+##     "items": [cosmetic ids those levels gave], "kept": [weapons kept],
+##     "card": true until the LEVEL CAP 100 card (CapCard) has been shown }
 
-const OLD_MAX_LEVEL := 40
-## Weapons that moved to a later level in this update, and their old level.
-const MOVED_WEAPONS := {&"teacup_twister": 12}
+## The cap before the first rise: a save without "level_cap" last saw this one.
+const FIRST_CAP := 40
+## Every rise in order: the cap it raised to, and the weapons that moved to a
+## later level with it (id -> the level that used to give it).
+const STEPS := [
+	{"cap": 50, "moved": {&"teacup_twister": 12}},
+	{"cap": 100, "moved": {}},
+]
+## Where the carry-over to the present cap is recorded.
+const RECORD := "cap_raise_100"
 
 
-## Runs apply() once for a save that has not seen the current cap yet.
+## Carries the save over if it has not seen the present cap yet, and saves.
 static func apply_if_pending() -> void:
-	var sec := Profile.section("progression")
-	if int(sec.get("level_cap", 0)) >= Progression.MAX_LEVEL:
+	if last_cap() >= Progression.MAX_LEVEL:
 		return
-	var legacy := Profile.section("economy").has("legacy_pending")
-	sec["level_cap"] = Progression.MAX_LEVEL
-	# A pre-economy save is carried over by LegacyGrant, whose back pay
-	# already covers every level the save holds.
-	if not legacy:
-		sec["cap_raise"] = apply()
+	apply()
 	Profile.save_profile()
 
 
-## Carries the save over. Returns what it did: { "levels", "sparks", "kept" }.
+## The cap this save was last carried over to (0: never).
+static func last_cap() -> int:
+	return int(Profile.section("progression").get("level_cap", 0))
+
+
+## What the carry-over to the present cap did ({} if there was nothing to carry).
+static func record() -> Dictionary:
+	var rec = Profile.section("progression").get(RECORD)
+	return rec if rec is Dictionary else {}
+
+
+## Carries the save over to the present cap and returns the record. Safe to
+## call again: a save that has seen the cap is paid nothing more.
 static func apply() -> Dictionary:
+	var sec := Profile.section("progression")
+	var seen := last_cap()
+	if seen >= Progression.MAX_LEVEL:
+		return record()
+	sec["level_cap"] = Progression.MAX_LEVEL
+	# A pre-economy save is carried over by LegacyGrant, whose back pay
+	# covers every level the save holds; a new profile holds no XP.
+	if Profile.section("economy").has("legacy_pending") or Progression.xp() <= 0:
+		return {}
+	var from := seen if seen > 0 else FIRST_CAP
 	var kept: Array[String] = []
-	for id in MOVED_WEAPONS:
-		if Progression.xp() >= Progression.xp_for_level(int(MOVED_WEAPONS[id])):
-			Unlocks.grant(StringName("weapon:" + String(id)))
-			kept.append(String(id))
+	for step: Dictionary in STEPS:
+		if int(step["cap"]) <= from:
+			continue
+		var moved: Dictionary = step["moved"]
+		for id in moved:
+			if Progression.xp() >= Progression.xp_for_level(int(moved[id])):
+				Unlocks.grant(StringName("weapon:" + String(id)))
+				kept.append(String(id))
+	var level := Progression.level()
 	var sparks := 0
-	var lvl := Progression.level()
-	for l in range(OLD_MAX_LEVEL + 1, lvl + 1):
+	var weapons: Array[String] = []
+	var items: Array[String] = []
+	for l in range(from + 1, level + 1):
 		sparks += Wallet.rules.level_sparks(l)
+		for w in Progression.level_weapons(l):
+			if not kept.has(String(w.id)):
+				weapons.append(String(w.id))
+		for it in Progression.level_rewards(l):
+			items.append(String(it.id))
 	Wallet.earn(sparks, &"level_up")
-	return {"levels": maxi(0, lvl - OLD_MAX_LEVEL), "sparks": sparks, "kept": kept}
+	var rec := {"from": from, "level_before": mini(level, from), "level": level, "sparks": sparks,
+		"weapons": weapons, "items": items, "kept": kept, "card": true}
+	sec[RECORD] = rec
+	return rec
+
+
+## True while a save that was carried over has not seen the LEVEL CAP 100 card.
+static func wants_card() -> bool:
+	return bool(record().get("card", false))
+
+
+## The card was shown: it is never offered again. Saves.
+static func mark_card_shown() -> void:
+	var rec := record()
+	if rec.is_empty():
+		return
+	rec["card"] = false
+	Profile.save_profile()
