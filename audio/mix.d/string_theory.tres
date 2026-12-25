@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SoundMix" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/sound_mix.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+sound_category = Dictionary[StringName, StringName]({
+&"st_": &"handling",
+&"st_whoosh": &"weapon",
+&"st_whoosh_b": &"weapon",
+&"st_whoosh_c": &"weapon",
+&"st_heavy": &"weapon",
+&"st_crack": &"impact",
+&"st_crack_b": &"impact",
+&"st_crack_c": &"impact",
+&"st_heavy_crack": &"impact",
+&"st_bell": &"impact",
+&"st_thwack": &"impact",
+&"st_thwack_b": &"impact",
+&"st_thwack_c": &"impact",
+&"st_slap": &"impact",
+&"st_slap_b": &"impact",
+&"st_slap_c": &"impact"
+})
+sound_trim_db = Dictionary[StringName, float]({
+})

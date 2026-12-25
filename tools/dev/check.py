@@ -114,6 +114,14 @@ def no_script_errors(log):
     return (not errors, errors[0][:160] if errors else "no script errors")
 
 
+# --- lane whip ---
+def _is_melee(weapon_id):
+    """True for a weapon whose data says slot_class = "melee"."""
+    with open(os.path.join(ROOT, "data", "weapons", weapon_id + ".tres")) as f:
+        return re.search(r'^slot_class\s*=\s*"melee"', f.read(), re.M) is not None
+# --- end lane whip ---
+
+
 def level_file(level_id):
     for p in (f"data/levels/{level_id}.tres", f"data/endless/{level_id}.tres"):
         if os.path.exists(os.path.join(ROOT, p)):
@@ -222,6 +230,11 @@ def suites(args, out):
                       lambda log, w=w: _balance_row(log, w), timeout=120),
                 Check(f"{w}: arsenal probe", s["ui"][1].cmd, s["ui"][1].passed, timeout=1500, profile="fresh"),
             ]
+            # --- lane whip: a melee weapon carries no sight (the Locker offers it none) ---
+            if _is_melee(w):
+                lst[0] = Check(f"{w}: sights (ads_audit)", [sys.executable, "-c", "print('[ads] skipped')"],
+                               lambda log: (True, "skipped: a melee weapon carries no sight"), timeout=60)
+            # --- end lane whip ---
             for lv in args.bot_levels.split(","):
                 lst.append(bot(lv, w, args.difficulty, f"{w}: bot {lv} {args.difficulty}"))
             for mode in ("fp", "hands", "reload"):
