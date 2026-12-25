@@ -4,15 +4,13 @@ extends RefCounted
 ## section): level colours, number formatting and small drawing helpers.
 ## Builds on UiKit's palette and fonts.
 
-## Level brackets: every 10 levels the emblem changes colour.
-const LEVEL_COLORS := [Color("35f0ff"), Color("52f060"), Color("ff7cc6"), Color("b46bff"), Color("ffc24a")]
 const XP_COLOR := Color("7ff3e8")
 
 
+## The colour of a level's bracket: every ten levels the badge changes colour
+## and trim (LevelBadge owns the look).
 static func level_color(lvl: int, time := 0.0) -> Color:
-	if lvl >= Progression.MAX_LEVEL:
-		return Color.from_hsv(fposmod(0.11 + time * 0.1, 1.0), 0.5, 1.0)
-	return LEVEL_COLORS[clampi((lvl - 1) / 10, 0, LEVEL_COLORS.size() - 1)]
+	return LevelBadge.bracket_color(lvl, time)
 
 
 ## 12345 -> "12,345".

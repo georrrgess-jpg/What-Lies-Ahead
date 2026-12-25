@@ -511,6 +511,374 @@ def level_badge():
     over(a, lit(ring, "#ffc24a", depth=5.0, hi=0.6, lo=0.45), ring)
     over(a, lit(inner, "#2b1f66", depth=6.0, hi=0.25, lo=0.4, gloss=0.12), inner)
     save(a, "level_badge", w, h)
+    level_badge_tiers()
+
+
+# --- level badges: a shield per ten levels and a crowned one at 100 -----------
+# Update 30 (lane cap100). The player's level badge in eleven tiers:
+# art/ui/level_badge_<0-9>.png for levels 1-10, 11-20 ... 91-99 and
+# level_badge_10.png for level 100, each on a 160 px canvas with the shield in
+# the same place, so the number LevelBadge draws sits alike whatever the trim.
+# The trim grows with the tier: a pinstripe, a bead, studs and a star up to 50;
+# from 51 a metal edge round a coloured band, wings, then laurels, a gem and
+# at 100 a crown over a rainbow band (level_badge_shine.png is that band's
+# mask, which LevelBadge tints as it shimmers). level_badge() calls
+# level_badge_tiers(); to regenerate only these:
+#   python3 -c "import sys; sys.path.insert(0, 'tools'); import gen_ui_textures as g; g.level_badge_tiers()"
+
+BADGE = 160
+BADGE_DARK = "#170b22"
+BADGE_GOLD = "#ffc94f"
+BADGE_SILVER = "#e4ebf7"
+
+# rim: the painted rim (levels 1-50) or the band inside the metal edge.
+# edge: the metal edge of the prestige tiers. top / side / studs: the trim.
+BADGE_TIERS = [
+    dict(rim="#35d8f0", face="#241d63"),
+    dict(rim="#5be368", face="#1c2a5c", pin=True),
+    dict(rim="#ff74c0", face="#391c62", pin=True, top="bead"),
+    dict(rim="#b46bff", face="#2a1d68", pin=True, top="bead", studs=2),
+    dict(rim="#ffc24a", face="#2b1f66", pin=True, top="star", studs=4),
+    dict(rim=("#6fa8ff", "#2d4be0"), edge=BADGE_SILVER, face="#0d1546", pin=True, top="star", side="fins", motif="stars"),
+    dict(rim="stripes", edge=BADGE_SILVER, face="#3a0f4e", pin=True, top="star", side="fins4", studs=2, tip="#ff5cb0"),
+    dict(rim=("#ffe04a", "#ff3b2f"), edge=BADGE_SILVER, face="#3b0d1a", pin=True, top="star", side="wings", feather=BADGE_SILVER, tip="#ff5a3a"),
+    dict(rim=("#4ff0c4", "#0c8f86"), edge=BADGE_GOLD, face="#0c2340", pin=True, top="stars3", side="wings", feather=BADGE_GOLD, motif="burst", sparks=True),
+    dict(rim=("#d81e4c", "#7a0c2c"), edge=BADGE_GOLD, face="#150d1c", pin=True, top="gem", side="laurel", inner_edge=True),
+    dict(rim="rainbow", edge=BADGE_GOLD, face="#1a0f33", pin=True, top="crown", side="laurel", inner_edge=True, rays=True, gem_tip=True, motif="burst"),
+]
+
+
+def badge_grid():
+    """Canvas coordinates (px) of every supersampled pixel: yy, xx."""
+    return np.mgrid[0:BADGE * SS, 0:BADGE * SS] / SS
+
+
+def badge_grow(m, d):
+    """`m` grown by `d` px (shrunk when negative), its corners rounded."""
+    if d == 0:
+        return m
+    b = blur(m, abs(d))
+    # One sigma inside a blurred straight edge the coverage is 0.841.
+    hard = (b > 0.1587) if d > 0 else (b > 0.8413)
+    return blur(hard.astype(np.float64), 0.45)
+
+
+def badge_round(m, r):
+    return blur((blur(m, r) > 0.5).astype(np.float64), 0.45)
+
+
+# The shield every tier shares, clockwise from its peak.
+BADGE_SHIELD = [(80.0, 30.0), (140.0, 47.0), (140.0, 101.0), (80.0, 152.0), (20.0, 101.0), (20.0, 47.0)]
+
+
+def badge_shield(inset=0.0, corner=3.0):
+    """The shield with every edge moved `inset` px inwards, its corners rounded."""
+    n = len(BADGE_SHIELD)
+    lines = []
+    for i in range(n):
+        (x0, y0), (x1, y1) = BADGE_SHIELD[i], BADGE_SHIELD[(i + 1) % n]
+        ex, ey = x1 - x0, y1 - y0
+        length = math.hypot(ex, ey)
+        lines.append(((x0 - ey / length * inset, y0 + ex / length * inset), (ex, ey)))
+    pts = []
+    for i in range(n):
+        (px, py), (rx, ry) = lines[i - 1]
+        (qx, qy), (sx, sy) = lines[i]
+        t = ((qx - px) * sy - (qy - py) * sx) / (rx * sy - ry * sx)
+        pts.append((px + rx * t, py + ry * t))
+    return badge_round(poly(BADGE, BADGE, pts), corner)
+
+
+def badge_rgb(color):
+    """An (h, w, 3) colour field from a hex colour, a (top, bottom) pair or a field."""
+    shape = (BADGE * SS, BADGE * SS, 3)
+    if isinstance(color, str):
+        return np.broadcast_to(hexc(color)[:3], shape).copy()
+    if isinstance(color, tuple):
+        yy, _ = badge_grid()
+        t = np.clip((yy - 30.0) / 122.0, 0, 1)[..., None]
+        return hexc(color[0])[:3] * (1.0 - t) + hexc(color[1])[:3] * t
+    return color
+
+
+def badge_stripes(c0, c1, period=11.0):
+    """Diagonal candy stripes."""
+    yy, xx = badge_grid()
+    t = np.clip((np.sin((xx + yy) * math.pi * 2.0 / (period * 1.414)) * 3.0 + 0.5), 0, 1)[..., None]
+    return hexc(c0)[:3] * (1.0 - t) + hexc(c1)[:3] * t
+
+
+def badge_rainbow():
+    """Hues running once round the shield, bright and a little pastel."""
+    yy, xx = badge_grid()
+    hue = (np.arctan2(yy - 92.0, xx - 80.0) / (2.0 * math.pi) + 0.62) % 1.0
+    k = hue * 6.0
+    rgb = np.stack([np.clip(np.abs(k - 3.0) - 1.0, 0, 1), np.clip(2.0 - np.abs(k - 2.0), 0, 1), np.clip(2.0 - np.abs(k - 4.0), 0, 1)], axis=-1)
+    return 1.0 - 0.8 * (1.0 - rgb)
+
+
+def badge_shade(mask, color, depth=4.0, hi=0.5, lo=0.45, gloss=0.0):
+    """lit() for any colour field: a bevelled surface lit from above (RGBA, alpha 1)."""
+    rgb = badge_rgb(color)
+    soft = blur(mask, depth * 0.6)
+    light = np.clip((shift(soft, 0, depth * 0.5) - shift(soft, 0, -depth * 0.5)) * 2.2, -1.0, 1.0)
+    rgb = rgb + (1.0 - rgb) * np.clip(light, 0, 1)[..., None] * hi
+    rgb = rgb * (1.0 - np.clip(-light, 0, 1)[..., None] * lo)
+    if gloss > 0:
+        yy, _ = badge_grid()
+        rgb = rgb + (1.0 - rgb) * np.clip(1.0 - (yy - 30.0) / 60.0, 0, 1)[..., None] * gloss
+    return np.concatenate([np.clip(rgb, 0, 1), np.ones(mask.shape + (1,))], axis=-1)
+
+
+def badge_paste(dst, layer):
+    """Composites an RGBA layer onto dst."""
+    c = layer.copy()
+    c[..., 3] = 1.0
+    return over(dst, c, layer[..., 3])
+
+
+def badge_mirror(layer):
+    """The layer and its mirror image (the canvas is symmetric about x = 80)."""
+    out = layer.copy()
+    return badge_paste(out, layer[:, ::-1].copy())
+
+
+def badge_piece(dst, mask, color, outline=1.3, **shade):
+    """A solid ornament: a thin dark outline, then the lit shape."""
+    if outline > 0:
+        over(dst, hexc(BADGE_DARK), badge_grow(mask, outline))
+    over(dst, badge_shade(mask, color, **shade), mask)
+
+
+def badge_feather(base, tip, width):
+    """A feather or leaf from `base` to `tip`: round at the base, pointed at the tip."""
+    (x0, y0), (x1, y1) = base, tip
+    dx, dy = x1 - x0, y1 - y0
+    length = math.hypot(dx, dy)
+    nx, ny = -dy / length, dx / length
+    left, right = [], []
+    for i in range(25):
+        t = i / 24.0
+        half = width * 0.5 * min(1.0, 2.9 * math.sqrt(t) * (1.0 - t))
+        left.append((x0 + dx * t + nx * half, y0 + dy * t + ny * half))
+        right.append((x0 + dx * t - nx * half, y0 + dy * t - ny * half))
+    return poly(BADGE, BADGE, left + right[::-1])
+
+
+def badge_wings(feathers, color, tip=None):
+    """Both wings: `feathers` [(base, tip, width)] of the left one, lowest first."""
+    layer = blank(BADGE, BADGE)
+    for base, end, width in feathers:
+        m = badge_feather(base, end, width)
+        badge_piece(layer, m, color, outline=1.5, depth=3.0, hi=0.55, lo=0.4)
+        if tip:
+            # The outer third of each feather dipped in the tier's colour.
+            (x0, y0), (x1, y1) = base, end
+            yy, xx = badge_grid()
+            along = ((xx - x0) * (x1 - x0) + (yy - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2)
+            dip = m * np.clip((along - 0.62) * 9.0, 0, 1)
+            over(layer, badge_shade(m, tip, depth=3.0, hi=0.4, lo=0.4), dip)
+    return badge_mirror(layer)
+
+
+def badge_laurels(color):
+    """Two laurel branches rising from the base of the shield round its sides."""
+    layer = blank(BADGE, BADGE)
+    p0, p1, p2 = (66.0, 156.0), (2.0, 150.0), (11.0, 58.0)
+
+    def at(t):
+        x = (1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0]
+        y = (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]
+        tx = 2 * (1 - t) * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0])
+        ty = 2 * (1 - t) * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1])
+        n = math.hypot(tx, ty)
+        return x, y, tx / n, ty / n
+
+    stem = stroke(BADGE, BADGE, [at(i / 30.0)[:2] for i in range(4, 30)], 2.4)
+    badge_piece(layer, stem, color, outline=1.2, depth=2.0)
+    steps = 8
+    for i in range(steps):
+        t = 0.2 + 0.76 * i / (steps - 1)
+        x, y, tx, ty = at(t)
+        size = 15.5 - 5.0 * i / (steps - 1)
+        for side in (1.0, -1.0):
+            # Leaves lean forward along the branch, one each side of it.
+            ang = math.atan2(ty, tx) + side * math.radians(38.0)
+            end = (x + math.cos(ang) * size, y + math.sin(ang) * size)
+            badge_piece(layer, badge_feather((x, y), end, size * 0.46), color, outline=1.2, depth=2.4, hi=0.6, lo=0.45)
+    x, y, tx, ty = at(1.0)
+    badge_piece(layer, badge_feather((x, y), (x + tx * 11.0, y + ty * 11.0), 5.0), color, outline=1.2, depth=2.4, hi=0.6, lo=0.45)
+    return badge_mirror(layer)
+
+
+def badge_star(layer, cx, cy, r, color=BADGE_GOLD, rot=-90.0):
+    m = badge_round(poly(BADGE, BADGE, star_pts(cx, cy, r, r * 0.46, 5, rot)), 0.7)
+    badge_piece(layer, m, color, outline=1.9, depth=r * 0.32, hi=0.65, lo=0.4)
+
+
+def badge_gem(layer, cx, cy, r, color):
+    """A faceted gem in a gold collet."""
+    badge_piece(layer, circle(BADGE, BADGE, cx, cy, r + 2.2), BADGE_GOLD, outline=1.7, depth=2.0, hi=0.6, lo=0.45)
+    stone = poly(BADGE, BADGE, [(cx, cy - r), (cx + r * 0.95, cy - r * 0.2), (cx + r * 0.6, cy + r * 0.9), (cx - r * 0.6, cy + r * 0.9), (cx - r * 0.95, cy - r * 0.2)])
+    over(layer, hexc(BADGE_DARK), badge_grow(stone, 0.8))
+    over(layer, badge_shade(stone, color, depth=r * 0.7, hi=0.55, lo=0.5), stone)
+    facet = poly(BADGE, BADGE, [(cx, cy - r), (cx + r * 0.95, cy - r * 0.2), (cx, cy + r * 0.05), (cx - r * 0.95, cy - r * 0.2)])
+    over(layer, hexc("#ffffff", 0.38), facet * stone)
+    over(layer, hexc("#ffffff", 0.9), blur(circle(BADGE, BADGE, cx - r * 0.3, cy - r * 0.42, r * 0.2), 0.25))
+
+
+def badge_crown(layer):
+    """A five-point crown sitting on the peak of the shield."""
+    tips = [(51.0, 16.0), (65.5, 10.0), (80.0, 5.5), (94.5, 10.0), (109.0, 16.0)]
+    pts = [(54.5, 37.5)]
+    for i, (x, y) in enumerate(tips):
+        pts.append((x, y))
+        if i < len(tips) - 1:
+            pts.append(((x + tips[i + 1][0]) * 0.5, 24.5))
+    pts.append((105.5, 37.5))
+    body = badge_round(poly(BADGE, BADGE, pts), 0.9)
+    for x, y in tips:
+        body = np.maximum(body, circle(BADGE, BADGE, x, y, 3.3))
+    badge_piece(layer, body, BADGE_GOLD, outline=1.9, depth=4.0, hi=0.65, lo=0.42)
+    band = rrect(BADGE, BADGE, (54.0, 29.5, 106.0, 38.5), 2.5)
+    badge_piece(layer, band, "#ffb029", outline=1.2, depth=2.5, hi=0.6, lo=0.45)
+    for x, col in ((66.0, "#39c8ff"), (80.0, "#ff3d6e"), (94.0, "#39c8ff")):
+        jewel = circle(BADGE, BADGE, x, 34.0, 3.0 if x != 80.0 else 3.5)
+        over(layer, hexc(BADGE_DARK), badge_grow(jewel, 0.8))
+        over(layer, badge_shade(jewel, col, depth=2.0, hi=0.6, lo=0.45), jewel)
+        over(layer, hexc("#ffffff", 0.85), blur(circle(BADGE, BADGE, x - 0.9, 33.0, 0.8), 0.2))
+
+
+def badge_stud(layer, cx, cy, color="#fff3dc"):
+    dome = circle(BADGE, BADGE, cx, cy, 3.6)
+    over(layer, hexc(BADGE_DARK), circle(BADGE, BADGE, cx, cy, 5.0))
+    over(layer, badge_shade(dome, color, depth=3.0, hi=0.7, lo=0.5), dome)
+    over(layer, hexc("#ffffff", 0.8), blur(circle(BADGE, BADGE, cx - 1.0, cy - 1.1, 0.9), 0.3))
+
+
+def badge_tier(index, spec):
+    """Draws one tier and returns (rgba, band mask)."""
+    a = blank(BADGE, BADGE)
+    shield = badge_shield()
+    edge_w = 3.4 if spec.get("edge") else 0.0
+    inner = badge_shield(11.5, 2.2)
+    band = np.clip((badge_shield(edge_w + 0.9, 2.6) if edge_w else shield) - inner, 0, 1)
+
+    # Trim behind the shield.
+    back = blank(BADGE, BADGE)
+    side = spec.get("side")
+    feather = spec.get("feather", BADGE_SILVER)
+    # The left wing's feathers, lowest first: they fan out from behind the
+    # shield's flank and the longest runs up beside it.
+    wing = [((50, 134), (28, 148), 9.0), ((44, 126), (13, 139), 11.0), ((39, 117), (4, 122), 12.0), ((35, 107), (3, 100), 12.5), ((31, 97), (5, 78), 12.5), ((29, 88), (9, 57), 12.0)]
+    if side == "fins":
+        back = badge_wings(wing[1:4], feather)
+    elif side == "fins4":
+        back = badge_wings(wing[:5], feather, spec.get("tip"))
+    elif side == "wings":
+        back = badge_wings(wing, feather, spec.get("tip"))
+    elif side == "laurel":
+        back = badge_laurels(BADGE_GOLD)
+
+    # Trim in front of it.
+    front = blank(BADGE, BADGE)
+    studs = spec.get("studs", 0)
+    stud_color = BADGE_SILVER if spec.get("edge") else "#fff3dc"
+    if studs >= 2:
+        badge_stud(front, 25.8, 50.5, stud_color)
+        badge_stud(front, 134.2, 50.5, stud_color)
+    if studs >= 4:
+        badge_stud(front, 25.8, 98.5, stud_color)
+        badge_stud(front, 134.2, 98.5, stud_color)
+    top = spec.get("top")
+    top_color = BADGE_SILVER if spec.get("edge") == BADGE_SILVER else BADGE_GOLD
+    if top == "bead":
+        bead = circle(BADGE, BADGE, 80, 33.5, 6.6)
+        badge_piece(front, bead, "#fff3dc", outline=2.0, depth=4.0, hi=0.7, lo=0.45)
+        over(front, hexc("#ffffff", 0.85), blur(circle(BADGE, BADGE, 78.2, 31.4, 1.6), 0.4))
+    elif top == "star":
+        badge_star(front, 80, 28.5, 14.5, top_color)
+    elif top == "stars3":
+        badge_star(front, 56.5, 33.0, 8.5, top_color, -104.0)
+        badge_star(front, 103.5, 33.0, 8.5, top_color, -76.0)
+        badge_star(front, 80, 25.5, 14.5, top_color)
+    elif top == "gem":
+        badge_gem(front, 80, 30.0, 8.2, "#ff3d6e")
+    elif top == "crown":
+        badge_crown(front)
+    if spec.get("gem_tip"):
+        badge_gem(front, 80, 143.5, 5.2, "#7fe9ff")
+
+    solid = np.maximum(np.maximum(shield, back[..., 3]), front[..., 3])
+    if spec.get("rays"):
+        # A golden glow and short rays behind the badge, gone before the canvas ends.
+        yy, xx = badge_grid()
+        fade = np.clip(np.minimum(np.minimum(xx, yy), np.minimum(BADGE - xx, BADGE - yy)) / 9.0, 0, 1)
+        ang = np.arctan2(yy - 88.0, xx - 80.0)
+        dist = np.hypot(xx - 80.0, yy - 88.0)
+        rays = np.clip(np.cos(ang * 14.0) * 2.0 - 0.9, 0, 1) * np.clip(1.0 - (dist - 52.0) / 26.0, 0, 1)
+        over(a, hexc("#ffe08a", 0.55), blur(rays, 0.6) * fade)
+        over(a, hexc("#ffcf5a", 0.5), blur(badge_grow(solid, 3.0), 4.0) * fade)
+    over(a, hexc("#000000", 0.45), blur(shift(solid, 0, 4), 4))
+    over(a, hexc(BADGE_DARK), badge_grow(solid, 3.0))
+    badge_paste(a, back)
+
+    # The shield: metal edge, band (or painted rim), face.
+    rim = spec["rim"]
+    if rim == "stripes":
+        rim = badge_stripes("#ff3fa4", "#fff0d6")
+    elif rim == "rainbow":
+        rim = badge_rainbow()
+    if edge_w:
+        ring = np.clip(shield - badge_shield(edge_w, 2.6), 0, 1)
+        over(a, hexc(BADGE_DARK), shield)
+        over(a, badge_shade(ring, spec["edge"], depth=3.0, hi=0.7, lo=0.45), ring)
+        over(a, badge_shade(band, rim, depth=4.5, hi=0.5, lo=0.4), band)
+        if spec.get("inner_edge"):
+            # A second line of metal between the band and the face.
+            line = np.clip(badge_shield(9.0, 2.6) - inner, 0, 1)
+            over(a, badge_shade(line, spec["edge"], depth=2.0, hi=0.6, lo=0.4), line)
+    else:
+        over(a, badge_shade(band, rim, depth=5.0, hi=0.6, lo=0.45), band)
+    if spec.get("sparks"):
+        for x, y, r in ((33, 62, 3.4), (127, 62, 3.4), (30, 90, 2.4), (130, 90, 2.4), (52, 122, 2.8), (108, 122, 2.8), (58, 40, 2.2), (102, 40, 2.2)):
+            over(a, hexc("#fff6d8", 0.95), blur(poly(BADGE, BADGE, star_pts(x, y, r, r * 0.28, 4)), 0.2) * band)
+    over(a, hexc(BADGE_DARK, 0.85), np.clip(badge_shield(10.6, 2.4) - inner, 0, 1))
+    over(a, badge_shade(inner, spec["face"], depth=6.0, hi=0.22, lo=0.4, gloss=0.16), inner)
+    motif = spec.get("motif")
+    if motif == "stars":
+        for x, y, r in ((40, 58, 2.3), (52, 50, 1.4), (120, 58, 2.3), (108, 50, 1.4), (46, 72, 1.2), (114, 72, 1.2), (80, 124, 1.5), (66, 116, 1.0), (94, 116, 1.0)):
+            over(a, hexc("#bcd6ff", 0.55), blur(poly(BADGE, BADGE, star_pts(x, y, r * 1.9, r * 0.6, 4)), 0.25) * inner)
+    elif motif == "burst":
+        yy, xx = badge_grid()
+        ang = np.arctan2(yy - 96.0, xx - 80.0)
+        dist = np.hypot(xx - 80.0, yy - 96.0)
+        burst = np.clip(np.cos(ang * 16.0) * 3.0 - 2.0, 0, 1) * np.clip((dist - 30.0) / 12.0, 0, 1)
+        over(a, hexc("#ffd98a" if index == 10 else "#a8ffe6", 0.16), blur(burst, 0.5) * inner)
+    # The rim's shadow on the top of the face.
+    over(a, hexc("#000000", 0.38), np.clip(inner - shift(blur(inner, 2.5), 0, 5.5), 0, 1))
+    if spec.get("pin"):
+        pin = np.clip(badge_shield(14.0, 1.8) - badge_shield(15.5, 1.6), 0, 1)
+        tint = spec.get("edge") or (spec["rim"] if isinstance(spec["rim"], str) else "#ffffff")
+        over(a, hexc(tint, 0.55 if spec.get("edge") else 0.45), pin)
+    badge_paste(a, front)
+    return a, band
+
+
+def level_badge_tiers():
+    """Writes art/ui/level_badge_<0-10>.png and level_badge_shine.png."""
+    names = []
+    for index, spec in enumerate(BADGE_TIERS):
+        a, band = badge_tier(index, spec)
+        save(a, "level_badge_%d" % index, BADGE, BADGE)
+        names.append("level_badge_%d" % index)
+        if spec["rim"] == "rainbow":
+            shine = blank(BADGE, BADGE)
+            over(shine, hexc("#ffffff"), band)
+            save(shine, "level_badge_shine", BADGE, BADGE)
+            names.append("level_badge_shine")
+    for name in names:
+        want_mipmaps(os.path.join(OUT, name + ".png.import"))
 
 
 # --- icons -------------------------------------------------------------------

@@ -3,17 +3,27 @@ extends Resource
 ## Account level tuning: the level curve and how runs pay out XP. Lives in
 ## data/progression/rules.tres (what levels pay in Sparks is in economy.tres).
 ##
-## XP needed to go from level L to L+1:
+## XP needed to go from level L to L+1, up to `late_level`:
 ##   level_base_xp + level_step_xp * (L-1) + level_curve_xp * (L-1)^2
 ## (rounded to 50). The curve is linear: the first session brings several
-## levels, every weapon is unlocked within the first half-dozen clears, and
-## the cap (level 50) takes a typical player about 64 clears. Check changes
-## with tools/economy_model.py.
+## levels and level 50 takes a typical player about 50 clears. From
+## `late_level` on the climb is gentler: each level costs `late_step_xp` more
+## than the one before (21,400 at level 50, 28,750 at level 99), so a level
+## stays about half an hour of play all the way to 100. Check changes with
+## tools/economy_model.py.
+##
+## Costs below `late_level` must never move: MovedRewards, CapRaise and
+## LegacyGrant compare saved XP with those thresholds
+## (tools/economy_probe.gd checks three of them).
 
 @export_group("Level curve")
 @export var level_base_xp := 1800
 @export var level_step_xp := 400
 @export var level_curve_xp := 0.0
+## From this level on a level costs `late_step_xp` more than the one before
+## (0: the formula above runs all the way to the cap).
+@export var late_level := 50
+@export var late_step_xp := 150
 
 @export_group("Run payout")
 ## Account XP per point of score.
@@ -36,8 +46,10 @@ extends Resource
 
 ## XP to go from `lvl` to `lvl + 1`.
 func level_cost(lvl: int) -> int:
-	var k := float(maxi(0, lvl - 1))
-	var raw := level_base_xp + level_step_xp * k + level_curve_xp * k * k
+	var steps := maxi(0, lvl - 1)
+	var early := steps if late_level <= 0 else mini(steps, late_level - 1)
+	var k := float(early)
+	var raw := level_base_xp + level_step_xp * k + level_curve_xp * k * k + late_step_xp * float(steps - early)
 	return int(round(raw / 50.0)) * 50
 
 

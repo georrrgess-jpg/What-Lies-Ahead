@@ -356,14 +356,17 @@ else:
 
 ### `Progression` (autoload), additions
 
-`MAX_LEVEL` is 50. `level_rewards(lvl)` (cosmetics, never priced ones),
+`MAX_LEVEL` is 100. `level_rewards(lvl)` (cosmetics, never priced ones),
 `level_weapons(lvl)`, `level_sparks(lvl)`, `is_milestone_level(lvl)`, `reward_text(lvl)`,
 `stamp(lvl)` / `stamp_kind(lvl)` (the weapon of a weapon level).
 
 ## Player levels
 
-50 levels. XP from level L to L+1 is `1,800 + 400 (L - 1)` (`data/progression/rules.tres`),
-366,600 XP to level 40 and 558,600 to level 50. XP sources are unchanged (6% of the score, wave bonuses, 1,000 + 250
+100 levels. XP from level L to L+1 is `1,800 + 400 (L - 1)` up to level 50
+(`data/progression/rules.tres`); from 50 on each level costs 150 XP more than the one
+before (`late_level = 50`, `late_step_xp = 150`: 21,400 at 50, 21,550 at 51, 28,750 at 99).
+That is 366,600 XP to level 40, 558,600 to level 50, 580,000 to 51 and 1,812,350 to level
+100. XP sources are unchanged (6% of the score, wave bonuses, 1,000 + 250
 per world for a clear, 1,500 for a first clear), plus contracts and milestones; wave and
 clear XP follow `Difficulty.reward_scale()`.
 
@@ -386,22 +389,56 @@ and the title moved to the Shop at 750), 44 Spinning Teacup
 Cell, 50 Grand Finale (animated finish, `finish_fireworks.gdshader`) and Living Legend
 (title). Level Arcade Tokens follow the same rule (255 at 41 up to 400 at 50).
 
-| | Cap 40 | Cap 50 |
-| --- | --- | --- |
-| XP to the cap | 366,600 | 558,600 |
-| Clears to the cap (typical player) | 40 (60 runs) | 64 (95 runs) |
-| All weapons unlocked | 35 clears, level 37 | 47 clears (70 runs), level 43 |
-| Arcade Tokens earned by the cap | 55,965 | 84,697 |
-| Arcade Tokens per run, first 15 runs / after the cap | 1,126 / 744 | 1,124 / 737 |
+**Levels 51-100** (update 30). No level below 50 costs one XP more or less than it did
+(the economy probe checks every one); past 50 the cost climbs in a straight line, so a
+level takes a typical player about two clears at 51 and two and a half at 99. Level Arcade Tokens
+follow the same rule (305 at 51 up to 650 at 100: 22,375 for the fifty levels). The
+Career page shows the road in ten chapters of ten levels (`LevelChapters`): Opening Day,
+Penny Arcade, Sideshow Alley, Grand Parade, Main Event, then Midnight Midway 51-60,
+Funhouse 61-70, Thrill Ride 71-80, Fireworks Finale 81-90 and Century Club 91-100. The
+level badge (`LevelBadge`, the one look for the level in the menus, the HUD and the
+results) changes with each chapter and wears a crown at 100. The rewards of levels 51-100
+come with the update's weapons and skins; the model prints the track.
 
-**Saves from before the cap went up** (`scripts/economy/cap_raise.gd`, once per profile,
-marked by `level_cap` in the progression section). XP is kept and XP banked past level 40
-counts: a save at 40 moves straight to the level its XP buys (a save with 17,400 or more
-spare XP is at 41 or above), the Arcade Tokens of those levels are paid once (source `level_up`,
-recorded in `cap_raise`), and their cosmetics unlock through their own requirements. A save
-that already had the Teacup Twister (XP for level 12) keeps it: `weapon:teacup_twister` is
-granted and `GameData.is_weapon_unlocked` honours it. A pre-economy save is left to
-`LegacyGrant`, whose back pay already covers every level up to 50.
+| | Cap 40 | Cap 50 | Cap 100 |
+| --- | --- | --- | --- |
+| XP to the cap | 366,600 | 558,600 | 1,812,350 |
+| Clears to the cap (typical player) | 40 (60 runs) | 64 (95 runs) | 165 (247 runs) |
+| All weapons unlocked | 35 clears, level 37 | 47 clears (70 runs), level 43 | see the model |
+| Arcade Tokens earned by the cap | 55,965 | 84,697 | 262,104 |
+| Arcade Tokens per run, first 15 runs / after the cap | 1,126 / 744 | 1,124 / 737 | 1,135 / 879 |
+
+The Cap 100 column is `tools/economy_model.py` on the data of update 30 before the rewards
+of levels 51-100 were added (regenerate it with them); with the same data the model
+reaches level 50 after 50 clears (74 runs).
+
+**Saves from before the cap went up** (`scripts/economy/cap_raise.gd`, once per profile).
+The cap has risen twice, 40 to 50 (update 12) and 50 to 100 (update 30), and `CapRaise`
+carries a save over every step it has not seen (`STEPS`; `level_cap` in the progression
+section is the cap the save last saw, none meaning 40). XP is kept and XP banked past the
+old cap counts in full, because the curve below it never changes: a save at the cap moves
+straight to the level its XP buys (1,000,000 XP is level 69; a save at 50 with less than
+21,400 spare XP stays at 50). The Arcade Tokens of every level above the old cap are paid
+once (source `level_up`), and the weapons and cosmetics of those levels unlock through
+their own requirements. `apply()` writes `level_cap` together with the payment, so asking
+again pays nothing. The carry-over to 100 is recorded in `cap_raise_100` (`from`,
+`level_before`, `level`, `sparks`, `weapons`, `items`, `kept`, `card`); the `cap_raise`
+record of update 12 stays as it was written. A save that already had the Teacup Twister
+(XP for level 12) when it moved to 43 keeps it: `weapon:teacup_twister` is granted and
+`GameData.is_weapon_unlocked` honours it. A pre-economy save is left to `LegacyGrant`,
+whose back pay covers every level the save holds. A new profile is marked as having seen
+the cap and is paid and told nothing.
+
+Every carried-over save with XP sees the **LEVEL CAP 100** card once on the main menu
+(`CapCard`, after the Welcome back card if that is due): its level and the one it had, the
+Tokens paid, the weapons unlocked, the rewards waiting in the Locker, the five new
+chapters with their badges, and a button to Career.
+
+Test profiles (`tools/fixtures/profiles/`): `fresh.json` loads at level 1 and is paid
+nothing by the cap rise, `level50.json` at 50 (nothing, it had no spare level), `veteran.json`
+at 69 (6,950 Tokens) and `level40.json` at 100 (22,375 Tokens).
+`python3 tools/dev/check.py cap` loads each one and checks the level, the payment (once),
+the card and the Career road.
 
 ## Weapon mastery
 

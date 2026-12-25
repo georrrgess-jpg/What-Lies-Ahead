@@ -7,6 +7,8 @@ extends RefCounted
 ##   --shot-scene=coach --shot-page=<id>        a page's coach mark (title / play: the guided deploy)
 ##   --shot-scene=welcome_back                  the returning-player card (staged back pay)
 ##   --shot-scene=hint                          a hint card over Prize Pier
+##   --shot-scene=cap_card [--shot-from=<level>] the LEVEL CAP 100 card for the profile as loaded
+##                                              (staged as a save carried over from that cap)
 ## --shot-frames=n waits longer before the capture.
 
 ## Where the player stands for each step: [feet, yaw degrees, pitch degrees].
@@ -50,6 +52,16 @@ static func run(shot: Node, kind: String) -> void:
 			await shot._wait(10)
 			Profile.section("economy")["legacy"] = {"items": [], "sparks": 1850, "old_level": 12}
 			Onboarding.begin_first_run(shot.get_tree().current_scene)
+			await shot._capture(int(shot._arg("frames", "30")))
+		"cap_card":
+			await shot._wait(10)
+			# The carry-over ran when the profile loaded: run it again as a save
+			# from the cap before (or from --shot-from) so the card has its numbers.
+			var progress := Profile.section("progression")
+			progress["level_cap"] = int(shot._arg("from", str(CapRaise.STEPS[-2]["cap"])))
+			progress.erase(CapRaise.RECORD)
+			CapRaise.apply()
+			CapCard.offer(shot.get_tree().current_scene)
 			await shot._capture(int(shot._arg("frames", "30")))
 		"hint":
 			Game.start_level(&"prize_pier", &"ion_carbine")

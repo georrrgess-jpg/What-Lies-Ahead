@@ -95,6 +95,21 @@ def resource(path):
     return fields(res), subs, text
 
 
+KIND_PLAYER_LEVEL = 1      # Requirement.Kind.PLAYER_LEVEL
+
+
+def weapon_level(unlock):
+    """The player level a weapon unlocks at: 0 for a starter (no requirement),
+    the level of a plain player-level requirement, None for a weapon earned
+    another way (a world clear, kills, an Endless wave, several conditions):
+    it is not on the level track and the model's player never carries it."""
+    if unlock is None:
+        return 0
+    if unlock.get('kind', 0) == KIND_PLAYER_LEVEL and 'all_of' not in unlock:
+        return unlock.get('amount', 0)
+    return None
+
+
 def level_cap(eco):
     """Progression.MAX_LEVEL at this revision (50 before the Sparks economy)."""
     m = re.search(r'^const MAX_LEVEL := (\d+)', read('scripts/autoload/progression.gd') or '', re.M)
@@ -129,8 +144,8 @@ def load():
     d['weapons'] = []
     for f in listing('data/weapons'):
         w, subs, _ = resource(f)
-        unlock = fields(subs['unlock']).get('amount', 0) if 'unlock' in subs else 0
-        d['weapons'].append({'id': w['id'], 'name': w['display_name'], 'level': unlock, 'order': w.get('sort_order', 0)})
+        d['weapons'].append({'id': w['id'], 'name': w['display_name'], 'order': w.get('sort_order', 0),
+                             'level': weapon_level(fields(subs['unlock']) if 'unlock' in subs and 'unlock' in w else None)})
     d['weapons'].sort(key=lambda w: w['order'])
     d['cosmetics'] = []
     for f in listing('data/cosmetics'):
@@ -152,11 +167,15 @@ def gd_round(x):
 
 
 def level_table(d, cap):
+    """Mirrors ProgressionRules.level_cost: the formula up to `late_level`,
+    then `late_step_xp` more for each level after it."""
     r = d['rules']
+    late = r.get('late_level', 0)
     table = [0, 0]
     for lvl in range(1, cap):
-        k = lvl - 1
-        raw = r['level_base_xp'] + r['level_step_xp'] * k + r.get('level_curve_xp', 0) * k * k
+        steps = lvl - 1
+        k = steps if late <= 0 else min(steps, late - 1)
+        raw = r['level_base_xp'] + r['level_step_xp'] * k + r.get('level_curve_xp', 0) * k * k + r.get('late_step_xp', 0) * (steps - k)
         table.append(table[-1] + gd_round(raw / 50.0) * 50)
     return table    # table[L] = total XP to reach level L
 
@@ -256,7 +275,7 @@ class Player:
         return level_for(self.table, self.xp)
 
     def unlocked(self):
-        return [w for w in self.d['weapons'] if w['level'] <= self.level()]
+        return [w for w in self.d['weapons'] if w['level'] is not None and w['level'] <= self.level()]
 
     def earn(self, label, amount):
         amount = int(amount)
@@ -463,6 +482,8 @@ def main():
     shop_run = shop_clear = None
     goals = afford_goals(d, shop)
     reached = {}
+    # Weapons on the level track (starters included); the rest are earned another way.
+    track_weapons = [w for w in d['weapons'] if w['level'] is not None]
     for i, (index, victory) in enumerate(plan, 1):
         row = p.run(index, victory)
         if i <= runs_shown:
@@ -471,7 +492,7 @@ def main():
             rows.append([i, row['level'], 'clear' if victory else 'defeat w%d' % DEFEAT_WAVE, row['xp'],
                          '%d%s' % (row['lvl'], ' (+%d)' % row['lvl_ups'] if row['lvl_ups'] else ''),
                          row['sparks'] if eco else '-', row['wallet'] if eco else '-', afford(d, row['sparks']), shown])
-        if all_weapons is None and len(p.unlocked()) == len(d['weapons']):
+        if all_weapons is None and len(p.unlocked()) == len(track_weapons):
             all_weapons = (i, p.clears)
         if cap_run is None and p.level() >= cap:
             cap_run, cap_clear = i, p.clears
@@ -500,16 +521,20 @@ def main():
     totals = [['Level cap', cap],
               ['XP to the cap', '{:,}'.format(p.table[cap])],
               ['Clears to the cap (typical player)', '%s (%s runs)' % (cap_clear, cap_run)],
-              ['All %d weapons unlocked after' % len(d['weapons']), '%s clears (%s runs), at level %d' % (all_weapons[1], all_weapons[0], max(w['level'] for w in d['weapons']))],
+              ['All %d level-track weapons (of %d) unlocked after' % (len(track_weapons), len(d['weapons'])),
+               '%s clears (%s runs), at level %d' % (all_weapons[1], all_weapons[0], max(w['level'] for w in track_weapons)) if all_weapons
+               else 'not within %d runs (the last one is at level %d)' % (len(plan), max(w['level'] for w in track_weapons))],
               ['Level-ups in the first session (3 runs)', rows[2][4].split()[0] + ' reached' if len(rows) > 2 else '-'],
               ['Mastery: rank after the first run as a main', first_run_rank],
               ['Mastery: runs as a main to rank %d' % len(curve['rank_xp']), runs],
               ['Goals on the Career page', '%d' % (sum(len(d['weapons']) if m.get('scope') == 1 else 1 for m in d['milestones']) + (3 if d['contracts'] else 0))]]
-    if eco:
+    if eco and cap_run is None:
+        totals += [['Arcade Tokens', 'the cap is not reached within %d runs: no totals at the cap' % len(plan)]]
+    elif eco:
         earned = sum(at_cap.values())
         totals += [['Arcade Tokens earned by the cap', '{:,}'.format(earned)],
                    ['Items for sale', '%d, %s Arcade Tokens in total' % (len(shop), '{:,}'.format(shop_total))],
-                   ['Clears to buy everything', '%s (%s runs)' % (shop_clear, shop_run)],
+                   ['Clears to buy everything', '%s (%s runs)' % (shop_clear, shop_run) if shop_run else 'more than %d runs' % len(plan)],
                    ['Arcade Tokens per session of 3 runs: first five sessions / after the cap', '%d / %d' % (
                        sum(x for _, x in history[:15]) / 5, sum(x for _, x in history[cap_run:cap_run + 30]) / 10)],
                    ['Arcade Tokens per run: first 15 runs / after the cap', '%d / %d' % (

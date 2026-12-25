@@ -14,6 +14,9 @@ extends RefCounted
 ## Mastery XP is kept as it is: the new rank thresholds are all lower.
 
 ## The account level curve before the update (ProgressionRules.level_cost).
+## OLD_MAX_LEVEL is that old game's cap, not today's Progression.MAX_LEVEL:
+## it stays 50 whatever the cap becomes. The back pay follows the present
+## level, so a save carried over today is paid every level it holds.
 const OLD_MAX_LEVEL := 50
 const OLD_LEVEL_BASE := 3500.0
 const OLD_LEVEL_STEP := 300.0
@@ -26,16 +29,21 @@ const OLD_WEAPON_LEVELS := {
 
 ## Runs apply() once for a profile that was flagged by the save migration.
 static func apply_if_pending() -> void:
-	var sec := Profile.section("economy")
-	if not bool(sec.get("legacy_pending", false)):
+	if not bool(Profile.section("economy").get("legacy_pending", false)):
 		return
-	sec.erase("legacy_pending")
-	sec["legacy"] = apply()
+	apply()
 	Profile.save_profile()
 
 
 ## Carries the save over. Returns what it did: { "items", "sparks", "old_level" }.
+## It clears the "legacy_pending" flag itself, so calling it again (or on a
+## save that was never flagged) pays nothing and returns the stored record.
 static func apply() -> Dictionary:
+	var sec := Profile.section("economy")
+	if not bool(sec.get("legacy_pending", false)):
+		var done = sec.get("legacy")
+		return done if done is Dictionary else {}
+	sec.erase("legacy_pending")
 	var old_level := old_level_for(Progression.xp())
 	var kept := 0
 	for id in LegacyUnlocks.RULES:
@@ -45,7 +53,9 @@ static func apply() -> Dictionary:
 	_keep_weapons(old_level)
 	var sparks := _back_pay()
 	Wallet.earn(sparks, &"welcome")
-	return {"items": kept, "sparks": sparks, "old_level": old_level}
+	var rec := {"items": kept, "sparks": sparks, "old_level": old_level}
+	sec["legacy"] = rec
+	return rec
 
 
 ## The player level `xp` was worth under the old curve.

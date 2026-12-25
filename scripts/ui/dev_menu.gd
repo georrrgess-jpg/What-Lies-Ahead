@@ -10,7 +10,8 @@ const TABS := [[&"player", "PLAYER"], [&"run", "RUN"], [&"weapons", "WEAPONS"], 
 const SPEED_STEPS := [["1x", 1.0], ["1.5x", 1.5], ["2x", 2.0], ["3x", 3.0]]
 const DAMAGE_STEPS := [["1x", 1.0], ["5x", 5.0], ["25x", 25.0], ["ONE HIT", 9999.0]]
 const TIME_STEPS := [["0.25x", 0.25], ["0.5x", 0.5], ["1x", 1.0], ["2x", 2.0], ["3x", 3.0]]
-const LEVEL_STEPS := [["1", 1], ["10", 10], ["25", 25], ["MAX", 50]]
+## Player levels the ECONOMY tab can set; 0 stands for Progression.MAX_LEVEL.
+const LEVEL_STEPS := [["1", 1], ["10", 10], ["25", 25], ["50", 50], ["75", 75], ["MAX", 0]]
 const SPARK_STEPS := [1000, 10000, 100000]
 const TICKET_STEPS := [100, 1000, 10000]
 const INFO_REFRESH := 0.2
@@ -226,7 +227,7 @@ func _build_account(page: VBoxContainer) -> void:
 	_action_row(page, "Sparks", "", sparks, false)
 	var levels := []
 	for s in LEVEL_STEPS:
-		var n: int = s[1]
+		var n: int = s[1] if s[1] > 0 else Progression.MAX_LEVEL
 		levels.append([s[0], func(): DevTools.set_level(n); _say("Level %d." % n)])
 	_action_row(page, "Player level", "Sets the level (down as well as up).", levels, false)
 	page.add_child(UiKit.section("UNLOCKS", "", UiKit.PINK))

@@ -1,5 +1,5 @@
 extends Node
-## Player account level (1-50) and everything that pays into it.
+## Player account level (1-100) and everything that pays into it.
 ##
 ## Account XP lives in Profile.section("progression")["xp"]. Runs pay out
 ## through a RunTracker (scripts/progression/run_tracker.gd) created on
@@ -11,9 +11,14 @@ extends Node
 ## lives in data/progression/rules.tres.
 ##
 ## The reward track: every level pays Sparks (Wallet.rules.level_sparks) and
-## gives one thing: a weapon (WeaponData.unlock) or a cosmetic (a CosmeticItem
-## that is not for sale and has a PLAYER_LEVEL requirement). Every fifth level
-## is a milestone with a showpiece and a bigger payout.
+## gives a weapon (WeaponData.unlock), a cosmetic (a CosmeticItem that is not
+## for sale and has a PLAYER_LEVEL requirement) or both. Every fifth level is
+## a milestone with a showpiece and a bigger payout. The Career page shows
+## the track in chapters of ten levels (LevelChapters).
+##
+## The level is a pure function of the XP in the save, and XP is never
+## clamped: when the cap rises, a save moves up by what it banked past the
+## old cap (CapRaise pays those levels' Sparks once).
 
 signal xp_changed(xp: int)
 signal level_up(new_level: int)
@@ -30,7 +35,7 @@ signal rewards_unlocked(items: Array[CosmeticItem])
 ## The current run was settled; `summary` is RunTracker.summary().
 signal run_settled(summary: Dictionary)
 
-const MAX_LEVEL := 50
+const MAX_LEVEL := 100
 const RULES_PATH := "res://data/progression/rules.tres"
 ## Settled runs kept in the profile's "runs" log.
 const RUN_LOG_SIZE := 12
@@ -40,6 +45,10 @@ var rules: ProgressionRules
 var tracker: RunTracker
 
 var _level_xp := PackedInt32Array()
+## Level -> the weapons and the cosmetics it gives (see _index_track).
+var _track_weapons := {}
+var _track_items := {}
+var _track_indexed := false
 
 
 func _ready() -> void:
@@ -121,20 +130,36 @@ func clear_xp(level_id: StringName) -> int:
 
 ## Cosmetics unlocked exactly at `lvl` (items for sale are not rewards).
 func level_rewards(lvl: int) -> Array[CosmeticItem]:
+	_index_track()
 	var out: Array[CosmeticItem] = []
-	for it in GameData.cosmetics():
-		if it.price == 0 and it.requirement and it.requirement.kind == Requirement.Kind.PLAYER_LEVEL and it.requirement.amount == lvl:
-			out.append(it)
+	out.assign(_track_items.get(lvl, []))
 	return out
 
 
 ## Weapons unlocked exactly at `lvl`.
 func level_weapons(lvl: int) -> Array[WeaponData]:
+	_index_track()
 	var out: Array[WeaponData] = []
-	for w in GameData.weapons():
-		if w.unlock and w.unlock.kind == Requirement.Kind.PLAYER_LEVEL and w.unlock.amount == lvl:
-			out.append(w)
+	out.assign(_track_weapons.get(lvl, []))
 	return out
+
+
+## Sorts the track's weapons and cosmetics by level, once: the data does not
+## change while the game runs, and the Career road asks for every level.
+func _index_track() -> void:
+	if _track_indexed:
+		return
+	_track_indexed = true
+	for w in GameData.weapons():
+		if w.unlock and w.unlock.kind == Requirement.Kind.PLAYER_LEVEL:
+			if not _track_weapons.has(w.unlock.amount):
+				_track_weapons[w.unlock.amount] = []
+			_track_weapons[w.unlock.amount].append(w)
+	for it in GameData.cosmetics():
+		if it.price == 0 and it.requirement and it.requirement.kind == Requirement.Kind.PLAYER_LEVEL:
+			if not _track_items.has(it.requirement.amount):
+				_track_items[it.requirement.amount] = []
+			_track_items[it.requirement.amount].append(it)
 
 
 func _weapon_names(weapons: Array[WeaponData]) -> PackedStringArray:
@@ -184,18 +209,26 @@ func stamp_kind(lvl: int) -> String:
 	return "New weapon" if not level_weapons(lvl).is_empty() else "Pier Pass stamp"
 
 
-## One line naming what `lvl` gives, e.g. "Weapon: Arc Coil" or "Title: Pier Rat".
+## One line naming what `lvl` gives: "New weapon: Arc Coil", "Title: Pier
+## Rat", both for a weapon level that also has a cosmetic ("New weapon: Dunk
+## Tank + Title: Pier Rat"), "+ 2 more" when it gives several cosmetics.
+## "" for a level that gives nothing but its Sparks.
 func reward_text(lvl: int) -> String:
+	var parts := PackedStringArray()
 	var weapons := level_weapons(lvl)
 	if weapons.size() == 1:
-		return ("%s: already yours" if is_weapon_kept(weapons[0]) else "New weapon: %s") % weapons[0].display_name
-	if weapons.size() > 1:
-		return "New weapons: %s" % ", ".join(_weapon_names(weapons))
+		parts.append(("%s: already yours" if is_weapon_kept(weapons[0]) else "New weapon: %s") % weapons[0].display_name)
+	elif weapons.size() > 1:
+		parts.append("New weapons: %s" % ", ".join(_weapon_names(weapons)))
 	var items := level_rewards(lvl)
 	if not items.is_empty():
-		return "%s: %s" % [items[0].slot_label(), items[0].display_name]
-	var s := stamp(lvl)
-	return "Pier Pass stamp: %s" % s[0] if not s.is_empty() else ""
+		parts.append("%s: %s" % [items[0].slot_label(), items[0].display_name])
+		if items.size() > 1:
+			parts.append("%d more" % (items.size() - 1))
+	if parts.is_empty():
+		var s := stamp(lvl)
+		return "Pier Pass stamp: %s" % s[0] if not s.is_empty() else ""
+	return " + ".join(parts)
 
 
 # --- challenges -------------------------------------------------------------------
